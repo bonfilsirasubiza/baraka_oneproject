@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BatteryCharging, Flashlight, Lightbulb, Package, PlugZap, Radio, SlidersHorizontal, Smartphone, Star } from "lucide-react";
+import { BatteryCharging, Flashlight, Headphones, Lightbulb, Package, PlugZap, Radio, SlidersHorizontal, Smartphone, Star } from "lucide-react";
 import { cn } from "../lib/cn";
 import { productImageFor } from "../data/images";
 
@@ -11,6 +11,7 @@ const RULES = [
   [/multi.?socket|plug|extension/i, PlugZap],
   [/radio|fm|am\//i, Radio],
   [/power ?bank|charger|battery|cable|adapter/i, BatteryCharging],
+  [/earbud|headphone|earphone|headset/i, Headphones],
 ];
 
 function iconFor(product) {
@@ -23,20 +24,21 @@ function iconFor(product) {
  * missing photos get a designed tile with the right category icon.
  */
 export function ProductImage({ product, src, alt, className, imgClass, priority = false, iconClass }) {
-  // Own photo first. If it fails and no matching online photo exists for this
-  // product type, show the icon tile rather than an unrelated photo.
   const online = product ? productImageFor(product) : null;
   const ownSrc = (src ?? product?.imageUrl) || null;
   const sources = [ownSrc, online?.image, online?.fallback].filter((v, i, a) => v && a.indexOf(v) === i);
   const altText = alt ?? (product?.name || "Product photo");
   const [stage, setStage] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const url = sources[stage] ?? null;
   if (url) {
     return (
       <span className={cn("relative block h-full w-full overflow-hidden bg-elevated", className)}>
+        {!loaded && <span aria-hidden="true" className="skeleton absolute inset-0 rounded-none" />}
         <img src={url} alt={altText} loading={priority ? "eager" : "lazy"} decoding="async"
-          onError={() => setStage((s) => s + 1)}
-          className={cn("absolute inset-0 h-full w-full object-cover", imgClass)} />
+          onLoad={() => setLoaded(true)}
+          onError={() => { setLoaded(false); setStage((s) => s + 1); }}
+          className={cn("absolute inset-0 h-full w-full object-cover transition duration-500", loaded ? "opacity-100" : "opacity-0", imgClass)} />
       </span>
     );
   }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Monitor, Moon, Package, Search, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, Truck, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone } from "lucide-react";
+import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Monitor, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, Truck, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
 import { useApi } from "../lib/api";
@@ -11,7 +11,6 @@ import { cn } from "../lib/cn";
 import { catalogApi } from "../services";
 import { when } from "../lib/format";
 import { Avatar, Drawer, Dropdown, Empty } from "./ui";
-import SearchBar from "./SearchBar";
 import CartDrawer from "./CartDrawer";
 import CompareTray from "./CompareTray";
 import ScrollProgress from "./ScrollProgress";
@@ -59,7 +58,7 @@ export function LanguageSwitcher({ dark = false }) {
 
 function NavItem({ to, children, end }) {
   return (
-    <NavLink to={to} end={end} className={({ isActive }) => cn("group relative flex items-center gap-1.5 whitespace-nowrap px-3 py-2.5 font-display text-sm font-semibold text-ink-muted transition hover:text-ink", isActive && "text-ink")}>
+    <NavLink to={to} end={end} className={({ isActive }) => cn("group relative flex items-center gap-1.5 whitespace-nowrap px-1.5 py-2.5 font-display text-sm font-semibold text-ink-muted transition hover:text-ink xl:px-2.5 2xl:px-3", isActive && "text-ink")}>
       {({ isActive }) => (<>{children}<span aria-hidden="true" className={cn("absolute inset-x-4 -bottom-[3px] h-[2px] rounded-full bg-ink transition-transform duration-300", isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100")} /> </>)}
     </NavLink>
   );
@@ -104,7 +103,6 @@ function AccountMenu() {
     return (
       <div className="hidden items-center gap-1 sm:flex">
         <Link to="/login" className="btn-outline btn-sm">Sign in</Link>
-        <Link to="/register" className="btn-accent btn-sm hidden md:inline-flex">Create account</Link>
       </div>
     );
   }
@@ -140,7 +138,7 @@ function MegaMenu({ onNavigate }) {
     <div className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
       onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 px-3 py-2 text-sm font-semibold text-ink-muted transition hover:text-ink">
+        className="flex items-center gap-1 px-1.5 py-2 text-sm font-semibold text-ink-muted transition hover:text-ink xl:px-2.5 2xl:px-3">
         Categories <ChevronDown className={cn("h-3.5 w-3.5 transition", open && "rotate-180")} />
       </button>
       {open && (
@@ -186,10 +184,9 @@ const QUICK = [["Featured", "featured"], ["Affordable", "price_asc"], ["Top rate
 function Header() {
   const { t } = useTranslation();
   const { user, can, isStaff, logout } = useAuth();
-  const { count, total } = useCart();
+  const { count } = useCart();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileSearch, setMobileSearch] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -199,61 +196,47 @@ function Header() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  useEffect(() => { setMobileOpen(false); setMobileSearch(false); }, [location.pathname, location.search]);
+  useEffect(() => { setMobileOpen(false); }, [location.pathname, location.search]);
 
   const mobileLink = ({ isActive }) => cn("flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-semibold", isActive ? "bg-elevated text-ink" : "text-ink hover:bg-elevated");
 
   return (
-    <header className={cn("glass-dark sticky top-0 z-header border-b border-line text-ink transition-shadow duration-300", scrolled ? "shadow-e2" : "")}>
-      <div>
-        <div className={cn("page-wrap flex items-center gap-2 transition-all duration-200 sm:gap-3", scrolled ? "py-2" : "py-3")}>
-          <button type="button" className="btn-icon text-ink lg:hidden" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" strokeWidth={1.75} /></button>
-          <Logo compact={scrolled} />
-          <div className="mx-auto hidden w-full max-w-2xl flex-1 md:block">
-            <SearchBar />
-          </div>
-          <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
-            <button type="button" className="btn-icon text-ink-muted md:hidden" aria-label="Search products" onClick={() => setMobileSearch(true)}><Search className="h-[18px] w-[18px]" strokeWidth={1.75} /></button>
-            <div className="hidden sm:block"><LanguageSwitcher dark /></div>
-            <div className="hidden sm:block"><ThemeToggle dark /></div>
-            <button type="button" data-cart-target="true" onClick={() => navigate("/cart")} className="relative flex items-center gap-2 rounded-control px-2 py-1.5 transition hover:bg-elevated" aria-label={`Cart, ${count} items`}>
-              <span className="relative">
-                <ShoppingCart className="h-5 w-5" strokeWidth={1.75} />
-                {count > 0 && <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-extrabold text-white shadow" aria-live="polite">{count}</span>}
-              </span>
-              {count > 0 && <span className="hidden text-xs font-bold lg:inline">RWF {new Intl.NumberFormat("en-RW").format(total)}</span>}
-            </button>
-            <AccountMenu />
-          </div>
-        </div>
-      </div>
-
-      <div className="hidden border-t border-line bg-card lg:block">
-        <div className="page-wrap flex items-center gap-0.5 py-1">
+    <header className={cn("glass-dark isolate sticky top-0 z-header border-b border-line text-ink transition-shadow duration-300", scrolled ? "shadow-e2" : "")}>
+      {/* One single navbar row on desktop: logo, menu links, cart and account. */}
+      <div className={cn("page-wrap relative flex items-center gap-2 transition-all duration-200 sm:gap-3", scrolled ? "py-2" : "py-3")}>
+        <button type="button" className="btn-icon text-ink lg:hidden" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" strokeWidth={1.75} /></button>
+        <Logo compact={scrolled} />
+        <nav aria-label="Main" className="hidden items-center gap-0.5 lg:absolute lg:left-1/2 lg:top-1/2 lg:flex lg:-translate-x-1/2 lg:-translate-y-1/2">
           <NavItem to="/shop" end>{t("nav.shop")}</NavItem>
           <MegaMenu />
           <NavItem to="/services">{t("nav.services")}</NavItem>
           <NavItem to="/promotions">{t("nav.promotions")}</NavItem>
           <NavItem to="/support">{t("nav.support")}</NavItem>
-          <span className="flex-1" />
-          <NavItem to="/wishlist"><Heart className="h-4 w-4" />{t("nav.wishlist")}</NavItem>
-          <NavItem to="/account"><User className="h-4 w-4" />{t("nav.account")}</NavItem>
-          {user && <NotificationsMenu />}
-          {isStaff && <Link to="/admin" className="ml-1 hidden items-center gap-1.5 rounded-control bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand transition hover:bg-line xl:flex"><LayoutDashboard className="h-3.5 w-3.5" />Staff area</Link>}
+        </nav>
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+          <div className="hidden 2xl:block"><LanguageSwitcher dark /></div>
+          <div className="hidden xl:block"><ThemeToggle dark /></div>
+          <NavLink to="/wishlist" className={({ isActive }) => cn("hidden items-center gap-1.5 rounded-control px-1.5 py-2 text-sm font-semibold transition hover:bg-elevated lg:inline-flex 2xl:hidden", isActive ? "text-ink" : "text-ink-muted hover:text-ink")} aria-label={t("nav.wishlist")} title={t("nav.wishlist")}>
+            <Heart className="h-4 w-4" /></NavLink>
+          <NavLink to="/account" className={({ isActive }) => cn("hidden items-center gap-1.5 rounded-control px-1.5 py-2 text-sm font-semibold transition hover:bg-elevated lg:inline-flex 2xl:hidden", isActive ? "text-ink" : "text-ink-muted hover:text-ink")} aria-label={t("nav.account")} title={t("nav.account")}>
+            <User className="h-4 w-4" /></NavLink>
+          {user && <div className="hidden sm:block"><NotificationsMenu /></div>}
+          {isStaff && <Link to="/admin" className="ml-1 hidden items-center gap-1.5 rounded-control bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand transition hover:bg-line xl:flex" aria-label="Staff area"><LayoutDashboard className="h-3.5 w-3.5" /><span className="hidden xl:inline">Staff area</span></Link>}
           {user ? (
-            <button type="button" onClick={() => logout().then(() => navigate("/"))} className="ml-1 rounded-control px-2 py-2 text-xs font-semibold text-ink-muted hover:text-ink" aria-label={t("nav.signOut")}><LogOut className="h-4 w-4" /></button>
+            <button type="button" onClick={() => logout().then(() => navigate("/"))} className="ml-1 hidden rounded-control px-2 py-2 text-xs font-semibold text-ink-muted hover:text-ink sm:inline-flex" aria-label={t("nav.signOut")}><LogOut className="h-4 w-4" /></button>
           ) : (
-            <NavLink to="/login" className="ml-2 rounded-control px-3 py-2 text-sm font-bold text-ink hover:underline">{t("nav.signIn")}</NavLink>
+            null
           )}
+          <button type="button" data-cart-target="true" onClick={() => navigate("/cart")} className="relative flex items-center gap-2 rounded-control px-2 py-1.5 transition hover:bg-elevated" aria-label={`Cart, ${count} items`}>
+            <span className="relative">
+              <ShoppingCart className="h-5 w-5" strokeWidth={1.75} />
+              {count > 0 && <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-extrabold text-white shadow" aria-live="polite">{count}</span>}
+            </span>
+            
+          </button>
+          <AccountMenu />
         </div>
       </div>
-
-      <Drawer open={mobileSearch} onClose={() => setMobileSearch(false)} title="Search" side="right">
-        <SearchBar autoFocus variant="overlay" onNavigate={() => setMobileSearch(false)} />
-        <div className="mt-4 flex flex-wrap gap-2">
-          {QUICK.map(([label, sort]) => <Link key={sort} to={`/shop?sort=${sort}`} className="chip" onClick={() => setMobileSearch(false)}>{label}</Link>)}
-        </div>
-      </Drawer>
 
       <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} title="Menu" side="left">
         <div className="space-y-1">
@@ -273,6 +256,9 @@ function Header() {
         <div className="mt-4 border-t border-line pt-4">
           <p className="mb-2 text-2xs font-bold uppercase tracking-wide text-ink-muted">Categories</p>
           <MobileCategories />
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+          {QUICK.map(([label, sort]) => <Link key={sort} to={`/shop?sort=${sort}`} className="chip" onClick={() => setMobileOpen(false)}>{label}</Link>)}
         </div>
         <div className="mt-4 flex items-center justify-between rounded-control bg-elevated p-2">
           <LanguageSwitcher /><ThemeToggle />
@@ -317,7 +303,7 @@ function MainFooter() {
       <div className="page-wrap grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
         <div>
           <Logo />
-          <p className="mt-3 max-w-xs text-sm leading-relaxed">Affordable electronics and friendly help with online services, from Huye to all of Rwanda.</p>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed">Affordable electronics and friendly help with online services, delivered across Rwanda.</p>
           <address className="mt-3 space-y-1 text-sm not-italic">
             {setting("business_address") && <p>{setting("business_address")}</p>}
             {setting("business_phone") && <p><a className="hover:text-ink" href={`tel:${setting("business_phone")}`}>{setting("business_phone")}</a></p>}
