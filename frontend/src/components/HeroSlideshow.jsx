@@ -1,27 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 import { HERO_SLIDES } from "../data/images";
 import { cn } from "../lib/cn";
 import SmartImage from "./SmartImage";
-import Hero3D from "./Hero3D";
+import FluidHero from "./effects/FluidHero";
+import ScrambleText from "./effects/ScrambleText";
 
 const EYEBROWS = { electronics: "Electronics", services: "Services", solar: "Solar and power", money: "Mobile Money and Bank Agent" };
 
 /**
- * Full-width hero slideshow: autoplay every 5 seconds, pause on hover,
- * touch, focus and for reduced-motion users. Arrows, dots, swipe and
- * keyboard arrows are all supported.
+ * Full-width hero: photo + fluid simulation + headline. Autoplay every 6 seconds,
+ * paused on hover, focus, touch and for reduced-motion users. Arrows, dots, swipe
+ * and keyboard arrows are supported. Every slide has a Shop button.
  */
 export default function HeroSlideshow({ slides = HERO_SLIDES }) {
   const [[index, direction], setState] = useState([0, 0]);
   const [paused, setPaused] = useState(false);
   const [reduced] = useState(() => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
   const touchX = useRef(null);
-  const sectionRef = useRef(null);
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
-  const parallaxY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : 36]);
   const count = slides.length;
 
   const go = useCallback((next) => {
@@ -33,24 +31,24 @@ export default function HeroSlideshow({ slides = HERO_SLIDES }) {
 
   useEffect(() => {
     if (paused || reduced || count < 2) return undefined;
-    const t = setInterval(() => go(index + 1), 5000);
+    const t = setInterval(() => go(index + 1), 6000);
     return () => clearInterval(t);
   }, [paused, reduced, count, index, go]);
 
-  const slide = slides[index];
+  const slide = slides[Math.min(index, count - 1)];
   const variants = {
     enter: (d) => ({ opacity: 0, x: d * 48 }),
     center: { opacity: 1, x: 0 },
     exit: (d) => ({ opacity: 0, x: d * -48 }),
   };
+  const hasShop = slide.primary.to === "/shop" || slide.secondary?.to === "/shop";
 
   return (
     <section
-      ref={sectionRef}
       aria-roledescription="carousel"
       aria-label="Featured from Baraka"
       tabIndex={0}
-      className="relative z-0 isolate w-screen outline-none focus-visible:ring-2 focus-visible:ring-ink"
+      className="relative isolate overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-brand"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -64,11 +62,11 @@ export default function HeroSlideshow({ slides = HERO_SLIDES }) {
         if (touchX.current == null) return;
         const dx = e.changedTouches[0].clientX - touchX.current;
         touchX.current = null;
-        if (dx > 40) go(index - 1);
-        else if (dx < -40) go(index + 1);
+        if (dx > 45) go(index - 1);
+        else if (dx < -45) go(index + 1);
       }}
     >
-        <div className="relative aspect-[4/5] overflow-hidden border-y border-line bg-elevated sm:aspect-[16/9] lg:aspect-[21/9]">
+      <div className="relative min-h-[30rem] overflow-hidden border-y border-line bg-surface sm:min-h-[32rem] lg:min-h-[36rem]">
         <AnimatePresence initial={false} custom={direction} mode="popLayout">
           <motion.div
             key={slide.key}
@@ -77,50 +75,53 @@ export default function HeroSlideshow({ slides = HERO_SLIDES }) {
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: reduced ? 0 : 0.5, ease: "easeOut" }}
+            transition={{ duration: reduced ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0"
           >
-            <motion.div style={{ y: parallaxY }} className="absolute inset-0 scale-105">
-              <SmartImage src={slide.image} fallback={slide.fallback} alt={slide.alt} eager={index === 0} className="absolute inset-0 h-full w-full" imgClassName="group-hover:scale-105" />
-            </motion.div>
-            <div aria-hidden="true" className="absolute inset-0 bg-white/65" />
-            {index === 0 && (
-              <div className="absolute right-6 top-1/2 hidden -translate-y-1/2 scale-90 lg:block xl:right-16 xl:scale-100">
-                <Hero3D />
-              </div>
-            )}
-            <div className="absolute inset-0 flex items-end p-4 sm:items-center sm:p-8">
-              <div className="page-wrap">
-                <div className="max-w-2xl rounded-card border border-line bg-card p-6 shadow-e2 sm:p-8">
-                  <p className="eyebrow">{EYEBROWS[slide.key] || "Baraka"}</p>
-                  {index === 0
-                    ? <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{slide.title}</h1>
-                    : <h2 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{slide.title}</h2>}
-                  <p className="mt-3 text-base text-ink-muted sm:text-lg">{slide.text}</p>
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <Link to={slide.primary.to} className="btn-primary sm:btn-lg">{slide.primary.label}</Link>
-                    {slide.secondary && <Link to={slide.secondary.to} className="btn-outline sm:btn-lg">{slide.secondary.label}</Link>}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <SmartImage src={slide.image} fallback={slide.fallback} alt={slide.alt} eager={index === 0} className="absolute inset-0 h-full w-full" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-surface via-surface/90 to-surface/30" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-surface/80 via-transparent to-transparent sm:hidden" />
           </motion.div>
         </AnimatePresence>
 
-        <div className="absolute inset-y-0 left-3 hidden items-center sm:flex">
+        <FluidHero className="z-[1]" />
+
+        <div className="relative z-[2] mx-auto flex min-h-[30rem] w-full max-w-page items-center px-4 py-10 sm:min-h-[32rem] sm:px-6 lg:min-h-[36rem] lg:px-8">
+          <div className="max-w-2xl">
+            <p className="eyebrow">{EYEBROWS[slide.key] || "Baraka"}</p>
+            {index === 0
+              ? <ScrambleText as="h1" text={slide.title} className="text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl" />
+              : <ScrambleText as="h2" text={slide.title} className="text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl" />}
+            <p className="mt-3 max-w-xl text-base text-ink-muted sm:text-lg">{slide.text}</p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <Link to={slide.primary.to} className="btn-primary btn-lg">
+                {slide.primary.to === "/shop" && <ShoppingBag className="h-5 w-5" aria-hidden="true" />}{slide.primary.label}
+              </Link>
+              {!hasShop && <Link to="/shop" className="btn-accent btn-lg"><ShoppingBag className="h-5 w-5" aria-hidden="true" />Shop</Link>}
+              {slide.secondary && slide.secondary.to !== "/shop" && <Link to={slide.secondary.to} className="btn-outline btn-lg">{slide.secondary.label}</Link>}
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-xs font-semibold text-ink-muted">
+              <li>✓ Delivery across Rwanda</li>
+              <li>✓ MTN MoMo and Airtel Money</li>
+              <li>✓ Cash on delivery</li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="absolute inset-y-0 left-2 z-[3] hidden items-center sm:flex">
           <button type="button" onClick={() => go(index - 1)} aria-label="Previous slide"
-            className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-ink shadow-e2 transition hover:bg-elevated active:scale-95">
+            className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card/90 text-ink shadow-e2 backdrop-blur transition hover:bg-card active:scale-95">
             <ChevronLeft className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
-        <div className="absolute inset-y-0 right-3 hidden items-center sm:flex">
+        <div className="absolute inset-y-0 right-2 z-[3] hidden items-center sm:flex">
           <button type="button" onClick={() => go(index + 1)} aria-label="Next slide"
-            className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-ink shadow-e2 transition hover:bg-elevated active:scale-95">
+            className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card/90 text-ink shadow-e2 backdrop-blur transition hover:bg-card active:scale-95">
             <ChevronRight className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5" role="group" aria-label="Choose slide">
+        <div className="absolute inset-x-0 bottom-4 z-[3] flex items-center justify-center gap-2" role="group" aria-label="Choose slide">
           {slides.map((s, i) => (
             <button
               key={s.key}
@@ -128,7 +129,7 @@ export default function HeroSlideshow({ slides = HERO_SLIDES }) {
               onClick={() => go(i)}
               aria-label={`Go to slide ${i + 1}: ${s.title}`}
               aria-current={i === index ? "true" : undefined}
-              className={cn("h-2.5 rounded-full transition-all", i === index ? "w-7 bg-ink" : "w-2.5 bg-ink/35 hover:bg-ink/60")}
+              className={cn("h-3 rounded-full transition-all duration-300", i === index ? "w-8 bg-brand" : "w-3 bg-ink/30 hover:bg-ink/60")}
             />
           ))}
         </div>

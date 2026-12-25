@@ -31,9 +31,9 @@ export function Countdown({ to, onDark = false, className }) {
     <span role="timer" aria-label={`Offer ends in ${parts[0][0]} days ${parts[1][0]} hours ${parts[2][0]} minutes`}
       className={cn("inline-flex items-center gap-1.5", className)}>
       {parts.map(([value, label]) => (
-        <span key={label} className={cn("flex min-w-[2.6rem] flex-col items-center rounded-control px-1.5 py-1 leading-none", onDark ? "bg-white/15 text-white" : "bg-ink text-white")}>
+        <span key={label} className={cn("flex min-w-[2.6rem] flex-col items-center rounded-control px-1.5 py-1 leading-none", onDark ? "bg-white/15 text-white" : "bg-ink text-surface")}>
           <b className="text-sm font-extrabold tabular-nums">{String(value).padStart(2, "0")}</b>
-          <small className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-white/70">{label}</small>
+          <small className="mt-0.5 text-[9px] font-bold uppercase tracking-wide opacity-70">{label}</small>
         </span>
       ))}
     </span>

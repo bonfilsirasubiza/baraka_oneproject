@@ -6,9 +6,12 @@ import { Toaster } from "sonner";
 import { MotionConfig } from "framer-motion";
 import App from "./App";
 import { AuthProvider } from "./lib/auth";
-import { ThemeProvider } from "./lib/theme";
+import { ThemeProvider, useTheme } from "./lib/theme";
+import { initAnalytics } from "./lib/analytics";
 import "./i18n";
 import "./index.css";
+
+initAnalytics();
 
 const client = new QueryClient({
   defaultOptions: {
@@ -20,17 +23,24 @@ const client = new QueryClient({
   },
 });
 
+function ThemedApp() {
+  const { resolved } = useTheme();
+  return (
+    <MotionConfig reducedMotion="user">
+      <App />
+      <Toaster position="top-right" theme={resolved} toastOptions={{ className: "!rounded-card !text-sm !font-sans" }} closeButton richColors />
+    </MotionConfig>
+  );
+}
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <QueryClientProvider client={client}>
       <ThemeProvider>
         <BrowserRouter>
           <AuthProvider>
-            <MotionConfig reducedMotion="user">
-              <App />
-            </MotionConfig>
+            <ThemedApp />
           </AuthProvider>
-          <Toaster position="top-right" theme="light" toastOptions={{ className: "!rounded-card !text-sm !font-sans" }} closeButton richColors />
         </BrowserRouter>
       </ThemeProvider>
     </QueryClientProvider>

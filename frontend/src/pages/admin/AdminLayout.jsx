@@ -139,7 +139,7 @@ export default function AdminLayout() {
                   <Logo compact />
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-extrabold tracking-tight text-ink">BARAKA <span className="text-ink-muted">ADMIN</span></span>
-                    <span className={cn("mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase leading-none", isSuperAdmin ? "bg-ink text-white" : "bg-elevated text-ink-muted")}>{isSuperAdmin ? "Super Admin" : "Staff"}</span>
+                    <span className={cn("mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase leading-none", isSuperAdmin ? "bg-ink text-surface" : "bg-elevated text-ink-muted")}>{isSuperAdmin ? "Super Admin" : "Staff"}</span>
                   </span>
                 </div>
               )}
@@ -157,7 +157,7 @@ export default function AdminLayout() {
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
             <nav className="absolute left-0 top-0 flex h-full w-72 flex-col border-r border-line bg-card text-ink shadow-e3">
               <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <span className="flex items-center gap-2"><Logo compact /><span className="text-xs font-extrabold">BARAKA <span className="text-ink-muted">ADMIN</span></span><span className={cn("rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase", isSuperAdmin ? "bg-ink text-white" : "bg-elevated text-ink-muted")}>{isSuperAdmin ? "Super" : "Staff"}</span></span>
+                <span className="flex items-center gap-2"><Logo compact /><span className="text-xs font-extrabold">BARAKA <span className="text-ink-muted">ADMIN</span></span><span className={cn("rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase", isSuperAdmin ? "bg-ink text-surface" : "bg-elevated text-ink-muted")}>{isSuperAdmin ? "Super" : "Staff"}</span></span>
                 <button type="button" className="btn-icon text-ink" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X className="h-5 w-5" /></button>
               </div>
               <SidebarContent collapsed={false} onNavigate={() => setMobileOpen(false)} />

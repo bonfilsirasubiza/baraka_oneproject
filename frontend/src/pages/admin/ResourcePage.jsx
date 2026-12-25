@@ -7,6 +7,7 @@ import { money, words } from "../../lib/format";
 import { useAuth } from "../../lib/auth";
 import { Alert, Badge, ConfirmDialog, ErrorState, Loading, Modal, PageHeader, Pager, Query, Table } from "../../components/ui";
 import { Form } from "../../components/Form";
+import ProductGallery from "./ProductGallery";
 import { RESOURCES } from "./resources";
 
 /** Loads the choices for foreign-key selects. */
@@ -27,6 +28,9 @@ function Editor({ name, def, row, onClose }) {
     <Modal title={`${row.id ? "Edit" : "New"} ${def.title.replace(/s$/, "")}`} onClose={onClose} size="lg">
       {!ready && <p className="mb-3 rounded-control border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-ink-muted">Loading choices. If a list stays empty, add those records first.</p>}
       <Form key={String(ready)} fields={fields} values={row} action={save} onSubmit={(v) => save.mutate(v)} submitLabel={row.id ? "Save changes" : "Create record"} />
+      {name === "products" && (row.id
+        ? <ProductGallery productId={row.id} />
+        : <p className="mt-5 rounded-control border border-dashed border-line px-3 py-3 text-xs text-ink-muted">Gallery photos: create the product first. Then open Edit to add gallery photos.</p>)}
     </Modal>
   );
 }

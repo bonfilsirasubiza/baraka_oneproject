@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Bell, CheckCheck, ClipboardList, Download, FileText, Heart, LayoutDashboard, Lock, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User } from "lucide-react";
 import { api, download, errorText, useApi, useAction } from "../lib/api";
-import { orderApi, paymentApi, serviceApi } from "../services";
+import { catalogApi, orderApi, paymentApi, serviceApi } from "../services";
+import { cart } from "../lib/cart";
 import { day, money, when, words } from "../lib/format";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
@@ -97,20 +98,20 @@ function Overview({ orders, requests, notes, profile, setTab }) {
   const completion = Math.round((fields.filter(Boolean).length / fields.length) * 100);
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-modal bg-navy p-6 text-white">
-        <div aria-hidden="true" className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brand/40 blur-3xl" />
+      <section className="relative overflow-hidden rounded-modal bg-brand p-6 text-on-brand">
+        <div aria-hidden="true" className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-accent/30 blur-3xl" />
         <div className="relative flex flex-wrap items-center gap-4">
-          <Avatar name={user?.fullName} size="lg" className="bg-white/15 text-accent" />
+          <Avatar name={user?.fullName} size="lg" className="bg-on-brand/15 text-on-brand" />
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-accent">Welcome back</p>
+            <p className="text-xs font-semibold opacity-80">Welcome back</p>
             <h2 className="truncate text-2xl font-extrabold">{user?.fullName} {user?.fullName?.[0] ? "." : ""}</h2>
-            <p className="truncate text-sm text-slate-300">{user?.email}</p>
+            <p className="truncate text-sm opacity-80">{user?.email}</p>
           </div>
         </div>
         <div className="relative mt-5 max-w-sm">
-          <div className="mb-1 flex justify-between text-xs"><span className="text-slate-300">Profile completion</span><span className="font-bold text-accent">{completion}%</span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-accent transition-all" style={{ width: `${completion}%` }} /></div>
-          {completion < 100 && <button type="button" className="mt-2 text-xs font-bold text-accent hover:underline" onClick={() => setTab("profile")}>Complete your profile →</button>}
+          <div className="mb-1 flex justify-between text-xs"><span className="opacity-80">Profile completion</span><span className="font-bold">{completion}%</span></div>
+          <div className="h-2 overflow-hidden rounded-full bg-on-brand/20"><div className="h-full rounded-full bg-on-brand transition-all" style={{ width: `${completion}%` }} /></div>
+          {completion < 100 && <button type="button" className="mt-2 min-h-11 text-xs font-bold underline-offset-2 hover:underline" onClick={() => setTab("profile")}>Complete your profile →</button>}
         </div>
       </section>
 
@@ -150,9 +151,12 @@ function Notifications({ notes, read }) {
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1.5">
+        <div className="flex gap-1 rounded-control bg-elevated p-1" role="tablist" aria-label="Filter notifications">
           {[["all", "All"], ["unread", `Unread${unread ? ` (${unread})` : ""}`], ["read", "Read"]].map(([v, l]) => (
-            <button key={v} type="button" onClick={() => setFilter(v)} className={cn("chip", filter === v && "border-brand bg-brand/10 text-brand")}>{l}</button>
+            <button key={v} type="button" role="tab" aria-selected={filter === v} onClick={() => setFilter(v)} className={cn("relative rounded-[0.5rem] px-3 py-1.5 text-sm font-semibold transition-colors", filter === v ? "text-on-brand" : "text-ink-muted hover:text-ink")}>
+              {filter === v && <motion.span layoutId="notif-filter-indicator" className="absolute inset-0 rounded-[0.5rem] bg-brand shadow-e1" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
+              <span className="relative z-10">{l}</span>
+            </button>
           ))}
         </div>
         <button type="button" className="btn-outline btn-sm" disabled={!unread || read.isPending} onClick={() => read.mutate()}><CheckCheck className="h-4 w-4" />Mark all as read</button>
@@ -163,7 +167,7 @@ function Notifications({ notes, read }) {
           {shown.map((n) => (
             <li key={n.id} className={cn("card-flat text-sm", !n.read && "border-brand/30 bg-brand/5")}>
               <div className="flex items-start justify-between gap-3">
-                <div><p className="flex items-center gap-2 font-bold">{n.title}{!n.read && <span className="rounded-full bg-brand px-2 py-0.5 text-2xs text-white">New</span>}</p><p className="mt-0.5 text-ink-muted">{n.body}</p></div>
+                <div><p className="flex items-center gap-2 font-bold">{n.title}{!n.read && <span className="rounded-full bg-brand px-2 py-0.5 text-2xs text-on-brand">New</span>}</p><p className="mt-0.5 text-ink-muted">{n.body}</p></div>
                 <span className="shrink-0 text-2xs text-ink-muted">{when(n.createdAt)}</span>
               </div>
             </li>
@@ -247,9 +251,10 @@ export function Account() {
           <nav aria-label="Account sections" className="flex gap-1 overflow-x-auto rounded-card border border-line bg-card p-1.5 shadow-e1 lg:sticky lg:top-36 lg:flex-col">
             {TABS.map(([key, label, Icon]) => (
               <button key={key} type="button" aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}
-                className={cn("flex shrink-0 items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-sm font-semibold transition", tab === key ? "bg-brand text-white shadow-e1" : "text-ink-muted hover:bg-elevated hover:text-ink")}>
-                <Icon className="h-4 w-4 shrink-0" />{label}
-                {key === "notifications" && (notes.data ?? []).some((n) => !n.read) && <span className={cn("ml-auto rounded-full px-1.5 text-2xs font-bold", tab === key ? "bg-white/20 text-white" : "bg-brand text-white")}>{(notes.data ?? []).filter((n) => !n.read).length}</span>}
+                className={cn("relative flex shrink-0 items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-sm font-semibold transition-colors", tab === key ? "text-on-brand shadow-e1" : "text-ink-muted hover:bg-elevated hover:text-ink")}>
+                {tab === key && <motion.span layoutId="account-tab-indicator" className="absolute inset-0 rounded-control bg-brand shadow-e1" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
+                <span className="relative z-10 flex items-center gap-2.5"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{label}
+                {key === "notifications" && (notes.data ?? []).some((n) => !n.read) && <span className={cn("ml-auto rounded-full px-1.5 text-2xs font-bold", tab === key ? "bg-on-brand/20 text-on-brand" : "bg-brand text-on-brand")}>{(notes.data ?? []).filter((n) => !n.read).length}</span>}</span>
               </button>
             ))}
           </nav>
@@ -289,7 +294,7 @@ function OrderTimeline({ order }) {
       {steps.map((s, i) => (
         <li key={s} className="flex gap-3">
           <div className="flex flex-col items-center">
-            <span className={cn("mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[10px] font-bold", i < at ? "border-success bg-success text-white" : i === at ? "border-brand bg-brand text-white" : "border-line bg-card text-ink-muted")}>
+            <span className={cn("mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[10px] font-bold", i < at ? "border-success bg-success text-on-brand" : i === at ? "border-brand bg-brand text-on-brand" : "border-line bg-card text-ink-muted")}>
               {i < at ? "✓" : i + 1}
             </span>
             {i < steps.length - 1 && <span className={cn("min-h-6 w-0.5 flex-1", i < at ? "bg-success" : "bg-line")} />}
@@ -307,7 +312,23 @@ function OrderTimeline({ order }) {
 export function OrderDetail() {
   const { id } = useParams();
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const { can } = useAuth();
+  const [reordering, setReordering] = useState(false);
+  const reorder = async (items) => {
+    setReordering(true);
+    let added = 0;
+    for (const i of items) {
+      const qty = Math.max(1, i.quantity - (i.returnedQty ?? 0));
+      try {
+        const p = await catalogApi.product(i.productId);
+        if (cart.add(p, qty)) added += 1;
+      } catch { /* skip products that are no longer published */ }
+    }
+    setReordering(false);
+    if (added > 0) { toast.success(`${added} item${added === 1 ? "" : "s"} added to your cart`); navigate("/cart"); }
+    else toast.error("None of these items are available right now");
+  };
   const q = useApi(`/orders/${id}`, null, { refetchInterval: 30000 });
   const pay = useAction(() => paymentApi.start(id));
   const simulate = useAction((success) => paymentApi.sandbox(pay.data.data.reference, success), () => pay.reset());
@@ -321,7 +342,7 @@ export function OrderDetail() {
       {(o) => {
         const canPay = o.status === "PENDING" && o.paymentStatus !== "PAID" && ["MTN_MOMO", "AIRTEL_MONEY", "CARD"].includes(o.paymentMethod);
         return (
-          <div className="mx-auto max-w-3xl space-y-4">
+          <div className="mx-auto max-w-3xl space-y-4 pb-28 lg:pb-8">
             <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "My account", to: "/account?tab=orders" }, { label: o.number }]} />
             {params.get("new") === "1" && (
               <div role="status" className="flex items-start gap-3 rounded-card border border-success/30 bg-success/10 p-4">
@@ -360,6 +381,7 @@ export function OrderDetail() {
 
             <div className="flex flex-wrap gap-2">
               {canPay && <button type="button" className="btn-primary" disabled={pay.isPending} onClick={() => pay.mutate()}>Pay now</button>}
+              <button type="button" className="btn-accent" disabled={reordering} onClick={() => reorder(o.items)}>{reordering ? "Adding items…" : "Buy again"}</button>
               {["PENDING", "CONFIRMED"].includes(o.status) && <button type="button" className="btn-danger" onClick={() => setConfirmCancel(true)}>Cancel order</button>}
               {o.status === "DELIVERED" && <button type="button" className="btn-outline" disabled={back.isPending} onClick={() => back.mutate()}>Request a return</button>}
               {o.invoiceNumber && <button type="button" className="btn-outline" disabled={invoice.isPending} onClick={() => invoice.mutate(o.invoiceNumber)}><Download className="h-4 w-4" />Download invoice</button>}
@@ -383,6 +405,12 @@ export function OrderDetail() {
             <div className="flex flex-wrap gap-3 text-sm">
               <Link className="link" to="/account?tab=orders">Back to my orders</Link>
               {can("ORDER_MANAGE") && <Link className="link" to="/admin/orders">Open order management</Link>}
+            </div>
+            {/* Sticky detail bar on phones: pay / buy again / back */}
+            <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-header flex items-center gap-2 border-t border-line bg-card/95 px-4 py-2.5 backdrop-blur lg:hidden">
+              <span className="min-w-0 flex-1"><span className="block truncate text-2xs font-semibold text-ink-muted">Order {o.number}</span><span className="block text-sm font-extrabold tabular-nums">{money(o.total)}</span></span>
+              {canPay && <button type="button" className="btn-primary btn-sm" disabled={pay.isPending} onClick={() => pay.mutate()}>Pay now</button>}
+              <button type="button" className="btn-outline btn-sm" disabled={reordering} onClick={() => reorder(o.items)}>Buy again</button>
             </div>
             <ConfirmDialog open={confirmCancel} title="Cancel this order?" message={`Order ${o.number} will be cancelled and reserved stock released. This cannot be undone.`} confirmLabel="Cancel order" busy={cancel.isPending} onClose={() => setConfirmCancel(false)} onConfirm={() => cancel.mutate(undefined, { onSuccess: () => setConfirmCancel(false) })} />
           </div>
@@ -421,7 +449,7 @@ export function RequestDetail() {
         const at = rejected ? -1 : REQ_FLOW.indexOf(r.status);
         const shownStep = r.status === "AWAITING_CUSTOMER" ? 1 : at;
         return (
-          <div className="mx-auto max-w-3xl space-y-4">
+          <div className="mx-auto max-w-3xl space-y-4 pb-28 lg:pb-24">
             <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "My account", to: "/account?tab=requests" }, { label: r.reference }]} />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div><p className="text-2xs font-bold uppercase tracking-wide text-brand">Service request</p><h1 className="h1">{r.service}</h1><p className="text-sm text-ink-muted">Reference {r.reference}</p></div>
@@ -432,7 +460,7 @@ export function RequestDetail() {
               <ol className="card-flat grid gap-2 sm:grid-cols-4" aria-label="Request progress">
                 {REQ_FLOW.map((s, i) => (
                   <li key={s} className="flex items-center gap-2 text-sm">
-                    <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold", i < shownStep ? "bg-success text-white" : i === shownStep ? "bg-brand text-white" : "bg-elevated text-ink-muted")}>{i < shownStep ? "✓" : i + 1}</span>
+                    <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold", i < shownStep ? "bg-success text-on-brand" : i === shownStep ? "bg-brand text-on-brand" : "bg-elevated text-ink-muted")}>{i < shownStep ? "✓" : i + 1}</span>
                     <span className={cn(i <= shownStep ? "font-bold" : "text-ink-muted")}>{words(s)}</span>
                   </li>
                 ))}
@@ -469,7 +497,7 @@ export function RequestDetail() {
               <Alert action={upload} />
             </div>
 
-            <div className="card-flat">
+            <div id="req-messages" className="card-flat scroll-mt-32">
               <h2 className="mb-3 text-base font-bold">Messages with support</h2>
               {r.messages.length === 0 ? <p className="mb-3 text-sm text-ink-muted">No messages yet. Ask us anything about this request.</p> : (
                 <ul className="mb-3 space-y-2">
@@ -498,6 +526,13 @@ export function RequestDetail() {
                 <Alert action={manage} />
               </div>
             )}
+
+            {/* Sticky detail bar for the service request (booking-type) page */}
+            <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-header flex items-center gap-2 border-t border-line bg-card/95 px-4 py-2.5 backdrop-blur lg:bottom-0 lg:px-8">
+              <span className="min-w-0 flex-1"><span className="block truncate text-2xs font-semibold text-ink-muted">Service request {r.reference}</span><span className="block text-sm font-extrabold">{money(r.charge)} · {words(r.status)}</span></span>
+              <a href="#req-messages" className="btn-outline btn-sm">Message</a>
+              <Link to={`/services?service=${encodeURIComponent(r.service)}`} className="btn-primary btn-sm">Request again</Link>
+            </div>
           </div>
         );
       }}

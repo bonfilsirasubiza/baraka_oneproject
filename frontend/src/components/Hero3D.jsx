@@ -122,7 +122,7 @@ export default function Hero3D() {
             <div className="space-y-1.5 p-3">
               <div className="h-2 w-3/4 rounded-full bg-line" />
               <div className="h-2 w-1/2 rounded-full bg-line" />
-              <div className="mt-2 flex items-center gap-1.5 rounded-control bg-ink px-2 py-1.5 text-2xs font-bold text-white">
+              <div className="mt-2 flex items-center gap-1.5 rounded-control bg-ink px-2 py-1.5 text-2xs font-bold text-surface">
                 <BatteryCharging className="h-3.5 w-3.5" strokeWidth={1.75} /> Fast charge
               </div>
             </div>

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { animate, motion, useInView } from "framer-motion";
+import { useRef } from "react";
+import { motion, useInView } from "framer-motion";
+import { MOTION, useCountUp } from "../lib/motion";
 
 /** Shared scroll-reveal and stagger motion. Runs once, animates transform and opacity only. */
 export function Reveal({ children, className, delay = 0 }) {
@@ -9,17 +10,17 @@ export function Reveal({ children, className, delay = 0 }) {
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.45, delay, ease: "easeOut" }}
+      transition={{ duration: MOTION.slow + 0.09, delay, ease: MOTION.ease }}
     >
       {children}
     </motion.div>
   );
 }
 
-const parent = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
+const parent = { hidden: {}, show: { transition: { staggerChildren: MOTION.stagger } } };
 const child = {
   hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
+  show: { opacity: 1, y: 0, transition: { duration: MOTION.slow, ease: MOTION.ease } },
 };
 
 export function Stagger({ children, className }) {
@@ -38,18 +39,14 @@ export function StaggerItem({ children, className }) {
   );
 }
 
-/** Number that counts up when it enters the screen. Instant for reduced-motion users. */
-export function AnimatedCounter({ value = 0, suffix = "" }) {
+/** Number that counts up when it enters the screen. Instant for reduced-motion users. Ends on the exact value. */
+export function AnimatedCounter({ value = 0, suffix = "", prefix = "", format, duration = 1200, start }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
-  const [display, setDisplay] = useState(0);
-
-  useEffect(() => {
-    if (!inView) return undefined;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setDisplay(value); return undefined; }
-    const controls = animate(0, value, { duration: 1.2, ease: "easeOut", onUpdate: (v) => setDisplay(Math.round(v)) });
-    return () => controls.stop();
-  }, [inView, value]);
-
-  return <span ref={ref}>{display.toLocaleString("en-RW")}{suffix}</span>;
+  const { text } = useCountUp(value, {
+    duration,
+    start: start ?? inView,
+    format: (n) => `${prefix}${format ? format(n) : n.toLocaleString("en-RW")}${suffix}`,
+  });
+  return <span ref={ref}>{text}</span>;
 }

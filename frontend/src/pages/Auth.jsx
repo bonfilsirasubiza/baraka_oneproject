@@ -6,10 +6,13 @@ import { useAuth } from "../lib/auth";
 import { Form } from "../components/Form";
 import { Logo } from "../components/Layout";
 import Hero3D from "../components/Hero3D";
+import Seo from "../components/Seo";
 
 function Shell({ title, subtitle, children }) {
   return (
     <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-0">
+      <Seo title={title} description={subtitle || `${title} — BARAKA RWANDA account`} />
+      <Seo title={title} description={subtitle || `${title} — BARAKA RWANDA account`} />
       <div className="mx-auto w-full max-w-lg">
         <div className="mb-6 text-center"><Logo /></div>
         <div className="rounded-modal border border-line bg-card p-6 shadow-e2 sm:p-8">

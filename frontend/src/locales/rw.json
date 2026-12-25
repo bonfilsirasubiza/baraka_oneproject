@@ -1,4 +1,30 @@
 {
-  "nav": { "shop": "Duka", "categories": "Ibyiciro", "services": "Serivisi za mugitoro", "promotions": "Kwagura", "support": "Ubufasha", "cart": "Agatebo", "wishlist": "Ibyo ukunda", "account": "Konti yanjye", "notifications": "Amakuru", "signIn": "Injira", "signOut": "Sohoka", "deliveries": "Ibyo ngeza", "staff": "Aho abakozi bakorera", "search": "Shakisha telefoni, lohe, banki y'amashanyarazi..." },
-  "home": { "title": "Ibyuma bya elegitoroniki bihuye n'ingengo y'imari yawe", "subtitle": "Ibicuruzwa bisobanuwe neza, ibiciro by'ukuri n'ubwikorezi mu Rwanda hose.", "shopNow": "Gura nonaha", "getHelp": "Fasha muri serivisi za mugitoro" }
+  "_review": { "status": "MACHINE TRANSLATION — needs human review by a native Kinyarwanda speaker before launch." },
+  "nav": { "shop": "Duka", "categories": "Ibyiciro", "services": "Serivisi za mugitoro", "promotions": "Kwagura", "support": "Ubufasha", "cart": "Agatebo", "wishlist": "Ibyo ukunda", "account": "Konti yanjye", "notifications": "Amakuru", "signIn": "Injira", "signOut": "Sohoka", "deliveries": "Ibyo ngeza", "staff": "Aho abakozi bakorera", "search": "Shakisha telefoni, lohe, banki y'amashanyarazi...", "home": "Ahabanza", "menu": "Ibikubiye mu menu", "theme": "Hindura isura yoroshye cyangwa yijimye" },
+  "home": {
+    "title": "Ibyuma bya elegitoroniki bihuye n'ingengo y'imari yawe",
+    "subtitle": "Ibicuruzwa bisobanuwe neza, ibiciro by'ukuri n'ubwikorezi mu Rwanda hose.",
+    "shopNow": "Gura nonaha",
+    "getHelp": "Fasha muri serivisi za mugitoro",
+    "categories": "Gura ukurikije icyiciro",
+    "featured": "Ibicuruzwa byatoranyijwe",
+    "newArrivals": "Ibishya bigeze",
+    "deliveryPayment": "Ubwikorezi no kwishyura",
+    "deliveryText": "Twageza mu Rwanda hose. Amafaranga n'igihe byo kugeza mu karere kawe bigaragara iyo wishyura mbere yo kwishyura.",
+    "paymentText": "Wishyura ukoresheje MTN Mobile Money, Airtel Money cyangwa amafaranga iyo bagugejeje. Kwishyura kwemezwa kuri seriveri yacu.",
+    "contact": "Vugana natwe"
+  },
+  "footer": {
+    "tagline": "Ibyuma bya elegitoroniki bihendutse n'ubufasha bwa serivisi za mugitoro, bigezwa mu Rwanda hose.",
+    "quickLinks": "Ihuza rihuse",
+    "help": "Ubufasha n'amategeko",
+    "faq": "Ibibazo bikunze kubazwa",
+    "returns": "Kugarura ibicuruzwa",
+    "privacy": "Amabanga bwite",
+    "terms": "Amasezerano",
+    "contact": "Duhamagare",
+    "newsletter": "Amatangazo mu imeyili",
+    "subscribe": "Iyandikishe",
+    "rights": "Uburenganzira bwose burafitwe."
+  }
 }

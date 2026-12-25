@@ -1,0 +1,30 @@
+{
+  "_review": { "status": "MACHINE TRANSLATION — needs human review by a French-speaking editor before launch." },
+  "nav": { "shop": "Boutique", "categories": "Catégories", "services": "Services numériques", "promotions": "Promotions", "support": "Assistance", "cart": "Panier", "wishlist": "Favoris", "account": "Mon compte", "notifications": "Notifications", "signIn": "Se connecter", "signOut": "Se déconnecter", "deliveries": "Mes livraisons", "staff": "Espace personnel", "search": "Rechercher téléphones, radios, batteries...", "home": "Accueil", "menu": "Menu", "theme": "Passer du mode clair au mode sombre" },
+  "home": {
+    "title": "De l'électronique à votre budget",
+    "subtitle": "Des produits clairement décrits, des prix honnêtes et la livraison partout au Rwanda.",
+    "shopNow": "Acheter maintenant",
+    "getHelp": "Obtenir de l'aide en ligne",
+    "categories": "Acheter par catégorie",
+    "featured": "Produits en vedette",
+    "newArrivals": "Nouveautés",
+    "deliveryPayment": "Livraison et paiement",
+    "deliveryText": "Nous livrons partout au Rwanda. Les frais et le délai pour votre zone sont affichés au paiement avant que vous ne payiez.",
+    "paymentText": "Payez par MTN Mobile Money, Airtel Money ou en espèces à la livraison. Les paiements sont confirmés sur notre serveur.",
+    "contact": "Parlez-nous"
+  },
+  "footer": {
+    "tagline": "De l'électronique abordable et une aide amicale pour les services en ligne, livrés partout au Rwanda.",
+    "quickLinks": "Liens rapides",
+    "help": "Aide et politiques",
+    "faq": "FAQ",
+    "returns": "Retours",
+    "privacy": "Confidentialité",
+    "terms": "Conditions",
+    "contact": "Contact",
+    "newsletter": "Offres par e-mail",
+    "subscribe": "S'abonner",
+    "rights": "Tous droits réservés."
+  }
+}

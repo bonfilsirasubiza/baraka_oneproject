@@ -15,6 +15,7 @@ import { FaqSection } from "../components/HomeSections";
 import { Form } from "../components/Form";
 import TiltCard from "../components/TiltCard";
 import { Stagger, StaggerItem, Reveal } from "../components/Reveal";
+import Seo from "../components/Seo";
 
 /* The only services shown. Kept in sync with the database (digital_services).
    The list is easy to extend: add one service in the database and one line here.
@@ -105,14 +106,15 @@ function RequestFlow({ service, onClose }) {
           </div>
           <p className="text-sm text-ink-muted">Price depends on the service you need. We will call you to confirm the price before work starts. Official institution fees are separate if they apply.</p>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-ink" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>I understand BARAKA is a private assistance service and not an official government platform.</span>
           </label>
           {send.isError && <p role="alert" className="rounded-control bg-danger/10 px-3 py-2 text-sm text-danger">{send.error?.response?.data?.message ?? "Could not send the request. Try again."}</p>}
           <div className="flex flex-wrap justify-between gap-2">
-            <button type="button" className="btn-outline" onClick={() => setReview(false)}><ArrowLeft className="h-4 w-4" />Edit details</button>
-            <button type="button" className="btn-primary" disabled={!agreed || send.isPending} onClick={() => send.mutate({ serviceId: service.id, details: `Phone: ${phone.trim()}\n\n${details.trim()}` })}>
-              {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{send.isPending ? "Submitting…" : "Submit request"}
+            <button type="button" className="btn-outline" onClick={() => setReview(false)} disabled={send.isPending}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Edit details</button>
+            <button type="button" className="btn-primary" disabled={!agreed || send.isPending} onClick={() => send.mutate({ serviceId: service.id, details: `Phone: ${phone.trim()}\n\n${details.trim()}` })} aria-live="polite">
+              {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : send.isSuccess ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : send.isError ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+              {send.isPending ? "Sending…" : send.isSuccess ? "Sent" : send.isError ? "Try again" : "Send request"}
             </button>
           </div>
         </div>
@@ -133,6 +135,7 @@ export function Services() {
 
   return (
     <>
+      <Seo title="Digital services" description="Help with Irembo, RRA, RDB, RSSB, RURA, bank agent and Mobile Money. Send a request and we confirm the price before any work starts." path="/services" />
       <PageHeader eyebrow="Services" title="Services" subtitle="Irembo, RRA, RDB, RSSB, RURA, bank agent and Mobile Money. Price depends on the service you need — we confirm it after your request." />
       <div role="note" className="mb-6 flex items-start gap-3 rounded-card border border-line bg-elevated p-4 text-sm">
         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
@@ -280,12 +283,15 @@ export function Tickets() {
 
 export function Support() {
   const { user } = useAuth();
+  // SEO for the support page
+
   const storeQ = useApi("/public/store", null, { staleTime: 300_000 });
   const settings = useMemo(() => Object.fromEntries((storeQ.data?.settings || []).map((s) => [s.key, s.value])), [storeQ.data]);
   const phone = settings.business_phone || "";
   const create = useAction((v) => serviceApi.createTicket(v));
   return (
     <>
+      <Seo title="Support center" description="Check repair progress, warranty status, read the FAQ or contact BARAKA RWANDA support." path="/support" />
       <section className="mx-auto max-w-3xl py-8 text-center" aria-labelledby="support-heading">
         <p className="eyebrow justify-center">We are here to help</p>
         <h1 id="support-heading" className="h1">Support center</h1>

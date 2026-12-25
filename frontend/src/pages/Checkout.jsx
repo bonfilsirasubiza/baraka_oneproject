@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Loader2, Package, ShieldCheck, ShoppingBag, Store, Trash2, Truck } from "lucide-react";
 import { errorText, useApi, useAction } from "../lib/api";
+import { analytics } from "../lib/analytics";
 import { orderApi } from "../services";
 import { money, words, PHONE } from "../lib/format";
 import { cart, useCart } from "../lib/cart";
@@ -15,6 +16,7 @@ import { Empty, Stepper } from "../components/ui";
 import { ProductImage } from "../components/ProductImage";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import TiltCard from "../components/TiltCard";
+import { AnimatedCounter } from "../components/Reveal";
 
 export function Cart() {
   const { items, saved, total, count } = useCart();
@@ -79,7 +81,7 @@ export function Cart() {
             <div className="flex justify-between"><dt className="text-ink-muted">Items subtotal</dt><dd className="font-semibold">{money(total)}</dd></div>
             <div className="flex justify-between"><dt className="text-ink-muted">Delivery</dt><dd className="text-ink-muted">At checkout</dd></div>
             <div className="flex justify-between"><dt className="text-ink-muted">Discounts</dt><dd className="text-ink-muted">At checkout</dd></div>
-            <div className="flex justify-between border-t border-line pt-2 text-base"><dt className="font-bold">Estimated total</dt><dd className="font-extrabold tabular-nums">{money(total)}</dd></div>
+            <div className="flex justify-between border-t border-line pt-2 text-base"><dt className="font-bold">Estimated total</dt><dd className="font-extrabold tabular-nums"><AnimatedCounter value={total} format={money} duration={500} /></dd></div>
           </dl>
           <p className="mt-2 text-2xs text-ink-muted">Final prices, discounts, delivery fees and tax are calculated by the store when you place the order.</p>
           <Link to="/checkout" className={cn("btn-primary mt-4 w-full", !items.length && "pointer-events-none opacity-50")}>Proceed to checkout <ArrowRight className="h-4 w-4" /></Link>
@@ -139,8 +141,10 @@ export function Checkout() {
 
   const place = useAction(
     (body) => orderApi.checkout(body, key.current),
-    (r) => { cart.clear(); navigate(`/orders/${r.data.id}?new=1`); },
+    (r) => { cart.clear(); analytics.orderCompleted(r.data.number); navigate(`/orders/${r.data.id}?new=1`); },
   );
+
+  useEffect(() => { analytics.checkoutStart(); }, []);
 
   if (!store.isPending && store.isError) return <div className="card mx-auto max-w-md text-center text-sm"><p className="mb-3">{errorText(store.error)}</p><button type="button" className="btn-outline btn-sm" onClick={store.refetch}>Try again</button></div>;
 

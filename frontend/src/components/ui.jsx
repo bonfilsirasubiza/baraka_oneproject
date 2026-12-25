@@ -136,7 +136,7 @@ export function Pagination({ page, pages, onChange }) {
         <span key={n} className="flex items-center gap-1">
           {idx > 0 && n - nums[idx - 1] > 1 && <span className="px-1 text-ink-muted">…</span>}
           <button type="button" aria-current={n === page ? "page" : undefined} onClick={() => onChange(n)}
-            className={cn("h-8 min-w-8 rounded-control px-2 text-sm font-semibold transition", n === page ? "bg-brand text-white" : "text-ink-muted hover:bg-elevated")}>{n + 1}</button>
+            className={cn("h-8 min-w-8 rounded-control px-2 text-sm font-semibold transition", n === page ? "bg-brand text-on-brand" : "text-ink-muted hover:bg-elevated")}>{n + 1}</button>
         </span>
       ))}
       <button type="button" className="btn-outline btn-sm" disabled={page + 1 >= pages} onClick={() => onChange(page + 1)}>Next</button>
@@ -156,17 +156,18 @@ export function Modal({ title, onClose, children, size = "md" }) {
     return () => { if (d.open) d.close?.(); };
   }, []);
   const width = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" }[size];
+  const safeWidth = "w-[min(95vw,100%)]";
   // No native onClose handler: the effect cleanup calls close() when React re-runs effects in StrictMode,
   // and the queued native "close" event would otherwise call onClose and shut the modal immediately.
   // Escape is handled by onCancel, and the Close button calls onClose directly.
   return (
     <dialog ref={ref} onCancel={(e) => { e.preventDefault(); onClose?.(); }} aria-label={title}
-      className={cn("w-[min(95vw,100%)] rounded-modal border border-line bg-card/95 p-0 text-ink shadow-depth3 backdrop:bg-navy/60 backdrop:backdrop-blur-sm", width)}>
+      className={cn(safeWidth, "max-h-[90dvh] rounded-modal border border-line bg-card/95 p-0 text-ink shadow-depth3 backdrop:bg-black/60 backdrop:backdrop-blur-sm", width)}>
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <h2 className="text-base font-bold">{title}</h2>
         <button type="button" className="btn-icon h-8 w-8" aria-label="Close" onClick={onClose}><X className="h-4 w-4" /></button>
       </div>
-      <div className="max-h-[78vh] overflow-y-auto p-5">{children}</div>
+      <div className="max-h-[72dvh] overflow-y-auto p-5">{children}</div>
     </dialog>
   );
 }
@@ -192,16 +193,16 @@ export function Drawer({ open, onClose, title, children, side = "right", footer 
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-drawer" role="dialog" aria-modal="true" aria-label={title}>
-          <motion.div className="absolute inset-0 bg-navy/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside ref={panel} tabIndex={-1} role="document"
             initial={{ x: side === "right" ? "100%" : "-100%" }} animate={{ x: 0 }} exit={{ x: side === "right" ? "100%" : "-100%" }} transition={{ type: "tween", duration: 0.25, ease: "easeOut" }}
-            className={cn("glass-panel absolute top-0 flex h-full w-[min(92vw,26rem)] flex-col border-line shadow-depth3", side === "right" ? "right-0 border-l" : "left-0 border-r")}>
+            className={cn("glass-panel safe-top absolute top-0 flex h-[100dvh] w-[min(92vw,26rem)] flex-col border-line shadow-depth3", side === "right" ? "right-0 border-l" : "left-0 border-r")}>
             <header className="flex items-center justify-between border-b border-line px-5 py-4">
               <h2 className="text-base font-bold">{title}</h2>
               <button type="button" className="btn-icon h-8 w-8" aria-label="Close" onClick={onClose}><X className="h-4 w-4" /></button>
             </header>
             <div className="flex-1 overflow-y-auto p-5">{children}</div>
-            {footer && <footer className="border-t border-line p-4">{footer}</footer>}
+            {footer &&             <footer className="safe-bottom border-t border-line p-4">{footer}</footer>}
           </motion.aside>
         </div>
       )}
@@ -241,12 +242,14 @@ export function Breadcrumbs({ items }) {
 }
 
 export function Tabs({ tabs, value, onChange, className }) {
+  const id = useId();
   return (
     <div role="tablist" className={cn("flex gap-1 overflow-x-auto rounded-control bg-elevated p-1", className)}>
       {tabs.map((t) => (
         <button key={t.value} type="button" role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
-          className={cn("flex shrink-0 items-center gap-1.5 rounded-[0.4rem] px-3 py-1.5 text-sm font-semibold transition", value === t.value ? "bg-card text-ink shadow-e1" : "text-ink-muted hover:text-ink")}>
-          {t.icon && <t.icon className="h-4 w-4" aria-hidden="true" />}{t.label}
+          className={cn("relative flex shrink-0 items-center gap-1.5 rounded-[0.4rem] px-3 py-1.5 text-sm font-semibold transition-colors", value === t.value ? "text-on-brand" : "text-ink-muted hover:text-ink")}>
+          {value === t.value && <motion.span layoutId={`tab-indicator-${id}`} className="absolute inset-0 rounded-[0.4rem] bg-brand shadow-e1" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
+          <span className="relative z-10 flex items-center gap-1.5">{t.icon && <t.icon className="h-4 w-4" aria-hidden="true" />}{t.label}</span>
         </button>
       ))}
     </div>
@@ -286,7 +289,7 @@ export function Switch({ checked, onChange, label, id }) {
   return (
     <button type="button" role="switch" id={id} aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
       className={cn("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition", checked ? "bg-brand" : "bg-line")}>
-      <span className={cn("h-5 w-5 rounded-full bg-white shadow transition", checked ? "translate-x-5" : "translate-x-0.5")} />
+      <span className={cn("h-5 w-5 rounded-full bg-card shadow transition", checked ? "translate-x-5" : "translate-x-0.5")} />
     </button>
   );
 }
@@ -296,7 +299,7 @@ export function Stepper({ steps, current }) {
     <ol className="flex items-center gap-1.5" aria-label="Progress">
       {steps.map((s, i) => (
         <li key={s} className="flex flex-1 items-center gap-1.5" aria-current={i === current ? "step" : undefined}>
-          <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold", i < current ? "bg-success text-white" : i === current ? "bg-brand text-white" : "bg-elevated text-ink-muted")}>
+          <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold", i < current ? "bg-success text-on-brand" : i === current ? "bg-brand text-on-brand" : "bg-elevated text-ink-muted")}>
             {i < current ? "✓" : i + 1}
           </span>
           <span className={cn("hidden truncate text-xs font-semibold sm:block", i <= current ? "text-ink" : "text-ink-muted")}>{s}</span>
@@ -311,7 +314,7 @@ export function Chip({ children, onRemove }) {
   return (
     <span className="chip">
       {children}
-      {onRemove && <button type="button" aria-label="Remove filter" className="text-ink-muted hover:text-danger" onClick={onRemove}><X className="h-3 w-3" /></button>}
+      {onRemove && <button type="button" aria-label="Remove filter" className="grid h-6 w-6 place-items-center rounded-full text-ink-muted hover:bg-danger/10 hover:text-danger" onClick={onRemove}><X className="h-3 w-3" aria-hidden="true" /></button>}
     </span>
   );
 }

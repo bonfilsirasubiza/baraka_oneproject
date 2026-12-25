@@ -23,6 +23,11 @@ const Forgot = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Forgo
 const Reset = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Reset })));
 const Verify = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Verify })));
 const Delivery = lazy(() => import("./pages/Delivery"));
+const Faq = lazy(() => import("./pages/Info").then((m) => ({ default: m.Faq })));
+const Returns = lazy(() => import("./pages/Info").then((m) => ({ default: m.Returns })));
+const Privacy = lazy(() => import("./pages/Info").then((m) => ({ default: m.Privacy })));
+const Terms = lazy(() => import("./pages/Info").then((m) => ({ default: m.Terms })));
+const Contact = lazy(() => import("./pages/Info").then((m) => ({ default: m.Contact })));
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
 
 class Boundary extends Component {
@@ -48,7 +53,7 @@ function ScrollTop() {
 function NotFound() {
   return (
     <div className="py-10 text-center">
-      <p className="text-6xl font-black text-brand/20">404</p>
+      <p className="text-6xl font-black text-brand/25">404</p>
       <h1 className="h1 mt-2">Page not found</h1>
       <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">The page you are looking for does not exist or has moved. Try the shop or go back home.</p>
       <div className="mt-5 flex justify-center gap-2"><Link to="/" className="btn-primary">Go home</Link><Link to="/shop" className="btn-outline">Browse shop</Link></div>
@@ -74,6 +79,11 @@ export default function App() {
             <Route path="compare" element={<Compare />} />
             <Route path="services" element={<Services />} />
             <Route path="support" element={<Support />} />
+            <Route path="faq" element={<Faq />} />
+            <Route path="returns" element={<Returns />} />
+            <Route path="privacy" element={<Privacy />} />
+            <Route path="terms" element={<Terms />} />
+            <Route path="contact" element={<Contact />} />
             <Route path="login" element={<Login />} />
             <Route path="register" element={<Register />} />
             <Route path="forgot" element={<Forgot />} />

@@ -13,6 +13,7 @@ import { Badge, Breadcrumbs, Chip, Drawer, Empty, GridSkeleton, PageHeader, Page
 import ProductCard, { ProductGrid, addToCart } from "../components/ProductCard";
 import { ProductImage, RatingStars } from "../components/ProductImage";
 import { useWishlistToggle } from "../lib/wishlist";
+import Seo from "../components/Seo";
 
 const SORTS = [
   ["new", "Newest first"], ["popular", "Most popular"], ["rating", "Top rated"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"], ["name", "Name: A to Z"],
@@ -121,6 +122,7 @@ export function Shop() {
 
   return (
     <>
+      <Seo title={searchTerm ? `Search: ${searchTerm}` : "Shop electronics"} description="Shop genuine phones, radios, solar lights, power banks and accessories at BARAKA RWANDA. Real stock, clear prices in RWF and delivery across Rwanda." path="/shop" />
       <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Shop" }]} />
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -130,8 +132,8 @@ export function Shop() {
         <div className="flex items-center gap-2">
           <button type="button" className="btn-outline btn-sm lg:hidden" onClick={() => setFiltersOpen(true)}><Filter className="h-3.5 w-3.5" />Filters{activeFilters.length > 0 && ` (${activeFilters.length})`}</button>
           <div className="hidden rounded-control border border-line bg-card p-0.5 sm:flex" role="group" aria-label="Layout">
-            <button type="button" aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => set("view", "")} className={cn("grid h-8 w-8 place-items-center rounded-[0.4rem]", view === "grid" ? "bg-brand text-white" : "text-ink-muted hover:text-ink")}><Grid2X2 className="h-4 w-4" /></button>
-            <button type="button" aria-label="List view" aria-pressed={view === "list"} onClick={() => set("view", "list")} className={cn("grid h-8 w-8 place-items-center rounded-[0.4rem]", view === "list" ? "bg-brand text-white" : "text-ink-muted hover:text-ink")}><List className="h-4 w-4" /></button>
+            <button type="button" aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => set("view", "")} className={cn("grid h-8 w-8 place-items-center rounded-[0.4rem]", view === "grid" ? "bg-brand text-on-brand" : "text-ink-muted hover:text-ink")}><Grid2X2 className="h-4 w-4" /></button>
+            <button type="button" aria-label="List view" aria-pressed={view === "list"} onClick={() => set("view", "list")} className={cn("grid h-8 w-8 place-items-center rounded-[0.4rem]", view === "list" ? "bg-brand text-on-brand" : "text-ink-muted hover:text-ink")}><List className="h-4 w-4" /></button>
           </div>
           <label className="flex items-center gap-2 rounded-control border border-line bg-card px-2.5 py-1.5 text-xs font-semibold">
             <ArrowDownUp className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
@@ -184,6 +186,7 @@ export function Wishlist() {
   const { toggle } = useWishlistToggle();
   return (
     <>
+      <Seo title="My wishlist" description="Items you saved for later at BARAKA RWANDA." path="/wishlist" />
       <PageHeader title="My wishlist" subtitle="Items you saved for later.">
         {q.data?.length > 0 && (
           <button type="button" className="btn-primary btn-sm" onClick={() => {
@@ -218,7 +221,7 @@ export function Compare() {
     queries: ids.map((id) => ({ queryKey: [`/products/${id}`, null], queryFn: () => catalogApi.product(id), retry: false })),
   });
   if (ids.length === 0) {
-    return <><PageHeader title="Compare products" /><Empty message="Choose up to 4 products to compare. Use the Compare checkbox on any product card." action={<Link to="/shop" className="btn-primary btn-sm">Browse products</Link>} /></>;
+    return <><Seo title="Compare products" description="Compare up to 4 products side by side at BARAKA RWANDA." path="/compare" /><PageHeader title="Compare products" /><Empty message="Choose up to 4 products to compare. Use the Compare checkbox on any product card." action={<Link to="/shop" className="btn-primary btn-sm">Browse products</Link>} /></>;
   }
   const loading = results.some((r) => r.isPending);
   const products = results.map((r) => r.data).filter(Boolean);
@@ -282,6 +285,7 @@ export function Promotions() {
   const q = useApi("/public/store");
   return (
     <>
+      <Seo title="Promotions and offers" description="Real, active discounts on selected electronics at BARAKA RWANDA while stock lasts." path="/promotions" />
       <PageHeader eyebrow="Save more" title="Promotions and special offers" subtitle="Real discounts on selected electronics while stock lasts." />
       <Query q={q} skeleton={<GridSkeleton count={8} />}>
         {(s) => {

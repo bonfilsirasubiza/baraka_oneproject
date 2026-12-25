@@ -26,7 +26,7 @@ test.describe("customer storefront", () => {
     expect(mock.unhandled).toEqual([]);
   });
 
-  test("home stays light and clean", async ({ page }) => {
+  test("home is light by default and the theme toggle switches to dark and back", async ({ page }) => {
     const mock = await installMockApi(page);
     await page.goto("/");
 
@@ -34,7 +34,10 @@ test.describe("customer storefront", () => {
     await expect(page.getByRole("link", { name: "Our services" }).first()).toBeVisible();
     await expect(page.getByText("Price depends on the service you need").first()).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(page.getByRole("button", { name: /theme|dark/i })).toHaveCount(0);
+    await page.getByRole("button", { name: /Switch to dark mode/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.getByRole("button", { name: /Switch to light mode/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     expect(mock.unhandled).toEqual([]);
   });
 
@@ -93,7 +96,8 @@ test.describe("customer storefront", () => {
     await page.goto("/product/1");
 
     await expect(page.getByRole("heading", { name: "Tecno Spark 20 smartphone", level: 1 })).toBeVisible();
-    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+    // The product page has a main Add to cart button and a sticky bar button.
+    await page.getByRole("button", { name: "Add to cart", exact: true }).first().click();
 
     const drawer = page.getByRole("dialog", { name: "Your cart (1)" });
     await expect(drawer).toBeVisible();
@@ -119,7 +123,7 @@ test.describe("customer storefront", () => {
     const mock = await installMockApi(page, { user: CUSTOMER });
     await page.goto("/product/1");
 
-    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+    await page.getByRole("button", { name: "Add to cart", exact: true }).first().click();
     await page.getByRole("dialog", { name: "Your cart (1)" }).getByRole("link", { name: "Checkout" }).click();
     await expect(page).toHaveURL(/\/checkout$/);
     await expect(page.getByRole("heading", { name: "Checkout", level: 1 })).toBeVisible();
@@ -157,6 +161,7 @@ test.describe("customer storefront", () => {
     await expect(page.getByRole("heading", { name: "Order BRK-0099", level: 1 })).toBeVisible();
     await expect(page.getByText("Pay in cash when your order arrives.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Cart, 0 items" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Buy again" }).first()).toBeVisible();
 
     // The request sent to the API carries the cart, zone, address and idempotency key.
     expect(mock.checkoutBodies).toHaveLength(1);

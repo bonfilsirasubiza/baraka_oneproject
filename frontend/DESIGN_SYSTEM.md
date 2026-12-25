@@ -1,106 +1,105 @@
 # BARAKA RWANDA — Design System
 
-One design language for the shop, customer account, digital services, staff, delivery and Super Admin screens.
+One design language for the shop, account, digital services, staff, delivery and Super Admin screens, in light and dark mode.
 
-## 1. Tokens
+## 1. Colour tokens
 
-All colours are CSS variables in `src/index.css` and mapped in `tailwind.config.js`. Components never use raw hex values.
+All colours are CSS variables in `src/index.css` and mapped in `tailwind.config.js`. Components use token classes and never raw hex values.
 
 | Token | Light | Dark | Tailwind use |
 | --- | --- | --- | --- |
-| Navy / header | `#101A2B` | `#101A2B` | `bg-navy`, `bg-navy-800` |
-| Brand cyan | `#19C8E8` | `#19C8E8` | `text-accent`, `bg-accent` |
-| Interactive blue | `#2864F0` | `#2864F0` | `bg-brand`, `text-brand` |
-| Page background | `#F4F7FB` | `#090E18` | `bg-surface` |
-| Card | `#FFFFFF` | `#111B2C` | `bg-card` |
-| Elevated / muted fill | `#F8FAFD` | `#172337` | `bg-elevated` |
-| Primary text | `#172033` | `#E9EFF8` | `text-ink` |
-| Secondary text | `#64748B` | `#94A3B8` | `text-ink-muted` |
-| Border | `#E2E8F0` | `#24334A` | `border-line` |
-| Success | `#16A37A` | same | `text-success`, `bg-success/10` |
-| Warning | `#E9A23B` | same | `text-warning`, `bg-warning/10` |
-| Danger | `#DC4545` | same | `text-danger`, `bg-danger/10` |
+| Primary | `#0B6E4F` | `#34D399` | `bg-brand`, `text-brand`, `border-brand` |
+| Text on primary | `#FFFFFF` | `#0F1512` | `text-on-brand` |
+| Accent | `#F5A524` | `#FBBF4D` | `bg-accent`, `text-accent` |
+| Text on accent | `#111827` | `#111827` | `text-on-accent` |
+| Background | `#FAFAF7` | `#0F1512` | `bg-surface` |
+| Surface / card | `#FFFFFF` | `#18211D` | `bg-card` |
+| Elevated fill | derived | derived | `bg-elevated` |
+| Text | `#111827` | `#F3F4F6` | `text-ink` |
+| Muted text | `#4B5563` | `#A7B0AA` | `text-ink-muted` |
+| Border | `#E5E7EB` | `#2A3630` | `border-line` |
+| Error | `#B42318` | `#F97066` | `text-danger`, `bg-danger` |
+| Success | `#0B6E4F` | `#34D399` | `text-success` |
+| Warning | `#96400E` | `#FBBF4D` | `text-warning` |
+
+### Dark mode
+- `ThemeProvider` (`src/lib/theme.jsx`) supports `light`, `dark` and `system`, saved in `localStorage` (`baraka.theme`) and applied as `data-theme` on `<html>` (plus `.dark`).
+- A small inline script in `index.html` applies the saved theme before first paint.
+- The header and mobile drawer have the sun/moon toggle. Toasts follow the theme.
 
 ### Scales
-
-- **Spacing**: Tailwind 4 px scale. Section rhythm: `section` class = `mt-10`. Cards use `p-4` / `p-3.5`.
-- **Radius** (3 values only): `rounded-control` (8 px: inputs, buttons, badges, chips) · `rounded-card` (14 px: cards, panels) · `rounded-modal` (20 px: modals, hero, drawers).
-- **Shadow** (3 levels): `shadow-e1` (cards) · `shadow-e2` (hover lift, banners) · `shadow-e3` (drawers, modals, dropdowns). Aliases `shadow-card`, `shadow-lift` and `shadow-glow` (primary button hover).
-- **Type scale**: `text-2xs` (11 px labels/uppercase meta), `text-xs`, `text-sm` (body), `text-base`, `text-lg`/`text-xl` (section titles), `text-2xl`–`text-5xl` (page titles and hero). Font: Plus Jakarta Sans with system fallback. Body uses regular/medium weights; headings use bold/extrabold.
-- **Z-index**: `z-header` 40 · `z-dropdown` 50 · `z-drawer` 60 · `z-modal` 70 · `z-toast` 80.
-- **Layout width**: one container `.page-wrap` (`max-w-page` = 80rem) with responsive side padding. Admin content fills its column.
+- **Spacing**: Tailwind 4 px scale. Section rhythm: `.section` = `mt-14`. Cards use `p-4` / `p-5`.
+- **Radius** (3 values): `rounded-control` (12 px: inputs, buttons, chips) · `rounded-card` (16 px) · `rounded-modal` (20 px: modals, hero panels, drawers).
+- **Shadow** (3 levels): `shadow-e1` · `shadow-e2` · `shadow-e3`, plus `depth1`–`depth3` for layered cards.
+- **Type**: Inter for body, Plus Jakarta Sans for headings (`font-display`). `h1` 36–48 px, `h2` 24–30 px, `text-2xs` 12 px labels.
+- **Z-index**: `z-header` 40 · `z-dropdown` 60 · `z-drawer` 50 · `z-toast` 80.
+- **Layout width**: `.page-wrap` (`max-w-page` = 78rem) with responsive padding. Works from 320 px up.
+- **Touch targets**: on coarse pointers `.btn`, `.btn-sm`, `.btn-icon`, inputs, chips and nav items are at least 44×44 px.
+- **Safe areas**: header uses `.safe-top`; drawers, bottom nav and sticky bars use `env(safe-area-inset-bottom)`.
 
 ### Currency and dates
 - `money()` in `src/lib/format.js` is the only price formatter: `RWF 25,000` (no decimals).
 - Dates use `when()` / `day()` with the `Africa/Kigali` timezone.
 
-### Theme
-- `ThemeProvider` (`src/lib/theme.jsx`) supports `light`, `dark` and `system`, stored in `localStorage` (`baraka.theme`) and applied as `data-theme` on `<html>`. `useCalmMotion()` disables tilt/animation on touch, small screens and `prefers-reduced-motion`.
-
 ### Language
-- `i18next` + `react-i18next` with `en` and `rw` resources (`src/locales`). The language switcher is in the header and mobile drawer; the choice is saved in `localStorage` (`baraka.lang`). Strings not yet translated fall back to English.
+- `i18next` + `react-i18next` with `en`, `rw` and `fr` (`src/locales`). The header button cycles English → Kinyarwanda → Français and saves (`baraka.lang`).
+- `rw.json` and `fr.json` carry a `_review` note: both are **machine translations and need human review** before launch. All pages fall back to English.
 
-## 2. Component library
+## 2. Motion tokens
 
-### CSS component classes (`src/index.css`)
-| Class | Purpose |
-| --- | --- |
-| `btn`, `btn-primary`, `btn-secondary`, `btn-outline`, `btn-ghost`, `btn-danger`, `btn-accent` | Button variants. Sizes `btn-sm`, `btn-lg`, icon-only `btn-icon`. States: hover, focus-visible ring, active scale, disabled, pending label. |
-| `input`, `label` | Form control and label. |
-| `card`, `card-flat` | Card surfaces (shadow vs flat border). |
-| `h1`, `h2`, `section`, `chip`, `skeleton`, `link`, `page-wrap` | Typography, section spacing, filter chips, loading shimmer, inline links, page width. |
+`src/lib/motion.js` exports `MOTION` (seconds/easing), `MOTION_CSS` and hooks:
+- `usePrefersReducedMotion()` — true for `prefers-reduced-motion: reduce`.
+- `useWeakDevice()` — low memory, few cores or data saver.
+- `useInViewOnce()` / `useVisible()` — reveal once; pause canvas off screen.
+- `useCountUp(value, { duration, format, start })` — counts up and ends on the exact value.
 
-### React components
-| Component | File | Main props |
+CSS mirrors them as `--motion-fast` (150 ms), `--motion-base` (220 ms), `--motion-slow` (360 ms), `--ease-out`, `--ease-snug`.
+
+Motion rules:
+- Every `.btn` and `.btn-icon` squeezes on press (`scale .955` / `.92`). Off for reduced motion.
+- `Reveal` / `Stagger` / `StaggerItem` animate once on scroll (transform + opacity).
+- `MaskReveal` reveals content with a clip-path mask.
+- `AnimatedCounter` counts up on stats, totals and prices; reduced motion shows the exact value.
+- `SubmitButton` + `Form`: `Send` → spinner → `Sent` only after the server confirms; on error the button becomes `Try again` and resends the same payload.
+- `GlassHeart`: heart fills from the bottom like a glass on wishlist / favourite; the wishlist mutation rolls back on failure and shows an error toast.
+- `Tabs` and the account nav use a sliding indicator (`layoutId`).
+- `useFlyToCart` throws a copy of the product image to the cart; the cart badge bounces when the count grows.
+- Sticky Add to cart / Buy bar on the product page at all widths; sticky action bar on order and service request detail pages.
+
+## 3. Visual effects
+
+All in `src/components/effects/`. Never used on checkout, payment, forms or admin screens.
+
+| Effect | Component | Notes |
 | --- | --- | --- |
-| `Button` usage via classes | `index.css` | variant class + `disabled`, `aria-*` |
-| `Badge` | `ui.jsx` | `value`, `tone` (`green`,`red`,`amber`,`blue`,`cyan`,`grey`) |
-| `Table` | `ui.jsx` | `columns [{key,label,render}]`, `rows`, `empty`, `rowKey`, `dense` |
-| `Pager` / `Pagination` | `ui.jsx` | server pager `data,page,setPage`; numbered `page,pages,onChange` |
-| `Loading`, `Skeleton`, `ProductSkeleton`, `GridSkeleton` | `ui.jsx` | `label`, `count`, `className` |
-| `Empty` / `EmptyState` | `ui.jsx` | `message`, `action`, `icon` |
-| `ErrorState`, `Query`, `Alert` | `ui.jsx` | `message`,`retry`; query wrapper `q, skeleton`; mutation feedback `action` |
-| `Modal` | `ui.jsx` | `title`,`onClose`,`size` (`sm`–`xl`), native `<dialog>` with focus trap |
-| `Drawer` | `ui.jsx` | `open`,`onClose`,`title`,`side`,`footer`; Escape close, focus return, scroll lock |
-| `ConfirmDialog` | `ui.jsx` | `open`,`title`,`message`,`confirmLabel`,`tone`,`onConfirm`,`onClose`,`busy` |
-| `Dropdown` | `ui.jsx` | render-prop `trigger({open,toggle,id})`, `align`, `panelClass` |
-| `Tabs`, `Stepper`, `Switch`, `Chip`, `Avatar`, `Breadcrumbs`, `PageHeader` | `ui.jsx` | `tabs/value/onChange`; `steps/current`; `checked/onChange/label`; `onRemove`; `name/src/size`; `items`; `title/subtitle/eyebrow` |
-| `Form` | `Form.jsx` | `fields`, `values`, `onSubmit`, `submitLabel`, `action`, `footer`; schema-driven with Zod validation, error summary, image upload |
-| `ProductCard`, `ProductGrid`, `QuickView` | `ProductCard.jsx` | `p`/`product`, `variant` (`grid`\|`row`); quick view `id`,`fallback`,`onClose` |
-| `ProductImage`, `RatingStars` | `ProductImage.jsx` | category fallback image; `value`,`count`,`size` |
-| `SearchBar` | `SearchBar.jsx` | autocomplete with debounce, history, keyboard navigation; `autoFocus`,`variant`,`onNavigate` |
-| `CartDrawer`, `CompareTray` | own files | no props; driven by stores |
-| `ThemeToggle`, `LanguageSwitcher`, `MainHeader`, `MainFooter`, `MobileBottomNav`, `Logo` | `Layout.jsx` | `dark` (for dark header) |
-| `Protected` | `lib/auth.jsx` | `permission`, `permissions`, `staff` |
+| Fluid simulation | `FluidHero` | Canvas blobs react to the pointer; paused off screen / hidden tab; static for reduced motion and weak devices. |
+| Image trail | `ImageTrail` | Images follow the pointer; on touch each tap shows one. |
+| Scroll-driven 3D | `Scroll3D` | Section tilts as it scrolls. |
+| 3D carousel | `Carousel3D` | Swipe, arrows, keyboard (arrows, Home, End). |
+| Mask reveal | `MaskReveal` | Clip-path reveal. |
+| Halftone shader | `HalftoneCanvas` | WebGL fragment shader; CSS dot fallback. |
+| Text scramble | `ScrambleText` | Headings settle from random glyphs; `aria-label` keeps the real text. |
+| Ripple | `Ripple` | Global pointer listener inside the public Layout only. |
+| Hover preview | `HoverPreview` | Floating preview on desktop; tap option (Quick view) on phones. |
 
-### Client state (`src/lib`)
-- `cart.js` — guest cart + saved-for-later in `localStorage`, stock clamping, `useCart()`, `useCartDrawer()`.
-- `client.js` — compare list (max 4), recently viewed (max 8), recent searches.
-- `wishlist.js` — optimistic wishlist toggle with rollback and toast feedback.
-- `services/index.js` — domain API modules (`catalogApi`, `orderApi`, `paymentApi`, `accountApi`, `serviceApi`, `deliveryApi`, `adminApi`, `authApi`) mapped to real backend endpoints.
+## 4. Component map
 
-## 3. Motion rules
-- Framer Motion animates only `transform` and `opacity`; durations 150–350 ms.
-- Product cards get a subtle pointer tilt only on desktop with fine pointer (`useCalmMotion`).
-- Hero carousel auto-play pauses on hover and is off for reduced motion.
-- CSS `prefers-reduced-motion` disables all animations, transitions and smooth scrolling.
+| Area | Files |
+| --- | --- |
+| Buttons/inputs/cards | `src/index.css` |
+| UI kit | `src/components/ui.jsx` (Badge, Table, Pager, Modal, Drawer, Tabs, Dropdown, Switch, Stepper, Chip, ConfirmDialog) |
+| Forms | `src/components/Form.jsx` (Zod rules, instant tick, error summary, image upload) + `SubmitButton.jsx` |
+| SEO | `src/components/Seo.jsx` (title, description, OG/Twitter, canonical, JSON-LD) |
+| Layout | `src/components/Layout.jsx` (header, mega menu, footer, mobile bottom nav, theme + language switches) |
+| Shop | `ProductCard.jsx`, `ProductImage.jsx`, `CartDrawer.jsx`, `CompareTray.jsx`, `FlashSale.jsx` |
+| Effects | `src/components/effects/*` |
 
-## 4. Accessibility rules
-- Semantic landmarks (`header`, `nav`, `main`, `footer`), skip-to-content link, one `h1` per page.
-- Focus-visible outline on every interactive element; overlays trap focus (native dialog) or move/return focus (drawer) and close on Escape.
-- Form fields always have labels, `aria-invalid` and error text; long forms show an error summary and focus the first invalid field.
-- Toasts appear in an `aria-live` region; cart count has `aria-live="polite"`.
-- Icons are `aria-hidden` unless they carry meaning; icon-only buttons have `aria-label`.
-- Colour pairs target WCAG 2.1 AA contrast in both themes.
+## 5. Accessibility
+- Skip link, landmark regions, one `h1` per page, visible focus rings in both themes.
+- Icon-only controls have `aria-label`. Icons are `aria-hidden` unless meaningful.
+- Overlays close on Escape and return focus. `prefers-reduced-motion` disables animations, transitions, smooth scroll, ripple and parallax.
+- Decorative canvases and ripple layers are `aria-hidden` and ignore pointer events.
+- Contrast targets WCAG AA for every token pair in both themes.
 
-## 5. Folder map
-```
-src/
-  app (App.jsx routes, providers in main.jsx)
-  components/  ui.jsx, Layout.jsx, ProductCard.jsx, ProductImage.jsx, SearchBar.jsx, CartDrawer.jsx, CompareTray.jsx, Form.jsx
-  pages/       Home, Shop, Product, Checkout, Account, Services, Auth, Delivery, admin/*
-  lib/         api, auth, cart, client, cn, format, rwanda, theme, wishlist
-  services/    API modules per domain
-  locales/     en.json, rw.json
-  test/        Vitest + Testing Library suites
-```
+## 6. Privacy-friendly analytics
+`src/lib/analytics.js` sends `page_view`, `product_view`, `cart_add`, `checkout_start` and `order_completed` with no cookies and no personal data. Set `VITE_ANALYTICS_PROVIDER` (`plausible` or `umami`), `VITE_ANALYTICS_DOMAIN`, and optionally `VITE_ANALYTICS_SRC` at build time. Do Not Track and Data Saver stop events. With no provider configured, nothing leaves the browser.

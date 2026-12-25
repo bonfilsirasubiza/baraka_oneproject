@@ -1,4 +1,30 @@
 {
-  "nav": { "shop": "Shop", "categories": "Categories", "services": "Digital services", "promotions": "Promotions", "support": "Support", "cart": "Cart", "wishlist": "Wishlist", "account": "My account", "notifications": "Notifications", "signIn": "Sign in", "signOut": "Sign out", "deliveries": "My deliveries", "staff": "Staff area", "search": "Search phones, radios, power banks..." },
-  "home": { "title": "Electronics that fit your budget", "subtitle": "Clearly described products, honest prices and delivery across Rwanda.", "shopNow": "Shop now", "getHelp": "Get online help" }
+  "_review": { "status": "English source text. Reviewed by the team." },
+  "nav": { "shop": "Shop", "categories": "Categories", "services": "Digital services", "promotions": "Promotions", "support": "Support", "cart": "Cart", "wishlist": "Wishlist", "account": "My account", "notifications": "Notifications", "signIn": "Sign in", "signOut": "Sign out", "deliveries": "My deliveries", "staff": "Staff area", "search": "Search phones, radios, power banks...", "home": "Home", "menu": "Menu", "theme": "Switch light and dark mode" },
+  "home": {
+    "title": "Electronics that fit your budget",
+    "subtitle": "Clearly described products, honest prices and delivery across Rwanda.",
+    "shopNow": "Shop now",
+    "getHelp": "Get online help",
+    "categories": "Shop by category",
+    "featured": "Featured products",
+    "newArrivals": "New arrivals",
+    "deliveryPayment": "Delivery and payment",
+    "deliveryText": "We deliver across Rwanda. The fee and delivery time for your area are shown at checkout before you pay.",
+    "paymentText": "Pay with MTN Mobile Money, Airtel Money or cash on delivery. Payments are confirmed on our server.",
+    "contact": "Talk to us"
+  },
+  "footer": {
+    "tagline": "Affordable electronics and friendly help with online services, delivered across Rwanda.",
+    "quickLinks": "Quick links",
+    "help": "Help and policies",
+    "faq": "FAQ",
+    "returns": "Returns",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "contact": "Contact",
+    "newsletter": "Offers by email",
+    "subscribe": "Subscribe",
+    "rights": "All rights reserved."
+  }
 }

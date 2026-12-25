@@ -62,8 +62,10 @@ Body: `{ key, title, subtitle, sortOrder, visible, startsAt, endsAt, productIds[
 - Reviews pagination (currently last 20).
 
 ## 10. Product media, import and labels (admin)
+**Done (frontend + backend):**
+- Gallery photos: `GET/POST /api/v1/admin/resources/products/{id}/images`, `PUT .../images/order` (new order as `{ids:[...]}`), `PUT .../images/{imageId}` (url / sortOrder) and `DELETE .../images/{imageId}` in `ProductImageController`. Needs `PRODUCT_READ` to list and `PRODUCT_UPDATE` to change. Maximum 12 photos per product. The admin product form shows the gallery when you edit a saved product.
+
 **Need:**
-- Gallery CRUD: `GET/POST/DELETE /api/v1/admin/resources/products/{id}/images` (table `product_images` exists but no admin endpoint is exposed through `ResourceController`).
 - Bulk product import: `POST /api/v1/admin/products/import` (multipart CSV/XLSX) returning `{created,updated,errors[]}`.
 - Bulk product export: `GET /api/v1/admin/products/export?format=csv|xlsx`.
 - Printable barcode/SKU labels: optional client-side printing is possible from SKU/barcode data; dedicated label PDF endpoint would help: `GET /api/v1/admin/products/labels?ids=1,2&format=pdf`.

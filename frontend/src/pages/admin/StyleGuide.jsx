@@ -3,22 +3,24 @@ import { ArrowRight, CheckCircle2, Eye, FileText, Home, Search, ShieldCheck, Sho
 import { Badge, Eyebrow, PageHeader } from "../../components/ui";
 
 const swatches = [
-  ["Background", "#FFFFFF"],
-  ["Card", "#FFFFFF"],
-  ["Elevated", "#F5F5F5"],
-  ["Text", "#111111"],
-  ["Muted", "#6B7280"],
-  ["Border", "#E5E5E5"],
+  ["Primary (light / dark)", "#0B6E4F / #34D399"],
+  ["Accent (light / dark)", "#F5A524 / #FBBF4D"],
+  ["Background (light / dark)", "#FAFAF7 / #0F1512"],
+  ["Surface (light / dark)", "#FFFFFF / #18211D"],
+  ["Text (light / dark)", "#111827 / #F3F4F6"],
+  ["Muted (light / dark)", "#4B5563 / #A7B0AA"],
+  ["Border (light / dark)", "#E5E7EB / #2A3630"],
+  ["Error (light / dark)", "#B42318 / #F97066"],
 ];
 
 export default function StyleGuide() {
   return (
     <div className="space-y-8">
-      <PageHeader eyebrow="Design system" title="Style guide" subtitle="The shared visual rules for BARAKA admin screens: white, gray and black with clear spacing and readable type." />
+      <PageHeader eyebrow="Design system" title="Style guide" subtitle="The shared visual rules for BARAKA screens: green primary, amber accent, calm surfaces and readable type in light and dark mode." />
 
       <section className="card" aria-labelledby="style-colors">
         <h2 id="style-colors" className="h2">Colors</h2>
-        <p className="text-sm text-ink-muted">Use gray for structure and black for action. Do not introduce colored gradients or neon accents.</p>
+        <p className="text-sm text-ink-muted">Use tokens only (bg-brand, bg-accent, bg-surface, bg-card, text-ink, text-ink-muted, border-line). Never hard-code hex values in components.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {swatches.map(([label, hex]) => (
             <div key={label} className="flex items-center gap-3 rounded-control border border-line p-3">
@@ -74,7 +76,7 @@ export default function StyleGuide() {
         <h2 id="style-layout" className="h2">Layout</h2>
         <div className="mt-4 space-y-3 text-sm text-ink-muted">
           <div><Eyebrow>Spacing</Eyebrow><p>Use 4px steps. Cards use 16px padding and 24px between major sections.</p></div>
-          <div><Eyebrow>Surfaces</Eyebrow><p>White cards on a white page with a thin gray border and a soft shadow on hover.</p></div>
+          <div><Eyebrow>Surfaces</Eyebrow><p>Surfaces use bg-card on bg-surface with a border-line edge and a soft shadow on hover. Both themes come from tokens.</p></div>
           <div><Eyebrow>Accessibility</Eyebrow><p>Keep text at 16px or larger, maintain labels on inputs, and show focus rings on keyboard navigation.</p></div>
         </div>
       </section>

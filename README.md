@@ -32,8 +32,28 @@ Online shop, counter sales (POS), inventory, delivery, promotions, digital-servi
 ### Sign-in token lifetime
 Access tokens are stateless JWTs and expire after **15 minutes** (900 seconds, `JwtService`). The browser renews them with the HttpOnly refresh cookie. Signing out clears the cookie; an access token that was already issued stays valid until it expires, so keep the lifetime short and use HTTPS (`COOKIE_SECURE=true`).
 
+## Frontend design, themes, languages and analytics
+- Design tokens, light/dark mode, motion tokens, effects and analytics are documented in `frontend/DESIGN_SYSTEM.md`.
+- Dark mode follows the saved choice (`baraka.theme`) or the system setting. A pre-paint script in `frontend/index.html` applies it before the page draws.
+- Languages: English, Kinyarwanda and French. `rw` and `fr` are **machine translations** and need a human review before launch (see the `_review` note in `frontend/src/locales/rw.json` and `fr.json`).
+- Privacy-friendly analytics (no cookies, no personal data) are off by default. To turn them on, set these Vite build variables for the frontend:
+  - `VITE_ANALYTICS_PROVIDER` = `plausible` or `umami`
+  - `VITE_ANALYTICS_DOMAIN` = your site domain (for example `baraka.rw`)
+  - `VITE_ANALYTICS_SRC` (optional) = script URL for self-hosted Plausible/Umami
+  - `VITE_SITE_URL` (optional) = public site URL used for canonical links (default `https://baraka.rw`)
+  - In Docker, pass them as build arguments or set them in `frontend/.env.production` before `npm run build`.
+- SEO files: `frontend/public/robots.txt`, `frontend/public/sitemap.xml` (update the domain if it is not `https://baraka.rw`) and `frontend/public/og-image.png`.
+- Content-Security-Policy in `frontend/nginx.conf` allows Google Fonts and `plausible.io`; add your own analytics host if you self-host.
+- Preview the frontend without the Spring Boot backend: start the Vite dev server, then `node frontend/e2e/dev-preview-server.mjs` (mock fixtures on port 8080, development only).
+- Checkout still requires a signed-in account: the backend `POST /orders/checkout` needs an authenticated user, so guest checkout was not added (login and payment logic were not changed).
+
 ## Checks you can run without Maven or Docker
 `scripts/verify.sh` (needs PostgreSQL and Node): database tests, SQL statement validation, frontend lint, tests and build.
 
+## Product gallery photos
+- Admin: open **Products**, then **Edit** on a saved product. The **Gallery photos** box adds photos by link or upload, changes the order and removes them. It needs `PRODUCT_READ` to view and `PRODUCT_UPDATE` to change.
+- Endpoints: `GET/POST /api/v1/admin/resources/products/{id}/images`, `PUT .../images/order`, `PUT .../images/{imageId}`, `DELETE .../images/{imageId}`. Table `product_images` is unchanged.
+- Public: `GET /api/v1/products/{id}` returns `images` in the saved order. The main photo stays in the product image URL field and shows first.
+
 ## What is not included
-Live MTN MoMo / Airtel Money / card payments, SMS, maps, TOTP two-factor, Kinyarwanda and French text, product variants, loyalty program. See PROGRESS.md for the full list and the reason for each.
+Live MTN MoMo / Airtel Money / card payments (gateway credentials and webhook secret needed), SMS, maps, TOTP two-factor, product variants, loyalty program, guest checkout, an analytics provider account, and human review of the Kinyarwanda and French translations. See PROGRESS.md and `frontend/BACKEND_GAPS.md` for the full list and the reason for each.
