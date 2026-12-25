@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useState } from "react";
+﻿import { Component, lazy, Suspense, useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { BatteryCharging, Lightbulb } from "lucide-react";
 import { useCalmMotion } from "../lib/theme";

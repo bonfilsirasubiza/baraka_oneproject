@@ -2,11 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Monitor, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, Truck, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone } from "lucide-react";
+import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Truck, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
 import { useApi } from "../lib/api";
-import { useTheme } from "../lib/theme";
 import { cn } from "../lib/cn";
 import { catalogApi } from "../services";
 import { when } from "../lib/format";
@@ -31,19 +30,6 @@ const CATEGORY_ICON = {
   "Solar LED lights": Lightbulb, Torches: Flashlight, "Multi-sockets": PlugZap, "Power banks": BatteryCharging,
   Accessories: Headphones, Headphones: Headphones,
 };
-
-export function ThemeToggle({ dark = false }) {
-  const { preference, setPreference } = useTheme();
-  const order = ["light", "dark", "system"];
-  const next = order[(order.indexOf(preference) + 1) % order.length];
-  const Icon = preference === "light" ? Sun : preference === "dark" ? Moon : Monitor;
-  return (
-    <button type="button" className={cn("btn-icon", dark && "hover:bg-elevated")} onClick={() => setPreference(next)}
-      aria-label={`Theme: ${preference}. Switch to ${next}`} title={`Theme: ${preference}`}>
-      <Icon className="h-[18px] w-[18px]" />
-    </button>
-  );
-}
 
 export function LanguageSwitcher({ dark = false }) {
   const { i18n } = useTranslation();
@@ -215,7 +201,6 @@ function Header() {
         </nav>
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
           <div className="hidden 2xl:block"><LanguageSwitcher dark /></div>
-          <div className="hidden xl:block"><ThemeToggle dark /></div>
           <NavLink to="/wishlist" className={({ isActive }) => cn("hidden items-center gap-1.5 rounded-control px-1.5 py-2 text-sm font-semibold transition hover:bg-elevated lg:inline-flex 2xl:hidden", isActive ? "text-ink" : "text-ink-muted hover:text-ink")} aria-label={t("nav.wishlist")} title={t("nav.wishlist")}>
             <Heart className="h-4 w-4" /></NavLink>
           <NavLink to="/account" className={({ isActive }) => cn("hidden items-center gap-1.5 rounded-control px-1.5 py-2 text-sm font-semibold transition hover:bg-elevated lg:inline-flex 2xl:hidden", isActive ? "text-ink" : "text-ink-muted hover:text-ink")} aria-label={t("nav.account")} title={t("nav.account")}>
@@ -260,8 +245,8 @@ function Header() {
         <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
           {QUICK.map(([label, sort]) => <Link key={sort} to={`/shop?sort=${sort}`} className="chip" onClick={() => setMobileOpen(false)}>{label}</Link>)}
         </div>
-        <div className="mt-4 flex items-center justify-between rounded-control bg-elevated p-2">
-          <LanguageSwitcher /><ThemeToggle />
+        <div className="mt-4 flex items-center justify-end rounded-control bg-elevated p-2">
+          <LanguageSwitcher />
         </div>
       </Drawer>
     </header>

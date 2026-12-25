@@ -34,9 +34,9 @@ export const GridSkeleton = ({ count = 8 }) => (
   </div>
 );
 
-export function Empty({ message = "Nothing here yet.", action, icon: Icon = Inbox }) {
+export function Empty({ message = "Nothing here yet.", action, icon: Icon = Inbox, className }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: "easeOut" }} className="flex flex-col items-center gap-3 rounded-card border border-dashed border-line bg-card/60 px-4 py-12 text-center text-sm text-ink-muted">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: "easeOut" }} className={cn("flex flex-col items-center gap-3 rounded-card border border-dashed border-line bg-card/60 px-4 py-12 text-center text-sm text-ink-muted", className)}>
       <motion.span animate={{ y: [0, -4, 0] }} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }} className="grid h-12 w-12 place-items-center rounded-full bg-elevated"><Icon className="h-6 w-6" aria-hidden="true" /></motion.span>
       <p className="max-w-sm">{message}</p>
       {action}

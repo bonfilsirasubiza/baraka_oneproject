@@ -3,13 +3,14 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight, BadgeCheck, Building2, Cog, FileText, Flashlight, Landmark, Lightbulb, MessageCircle, Phone,
-  PlugZap, BatteryCharging, Radio, Receipt, ShieldCheck, SlidersHorizontal, Smartphone, Truck, Wallet} from "lucide-react";
+  PlugZap, BatteryCharging, Radio, Receipt, ShieldCheck, ShoppingBag, SlidersHorizontal, Smartphone, Truck, Wallet} from "lucide-react";
 import { useApi } from "../lib/api";
 import { cn } from "../lib/cn";
 import ProductCard, { addToCart } from "../components/ProductCard";
 import HeroSlideshow from "../components/HeroSlideshow";
 import { AnimatedCounter, Reveal, Stagger, StaggerItem } from "../components/Reveal";
 import { TestimonialsSection, FaqSection } from "../components/HomeSections";
+import { Empty } from "../components/ui";
 import TiltCard from "../components/TiltCard";
 import FlipCard from "../components/FlipCard";
 
@@ -64,6 +65,15 @@ export default function Home() {
   const settings = useMemo(() => Object.fromEntries((store.settings || []).map((s) => [s.key, s.value])), [store.settings]);
   const phone = settings.business_phone || "";
   const featured = useMemo(() => (store.featured || []).slice(0, 6), [store.featured]);
+  const testimonials = useMemo(() => (store.content || [])
+    .filter((c) => String(c.slot || "").toUpperCase() === "TESTIMONIAL")
+    .map((c) => ({
+      name: c.title || "Customer",
+      place: c.subtitle || "",
+      text: c.body || "",
+      rating: Number(c.rating ?? 0),
+    }))
+    .filter((t) => t.text), [store.content]);
   const promotions = store.promotions || [];
   const sitewideOffer = promotions.find((p) => p.scope === "SITEWIDE");
   const stats = store.stats || {};
@@ -73,7 +83,6 @@ export default function Home() {
   const [pick, setPick] = useState("");
   const [guide, setGuide] = useState(null);
   const [toast, setToast] = useState("");
-  const [failedProducts] = useState(false);
 
   const catalogueQ = useApi("/products", { size: 24 }, { staleTime: 60_000 });
 
@@ -111,7 +120,7 @@ export default function Home() {
   return (
     <div>
       {/* ---------- Hero slideshow ---------- */}
-      <HeroSlideshow />
+      <div className="full-bleed"><HeroSlideshow /></div>
       {sitewideOffer && <p className="mt-3 text-center text-sm font-semibold">Special offer applied automatically at checkout.</p>}
 
       {/* ---------- Stats (counts animate in once; hidden until real counts exist) ---------- */}
@@ -175,26 +184,19 @@ export default function Home() {
           </AnimatePresence>
         </Reveal>
 
-        <Stagger className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {SERVICES.map((s) => {
-            const Icon = s.icon;
-            return (
-              <StaggerItem key={s.key}>
-                <TiltCard max={8} className="rounded-card">
-                  <article className="group flex h-full flex-col rounded-card border border-line bg-card shadow-depth1 transition-shadow duration-300 hover:shadow-depth3">
-                    <div className="flex flex-1 flex-col p-5">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-elevated text-ink transition-transform duration-300 group-hover:-translate-y-0.5"><Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></div>
-                      <h3 className="mt-4 font-display text-base font-bold">{s.title}</h3>
-                      <p className="mt-1 text-sm text-ink-muted">{s.desc}</p>
-                      <p className="mt-2 text-xs font-medium text-ink-muted">Price depends on the service you need</p>
-                      <Link to="/services" className="btn-outline btn-sm mt-4 self-start">Request service</Link>
-                    </div>
-                  </article>
-                </TiltCard>
-              </StaggerItem>
-            );
-          })}
-        </Stagger>
+        <div className="mt-6 hidden lg:block">
+          <Stagger className="mx-auto grid max-w-5xl grid-cols-4 gap-4">
+            {SERVICES.slice(0, 4).map((s) => <StaggerItem key={s.key}><ServiceCard service={s} /></StaggerItem>)}
+          </Stagger>
+          <Stagger className="mx-auto mt-4 grid max-w-[38rem] grid-cols-3 gap-4">
+            {SERVICES.slice(4).map((s) => <StaggerItem key={s.key}><ServiceCard service={s} /></StaggerItem>)}
+          </Stagger>
+        </div>
+        <div className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 lg:hidden" aria-label="Services carousel">
+          {SERVICES.map((s) => (
+            <div key={s.key} className="w-[86%] max-w-sm shrink-0 snap-center"><ServiceCard service={s} /></div>
+          ))}
+        </div>
       </section>
 
       {/* ---------- Featured products ---------- */}
@@ -226,7 +228,7 @@ export default function Home() {
             ))}
           </div>
         )}
-        {storeQ.isError && !featured.length && !failedProducts && (
+        {storeQ.isError && !featured.length && (
           <div className="mt-6 rounded-card border border-line bg-elevated p-5 text-sm" role="alert">
             <p className="font-semibold">We could not load the featured products.</p>
             <p className="mt-1 text-ink-muted">Check your connection and try again.</p>
@@ -253,7 +255,7 @@ export default function Home() {
             </AnimatePresence>
           </motion.div>
         ) : !storeQ.isLoading && !storeQ.isError && (
-          <p className="mt-6 text-sm text-ink-muted">No products in this category yet. <Link to="/shop" className="font-semibold underline">Browse the shop</Link>.</p>
+          <Empty className="mt-6" icon={ShoppingBag} message="No products have been published yet. Check back soon." />
         )}
       </section>
 
@@ -288,7 +290,7 @@ export default function Home() {
         </Stagger>
       </section>
 
-      <TestimonialsSection />
+      <TestimonialsSection items={testimonials} />
       <FaqSection />
 
       {/* ---------- Contact ---------- */}
@@ -321,6 +323,23 @@ export default function Home() {
       {/* Add-to-cart confirmation */}
       <div aria-live="polite" className={cn("fixed bottom-24 left-1/2 z-toast -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white shadow-e3 transition", toast ? "opacity-100" : "pointer-events-none opacity-0")}>{toast}</div>
     </div>
+  );
+}
+
+function ServiceCard({ service }) {
+  const Icon = service.icon;
+  return (
+    <TiltCard max={8} className="rounded-card">
+      <article className="group flex h-full flex-col rounded-card border border-line bg-card shadow-depth1 transition-shadow duration-300 hover:shadow-depth3">
+        <div className="flex flex-1 flex-col p-5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-elevated text-ink transition-transform duration-300 group-hover:-translate-y-0.5"><Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></div>
+          <h3 className="mt-4 font-display text-base font-bold">{service.title}</h3>
+          <p className="mt-1 text-sm text-ink-muted">{service.desc}</p>
+          <p className="mt-2 text-xs font-medium text-ink-muted">Price depends on the service you need</p>
+          <Link to="/services" className="btn-outline btn-sm mt-4 self-start">Request service</Link>
+        </div>
+      </article>
+    </TiltCard>
   );
 }
 

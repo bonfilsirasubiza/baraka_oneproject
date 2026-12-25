@@ -7,7 +7,7 @@ import { api, useApi, useAction } from "../../lib/api";
 import { adminApi } from "../../services";
 import { money, when, words } from "../../lib/format";
 import { useAuth } from "../../lib/auth";
-import { useCalmMotion, useTheme } from "../../lib/theme";
+import { useCalmMotion } from "../../lib/theme";
 import { cn } from "../../lib/cn";
 import { Alert, Badge, ConfirmDialog, Empty, ErrorState, Loading, Modal, PageHeader, Pager, Query, Skeleton, Table } from "../../components/ui";
 import { Form } from "../../components/Form";
@@ -31,7 +31,7 @@ function CountUp({ value, duration = 700, format }) {
 }
 
 const COUNT_ICON = { orders: ShoppingBag, order_count: ShoppingBag, customers: UsersIcon, customer_count: UsersIcon, products: Package, product_count: Package, pending: RefreshCw, pending_orders: RefreshCw, pending_deliveries: TrendingUp, low_stock: Warehouse };
-const toneMap = { blue: "bg-brand/10 text-brand", green: "bg-success/10 text-success", amber: "bg-warning/15 text-warning", cyan: "bg-accent/15 text-cyan-700 dark:text-accent", red: "bg-danger/10 text-danger" };
+const toneMap = { blue: "bg-brand/10 text-brand", green: "bg-success/10 text-success", amber: "bg-warning/15 text-warning", cyan: "bg-accent/15 text-ink", red: "bg-danger/10 text-danger" };
 
 const SUPER_CARDS = [
   ["todaySales", "Today's sales", ShoppingBag, true],
@@ -226,7 +226,7 @@ export function Dashboard() {
                 })}
                 {d.inventoryValue != null && (
                   <div className="card-flat">
-                    <div className="flex items-center justify-between"><span className="grid h-9 w-9 place-items-center rounded-control bg-accent/15 text-cyan-700 dark:text-accent"><TrendingUp className="h-[18px] w-[18px]" /></span><span className="text-2xs font-semibold text-ink-muted">Inventory value (cost)</span></div>
+                    <div className="flex items-center justify-between"><span className="grid h-9 w-9 place-items-center rounded-control bg-accent/15 text-ink"><TrendingUp className="h-[18px] w-[18px]" /></span><span className="text-2xs font-semibold text-ink-muted">Inventory value (cost)</span></div>
                     <p className="mt-3 text-2xl font-extrabold tracking-tight">{money(d.inventoryValue)}</p>
                   </div>
                 )}
@@ -278,12 +278,11 @@ export function Dashboard() {
 }
 
 function SalesChart({ trend }) {
-  const { preference } = useTheme();
   const data = trend.map((t) => ({ ...t, total: Number(t.total) }));
   const axis = "rgb(var(--c-muted))";
   const grid = "rgb(var(--c-border))";
   return (
-    <div className="h-64 w-full" key={preference}>
+    <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
           <defs>
@@ -312,7 +311,6 @@ const MONEY_KEY = /amount|total|sales|revenue|cost|price|value|charges|paid|disc
 const fmtValue = (key, v) => (MONEY_KEY.test(key) ? money(v) : new Intl.NumberFormat("en-RW").format(Number(v ?? 0)));
 
 function ReportChart({ rows, valueKey }) {
-  const { preference } = useTheme();
   const data = rows.slice(0, 14).map((r) => ({
     label: String(r.day ?? r.name ?? r.number ?? r.metric ?? r.category ?? r.fullName ?? r.reference ?? r.sku ?? Object.values(r)[0] ?? ""),
     value: Number(r[valueKey] ?? 0),
@@ -320,7 +318,7 @@ function ReportChart({ rows, valueKey }) {
   const axis = "rgb(var(--c-muted))";
   const grid = "rgb(var(--c-border))";
   return (
-    <div className="h-64 w-full" key={`${preference}-${valueKey}`}>
+    <div className="h-64 w-full" key={valueKey}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 5, right: 5, left: 0, bottom: 10 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={grid} />
@@ -591,7 +589,7 @@ export function Users() {
                 <div key={r.id} className="card-flat flex flex-col gap-2">
                   <button type="button" disabled={!editable} onClick={() => { act.reset(); setModal({ type: "perms", role: r }); }}
                     className={cn("text-left transition", editable ? "hover:-translate-y-0.5" : "cursor-default opacity-90")}>
-                    <div className="flex items-center justify-between gap-2"><b className="text-sm">{r.name}</b>{r.code === "SUPER_ADMIN" && <span className="rounded-full bg-accent/20 px-2 py-0.5 text-2xs font-bold text-cyan-700 dark:text-accent">Full access</span>}{!r.system && <Badge value="Custom" tone="grey" />}</div>
+                    <div className="flex items-center justify-between gap-2"><b className="text-sm">{r.name}</b>{r.code === "SUPER_ADMIN" && <span className="rounded-full bg-accent/20 px-2 py-0.5 text-2xs font-bold text-ink">Full access</span>}{!r.system && <Badge value="Custom" tone="grey" />}</div>
                     <p className="mt-1 text-2xs text-ink-muted">{r.code}</p>
                     <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-brand"><ShieldCheck className="h-3.5 w-3.5" />{r.permissions ? r.permissions.split(",").filter(Boolean).length : 0} permission{r.permissions?.split(",").filter(Boolean).length === 1 ? "" : "s"}</p>
                   </button>

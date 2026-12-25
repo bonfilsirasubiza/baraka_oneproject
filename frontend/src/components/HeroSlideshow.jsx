@@ -50,7 +50,7 @@ export default function HeroSlideshow({ slides = HERO_SLIDES }) {
       aria-roledescription="carousel"
       aria-label="Featured from Baraka"
       tabIndex={0}
-      className="relative z-0 isolate outline-none focus-visible:ring-2 focus-visible:ring-ink"
+      className="relative z-0 isolate w-screen outline-none focus-visible:ring-2 focus-visible:ring-ink"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -68,7 +68,7 @@ export default function HeroSlideshow({ slides = HERO_SLIDES }) {
         else if (dx < -40) go(index + 1);
       }}
     >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-card border border-line bg-elevated shadow-e1 sm:aspect-[16/9] lg:aspect-[21/9]">
+        <div className="relative aspect-[4/5] overflow-hidden border-y border-line bg-elevated sm:aspect-[16/9] lg:aspect-[21/9]">
         <AnimatePresence initial={false} custom={direction} mode="popLayout">
           <motion.div
             key={slide.key}
@@ -83,22 +83,24 @@ export default function HeroSlideshow({ slides = HERO_SLIDES }) {
             <motion.div style={{ y: parallaxY }} className="absolute inset-0 scale-105">
               <SmartImage src={slide.image} fallback={slide.fallback} alt={slide.alt} eager={index === 0} className="absolute inset-0 h-full w-full" imgClassName="group-hover:scale-105" />
             </motion.div>
-            <div aria-hidden="true" className="absolute inset-0 bg-white/40" />
+            <div aria-hidden="true" className="absolute inset-0 bg-white/65" />
             {index === 0 && (
-              <div className="absolute right-6 top-1/2 hidden -translate-y-1/2 lg:block xl:right-16">
+              <div className="absolute right-6 top-1/2 hidden -translate-y-1/2 scale-90 lg:block xl:right-16 xl:scale-100">
                 <Hero3D />
               </div>
             )}
             <div className="absolute inset-0 flex items-end p-4 sm:items-center sm:p-8">
-              <div className="max-w-xl rounded-card border border-line bg-card/92 p-5 shadow-e2 backdrop-blur sm:p-7">
-                <p className="eyebrow">{EYEBROWS[slide.key] || "Baraka"}</p>
-                {index === 0
-                  ? <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{slide.title}</h1>
-                  : <h2 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{slide.title}</h2>}
-                <p className="mt-2 text-sm text-ink-muted sm:text-base">{slide.text}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link to={slide.primary.to} className="btn-primary btn-sm sm:btn-lg">{slide.primary.label}</Link>
-                  {slide.secondary && <Link to={slide.secondary.to} className="btn-outline btn-sm sm:btn-lg">{slide.secondary.label}</Link>}
+              <div className="page-wrap">
+                <div className="max-w-2xl rounded-card border border-line bg-card p-6 shadow-e2 sm:p-8">
+                  <p className="eyebrow">{EYEBROWS[slide.key] || "Baraka"}</p>
+                  {index === 0
+                    ? <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{slide.title}</h1>
+                    : <h2 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{slide.title}</h2>}
+                  <p className="mt-3 text-base text-ink-muted sm:text-lg">{slide.text}</p>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    <Link to={slide.primary.to} className="btn-primary sm:btn-lg">{slide.primary.label}</Link>
+                    {slide.secondary && <Link to={slide.secondary.to} className="btn-outline sm:btn-lg">{slide.secondary.label}</Link>}
+                  </div>
                 </div>
               </div>
             </div>

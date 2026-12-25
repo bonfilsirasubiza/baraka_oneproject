@@ -28,7 +28,7 @@ export default {
       },
       /* Stacking order: header stays above scrolling content; menus sit above the header; toasts on top. */
       zIndex: { header: "40", drawer: "50", dropdown: "60", toast: "80" },
-      fontSize: { "2xs": ["0.6875rem", { lineHeight: "1rem" }] },
+      fontSize: { "2xs": ["0.75rem", { lineHeight: "1rem" }] },
       borderRadius: { control: "0.75rem", card: "1rem", modal: "1.25rem" },
       boxShadow: {
         e1: "0 1px 2px rgb(17 17 17 / .06)",

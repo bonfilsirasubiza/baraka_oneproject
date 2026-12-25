@@ -1,24 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ChevronLeft, ChevronRight, Quote, Star } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Quote } from "lucide-react";
 import { cn } from "../lib/cn";
 import { Eyebrow } from "./ui";
 import { Reveal } from "./Reveal";
 
-const TESTIMONIALS = [
-  { name: "Aline U.", place: "Nyarugenge", text: "I bought a phone and asked for Irembo help in the same visit. Everything was clear, and I paid by Mobile Money.", stars: 5 },
-  { name: "Jean B.", place: "Gasabo", text: "My radio arrived the next day. The shop called me before the rider left, so I knew when to expect it.", stars: 5 },
-  { name: "Mugisha E.", place: "Nyarugenge", text: "I needed help with an RRA declaration. They confirmed the price first. No surprises after.", stars: 4 },
-  { name: "Sandrine K.", place: "Musanze", text: "The solar light and power bank work well at home. Friendly staff, and the prices are in the open.", stars: 5 },
-];
-
-export function TestimonialCarousel() {
+export function TestimonialCarousel({ items = [] }) {
   const [[index, direction], setState] = useState([0, 0]);
   const [paused, setPaused] = useState(false);
   const [reduced] = useState(() => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
-  const count = TESTIMONIALS.length;
+  const count = items.length;
 
   const go = useCallback((next) => {
+    if (count < 2) return;
     setState(([current]) => {
       const target = ((next % count) + count) % count;
       return [target, target === current ? 0 : target > current ? 1 : -1];
@@ -26,12 +20,13 @@ export function TestimonialCarousel() {
   }, [count]);
 
   useEffect(() => {
-    if (paused || reduced) return undefined;
+    if (paused || reduced || count < 2) return undefined;
     const t = setInterval(() => go(index + 1), 6000);
     return () => clearInterval(t);
-  }, [paused, reduced, index, go]);
+  }, [paused, reduced, index, go, count]);
 
-  const item = TESTIMONIALS[index];
+  if (!count) return <p className="mt-4 text-center text-sm text-ink-muted">Customer stories will appear here when approved feedback is added.</p>;
+  const item = items[index];
 
   return (
     <div
@@ -45,43 +40,40 @@ export function TestimonialCarousel() {
       <div className="relative mt-3 min-h-24">
         <AnimatePresence initial={false} custom={direction} mode="wait">
           <motion.figure
-            key={index}
+            key={`${item.name}-${index}`}
             custom={direction}
             initial={{ opacity: 0, x: direction * 32 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: direction * -32 }}
             transition={{ duration: reduced ? 0 : 0.35, ease: "easeOut" }}
           >
-            <blockquote className="text-base font-medium leading-relaxed sm:text-lg">“{item.text}”</blockquote>
+            <blockquote className="text-base font-medium leading-relaxed sm:text-lg">{item.text}</blockquote>
             <figcaption className="mt-3">
-              <span className="flex items-center justify-center gap-0.5" aria-label={`${item.stars} out of 5 stars`}>
-                {Array.from({ length: 5 }, (_, i) => (
-                  <Star key={i} className={cn("h-4 w-4", i < item.stars ? "fill-warning text-warning" : "fill-transparent text-line")} aria-hidden="true" />
-                ))}
-              </span>
-              <span className="mt-1 block text-sm font-bold">{item.name}</span>
-              <span className="text-xs text-ink-muted">{item.place}</span>
+              <span className="block text-sm font-bold">{item.name}</span>
+              {item.place && <span className="text-xs text-ink-muted">{item.place}</span>}
             </figcaption>
           </motion.figure>
         </AnimatePresence>
       </div>
-      <div className="mt-4 flex items-center justify-center gap-2">
-        <button type="button" onClick={() => go(index - 1)} aria-label="Previous story"
-          className="btn-icon border border-line bg-card shadow-e1 active:scale-95">
-          <ChevronLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-        </button>
-        <div className="flex items-center gap-1.5" role="group" aria-label="Choose story">
-          {TESTIMONIALS.map((t, i) => (
-            <button key={t.name} type="button" onClick={() => go(i)} aria-label={`Story ${i + 1}: ${t.name}`}
-              aria-current={i === index ? "true" : undefined}
-              className={cn("h-2.5 rounded-full transition-all", i === index ? "w-6 bg-ink" : "w-2.5 bg-ink/30 hover:bg-ink/55")} />
-          ))}
+      {count > 1 && (
+        <div className="mt-4 flex items-center justify-center gap-2">
+          <button type="button" onClick={() => go(index - 1)} aria-label="Previous story"
+            className="btn-icon border border-line bg-card shadow-e1 active:scale-95">
+            <ChevronLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <div className="flex items-center gap-1.5" role="group" aria-label="Choose story">
+            {items.map((t, i) => (
+              <button key={`${t.name}-${i}`} type="button" onClick={() => go(i)} aria-label={`Story ${i + 1}: ${t.name}`}
+                aria-current={i === index ? "true" : undefined}
+                className={cn("h-2.5 rounded-full transition-all", i === index ? "w-6 bg-ink" : "w-2.5 bg-ink/30 hover:bg-ink/55")} />
+            ))}
+          </div>
+          <button type="button" onClick={() => go(index + 1)} aria-label="Next story"
+            className="btn-icon border border-line bg-card shadow-e1 active:scale-95">
+            <ChevronRight className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+          </button>
         </div>
-        <button type="button" onClick={() => go(index + 1)} aria-label="Next story"
-          className="btn-icon border border-line bg-card shadow-e1 active:scale-95">
-          <ChevronRight className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      </div>
+      )}
     </div>
   );
 }
@@ -138,13 +130,13 @@ export function FaqAccordion() {
   );
 }
 
-export function TestimonialsSection() {
+export function TestimonialsSection({ items = [] }) {
   return (
     <section className="section" aria-labelledby="testimonials-heading">
       <Reveal>
         <Eyebrow>Customer stories</Eyebrow>
         <h2 id="testimonials-heading" className="h2">What customers say</h2>
-        <TestimonialCarousel />
+        <TestimonialCarousel items={items} />
       </Reveal>
     </section>
   );
@@ -161,4 +153,3 @@ export function FaqSection() {
     </section>
   );
 }
-

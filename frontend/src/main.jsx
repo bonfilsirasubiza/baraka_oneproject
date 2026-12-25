@@ -6,7 +6,7 @@ import { Toaster } from "sonner";
 import { MotionConfig } from "framer-motion";
 import App from "./App";
 import { AuthProvider } from "./lib/auth";
-import { ThemeProvider, useTheme } from "./lib/theme";
+import { ThemeProvider } from "./lib/theme";
 import "./i18n";
 import "./index.css";
 
@@ -20,12 +20,6 @@ const client = new QueryClient({
   },
 });
 
-function ThemedToaster() {
-  const { preference } = useTheme();
-  const dark = preference === "dark" || (preference === "system" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
-  return <Toaster position="top-right" theme={dark ? "dark" : "light"} toastOptions={{ className: "!rounded-card !text-sm !font-sans" }} closeButton richColors />;
-}
-
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <QueryClientProvider client={client}>
@@ -36,7 +30,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
               <App />
             </MotionConfig>
           </AuthProvider>
-          <ThemedToaster />
+          <Toaster position="top-right" theme="light" toastOptions={{ className: "!rounded-card !text-sm !font-sans" }} closeButton richColors />
         </BrowserRouter>
       </ThemeProvider>
     </QueryClientProvider>

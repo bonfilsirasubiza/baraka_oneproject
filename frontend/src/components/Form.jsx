@@ -1,8 +1,8 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Upload } from "lucide-react";
+import { Eye, EyeOff, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorText } from "../lib/api";
 import { PHONE, words } from "../lib/format";
@@ -43,9 +43,28 @@ export function toPayload(fields, values) {
   }));
 }
 
+function passwordScore(value) {
+  const v = String(value ?? "");
+  return [v.length >= 8, /[a-z]/.test(v) && /[A-Z]/.test(v), /\d/.test(v), /[^A-Za-z0-9]/.test(v)].filter(Boolean).length;
+}
+
+function PasswordStrength({ value }) {
+  const score = passwordScore(value);
+  const labels = ["Too short", "Weak", "Fair", "Good", "Strong"];
+  return (
+    <div className="mt-2" aria-live="polite">
+      <div className="flex gap-1.5">
+        {[0, 1, 2, 3].map((i) => <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < score ? "bg-ink" : "bg-line")} />)}
+      </div>
+      <p className="mt-1 text-xs font-semibold text-ink-muted">Password strength: {labels[score]}</p>
+    </div>
+  );
+}
+
 /** Schema-driven form shared by every screen. onSubmit receives typed values. */
 export function Form({ fields, values = {}, onSubmit, submitLabel = "Save", action, footer, className }) {
   const uid = useId();
+  const [revealed, setRevealed] = useState({});
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
     resolver: zodResolver(schemaFor(fields)),
     defaultValues: Object.fromEntries(fields.map((f) => [f.name, initial(f, values[f.name])])),
@@ -87,7 +106,7 @@ export function Form({ fields, values = {}, onSubmit, submitLabel = "Save", acti
         }
         return (
           <div key={f.name} className={wide ? "sm:col-span-2" : ""}>
-            <label htmlFor={id} className="label">{f.label ?? words(f.name)}{f.required && <span className="text-danger" aria-hidden="true"> *</span>}</label>
+            {!f.floating && <label htmlFor={id} className="label">{f.label ?? words(f.name)}{f.required && <span className="text-danger" aria-hidden="true"> *</span>}</label>}
             {f.type === "textarea" ? <textarea id={id} rows={4} aria-invalid={!!err} aria-describedby={err ? `${id}-err` : undefined} placeholder={f.placeholder} className={cn("input", err && "border-danger focus:ring-danger/25")} {...register(f.name)} />
               : f.type === "select" ? (
                 <select id={id} aria-invalid={!!err} className={cn("input", err && "border-danger")} {...register(f.name)}>
@@ -104,7 +123,14 @@ export function Form({ fields, values = {}, onSubmit, submitLabel = "Save", acti
                   <label className="btn-outline btn-sm cursor-pointer"><Upload className="h-3.5 w-3.5" />Upload image<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => upload(f.name, e.target.files[0])} /></label>
                   {watch(f.name) && <img src={watch(f.name)} alt="Selected image preview" className="h-20 rounded-control object-cover" />}
                 </div>
-              ) : <input id={id} className={cn("input", err && "border-danger focus:ring-danger/25")} aria-invalid={!!err} aria-describedby={err ? `${id}-err` : undefined} type={f.type === "password" ? "password" : f.type === "number" || f.type === "date" || f.type === "datetime-local" ? f.type : f.type === "email" ? "email" : "text"} inputMode={f.type === "number" ? "decimal" : f.type === "tel" ? "tel" : undefined} autoComplete={f.autoComplete ?? (f.type === "password" ? "current-password" : f.type === "email" ? "email" : undefined)} placeholder={f.placeholder} {...register(f.name)} />}
+              ) : (
+                <div className="relative">
+                  <input id={id} className={cn("input peer", f.floating && "h-14 px-3.5 pb-1.5 pt-5", f.reveal && "pr-12", err && "border-danger focus:ring-danger/25")} aria-invalid={!!err} aria-describedby={err ? `${id}-err` : undefined} type={f.type === "password" ? (revealed[f.name] ? "text" : "password") : f.type === "number" || f.type === "date" || f.type === "datetime-local" ? f.type : f.type === "email" ? "email" : "text"} inputMode={f.type === "number" ? "decimal" : f.type === "tel" ? "tel" : undefined} autoComplete={f.autoComplete ?? (f.type === "password" ? "current-password" : f.type === "email" ? "email" : undefined)} placeholder={f.floating ? " " : f.placeholder} {...register(f.name)} />
+                  {f.floating && <label htmlFor={id} className="pointer-events-none absolute left-3.5 top-1.5 text-xs font-semibold text-ink-muted transition-all peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-sm peer-focus:top-1.5 peer-focus:translate-y-0 peer-focus:text-xs">{f.label ?? words(f.name)}{f.required && <span className="text-danger" aria-hidden="true"> *</span>}</label>}
+                  {f.reveal && <button type="button" className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-control text-ink-muted hover:bg-elevated hover:text-ink" aria-label={revealed[f.name] ? "Hide password" : "Show password"} onClick={() => setRevealed((v) => ({ ...v, [f.name]: !v[f.name] }))}>{revealed[f.name] ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}</button>}
+                </div>
+              )}
+            {f.strength && <PasswordStrength value={watch(f.name)} />}
             {f.note && <p className="mt-1 text-xs text-ink-muted">{f.note}</p>}
             {err && <p id={`${id}-err`} role="alert" className="mt-1 text-xs font-medium text-danger">{err.message}</p>}
           </div>

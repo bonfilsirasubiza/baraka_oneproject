@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   AlertCircle, ArrowLeft, ArrowRight, Building2, CheckCircle2, Cog, FileText, Landmark,
-  Loader2, MessageSquare, Receipt, Send, ShieldCheck, Wallet, Wrench,
+  Loader2, MessageCircle, MessageSquare, Phone, Receipt, Send, ShieldCheck, Wallet, Wrench,
 } from "lucide-react";
 import { api, useApi, useAction } from "../lib/api";
 import { serviceApi } from "../services";
 import { money, when } from "../lib/format";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
-import { Badge, Empty, ErrorState, Loading, Modal, PageHeader, Query, Stepper, Table } from "../components/ui";
+import { Badge, Empty, ErrorState, Eyebrow, Loading, Modal, PageHeader, Query, Stepper, Table } from "../components/ui";
+import { FaqSection } from "../components/HomeSections";
 import { Form } from "../components/Form";
 import TiltCard from "../components/TiltCard";
 import { Stagger, StaggerItem, Reveal } from "../components/Reveal";
@@ -189,10 +190,14 @@ function Check({ title, url, codeLabel, icon: Icon, hint, render }) {
       <div className="mt-3">
         <Form action={look} submitLabel="Check" onSubmit={(v) => look.mutate(v)} fields={[{ name: "code", label: codeLabel, required: true, wide: true }, { name: "phone", type: "tel", required: true, wide: true, label: "Phone (+2507XXXXXXXX)" }]} />
       </div>
-      {look.data?.data && (
+      {look.isPending && <p role="status" className="mt-3 text-sm text-ink-muted">Checking…</p>}
+      {look.isSuccess && look.data?.data && (
         <div role="status" className="mt-3 rounded-control border border-success/30 bg-success/10 px-3 py-2 text-sm text-ink">
           {render(look.data.data)}
         </div>
+      )}
+      {look.isSuccess && !look.data?.data && (
+        <div role="status" className="mt-3 rounded-control border border-line bg-elevated px-3 py-2 text-sm text-ink-muted">No matching record found. Check the reference and try again.</div>
       )}
     </div>
   );
@@ -275,60 +280,100 @@ export function Tickets() {
 
 export function Support() {
   const { user } = useAuth();
+  const storeQ = useApi("/public/store", null, { staleTime: 300_000 });
+  const settings = useMemo(() => Object.fromEntries((storeQ.data?.settings || []).map((s) => [s.key, s.value])), [storeQ.data]);
+  const phone = settings.business_phone || "";
   const create = useAction((v) => serviceApi.createTicket(v));
   return (
     <>
-      <PageHeader eyebrow="We are here to help" title="Support center" subtitle="Check a repair or warranty, or talk to our team." />
+      <section className="mx-auto max-w-3xl py-8 text-center" aria-labelledby="support-heading">
+        <p className="eyebrow justify-center">We are here to help</p>
+        <h1 id="support-heading" className="h1">Support center</h1>
+        <p className="mx-auto mt-3 max-w-2xl text-base text-ink-muted sm:text-lg">Check a repair or warranty, read the answers below, or contact our team.</p>
+      </section>
 
-      <Stagger className="grid gap-4 md:grid-cols-2">
-        <StaggerItem className="h-full"><Check title="Repair progress" url="/public/repair-status" codeLabel="Repair reference" icon={Wrench} hint="Enter the reference on your repair receipt."
-          render={(d) => <><b>{d.device}</b>: {d.status?.replace(/_/g, " ").toLowerCase()}, repair cost {money(d.cost)}.</>} /></StaggerItem>
-        <StaggerItem className="h-full"><Check title="Warranty check" url="/public/warranty-status" codeLabel="Serial number" icon={ShieldCheck} hint="Find the serial number on the product box or receipt."
-          render={(d) => <><b>{d.name}</b>: {d.active ? "under warranty until" : "warranty ended"} {d.endsOn}.</>} /></StaggerItem>
-      </Stagger>
+      <section aria-label="Quick checks">
+        <Stagger className="grid gap-4 md:grid-cols-2">
+          <StaggerItem className="h-full"><Check title="Repair progress" url="/public/repair-status" codeLabel="Repair reference" icon={Wrench} hint="Enter the reference on your repair receipt."
+            render={(d) => <><b>{d.device}</b>: {d.status?.replace(/_/g, " ").toLowerCase()}, repair cost {money(d.cost)}.</>} /></StaggerItem>
+          <StaggerItem className="h-full"><Check title="Warranty check" url="/public/warranty-status" codeLabel="Serial number" icon={ShieldCheck} hint="Find the serial number on the product box or receipt."
+            render={(d) => <><b>{d.name}</b>: {d.active ? "under warranty until" : "warranty ended"} {d.endsOn}.</>} /></StaggerItem>
+        </Stagger>
+      </section>
 
-      <section className="mt-8">
-        <h2 className="h2">Talk to support</h2>
-        {user ? (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-            <Reveal className="card-flat shadow-depth1">
-              <h3 className="mb-1 flex items-center gap-2 font-bold"><MessageSquare className="h-4 w-4 text-brand" />Open a ticket</h3>
-              <p className="mb-3 text-xs text-ink-muted">Tell us what happened. We reply during working hours.</p>
+      <section className="section" aria-labelledby="contact-support-heading">
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <Eyebrow className="justify-center">Contact</Eyebrow>
+          <h2 id="contact-support-heading" className="h2">Talk to support</h2>
+          <p className="text-base text-ink-muted">Tell us what happened. We reply during working hours.</p>
+        </Reveal>
+        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+          <Reveal className="card-flat shadow-depth1">
+            <h3 className="mb-1 flex items-center gap-2 font-bold"><MessageSquare className="h-5 w-5" />Open a ticket</h3>
+            <p className="mb-3 text-sm text-ink-muted">Signed-in customers can send a support request here.</p>
+            {user ? (
               <Form key={create.submittedAt} action={create} submitLabel="Send ticket" onSubmit={(v) => create.mutate(v)} fields={[
                 { name: "subject", label: "Subject", required: true, wide: true },
                 { name: "body", label: "How can we help?", type: "textarea", required: true, wide: true },
               ]} />
+            ) : (
+              <div className="text-sm"><Link className="link" to="/login">Sign in</Link> to open a support ticket. You can still check repair and warranty status above.</div>
+            )}
+          </Reveal>
+          <div className="space-y-4">
+            <Reveal className="card-flat shadow-depth1">
+              <h3 className="flex items-center gap-2 font-bold"><Phone className="h-5 w-5" />Contact details</h3>
+              {storeQ.isLoading && <p role="status" className="mt-2 text-sm text-ink-muted">Loading contact details…</p>}
+              {storeQ.isError && <p role="alert" className="mt-2 text-sm text-danger">Could not load contact details. Try again later.</p>}
+              {storeQ.isSuccess && !phone && <p className="mt-2 text-sm text-ink-muted">Contact details are being updated. Use a support ticket above.</p>}
+              {phone && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <a href={`tel:${phone.replace(/\s/g, "")}`} className="btn-primary btn-sm"><Phone className="h-4 w-4" />Call {phone}</a>
+                  <a href={`https://wa.me/${phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><MessageCircle className="h-4 w-4" />WhatsApp</a>
+                </div>
+              )}
+              {settings.business_address && <p className="mt-3 text-sm text-ink-muted">{settings.business_address}</p>}
             </Reveal>
-            <div>
-              <h3 className="mb-2 font-bold">My tickets</h3>
-              <Tickets />
-            </div>
+            {user ? (
+              <div className="card-flat shadow-depth1">
+                <h3 className="mb-2 font-bold">My tickets</h3>
+                <Tickets />
+              </div>
+            ) : (
+              <Reveal className="card-flat shadow-depth1">
+                <h3 className="font-bold">Need help with a service?</h3>
+                <p className="mt-2 text-sm text-ink-muted">Irembo, RRA, RDB, RSSB, RURA, bank agent and Mobile Money requests are handled on the services page.</p>
+                <Link to="/services" className="btn-outline btn-sm mt-3">Request a service</Link>
+              </Reveal>
+            )}
           </div>
-        ) : (
-          <div className="card-flat text-sm">Please <Link className="link" to="/login">sign in</Link> to open a support ticket. You can still check repair and warranty status above.</div>
-        )}
+        </div>
       </section>
 
-      <Stagger className="mt-10 grid gap-4 md:grid-cols-3">
-        <StaggerItem className="h-full">
-        <article id="delivery" className="card-flat h-full scroll-mt-36 text-sm shadow-depth1">
-          <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><CheckCircle2 className="h-5 w-5 text-brand" />Delivery information</h2>
-          <p className="text-ink-muted">We deliver to districts across Rwanda. Fees and delivery times depend on your zone and are shown at checkout before you pay. For deliveries you receive a code: give it to the rider only after you receive your goods.</p>
-        </article>
-        </StaggerItem>
-        <StaggerItem className="h-full">
-        <article id="privacy" className="card-flat h-full scroll-mt-36 text-sm shadow-depth1">
-          <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><ShieldCheck className="h-5 w-5 text-brand" />Privacy</h2>
-          <p className="text-ink-muted">We keep your personal data private and use it only to process orders and requests. You can download your data or ask us to delete your account from the Profile &amp; privacy tab in your account. We never ask for account passwords for Irembo, RRA or other services.</p>
-        </article>
-        </StaggerItem>
-        <StaggerItem className="h-full">
-        <article id="terms" className="card-flat h-full scroll-mt-36 text-sm shadow-depth1">
-          <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><FileText className="h-5 w-5 text-brand" />Terms of service</h2>
-          <p className="text-ink-muted">Prices are shown in RWF. Stock, discounts and totals are confirmed when you place an order. Digital services are an assistance service by BARAKA; official institution fees are separate. BARAKA is not an official government platform.</p>
-        </article>
-        </StaggerItem>
-      </Stagger>
+      <FaqSection />
+
+      <section className="section" aria-label="Support information">
+        <Stagger className="grid gap-4 md:grid-cols-3">
+          <StaggerItem className="h-full">
+          <article id="delivery" className="card-flat h-full scroll-mt-36 text-sm shadow-depth1">
+            <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><CheckCircle2 className="h-5 w-5" />Delivery information</h2>
+            <p className="text-ink-muted">We deliver to districts across Rwanda. Fees and delivery times depend on your zone and are shown at checkout before you pay. For deliveries you receive a code: give it to the rider only after you receive your goods.</p>
+          </article>
+          </StaggerItem>
+          <StaggerItem className="h-full">
+          <article id="privacy" className="card-flat h-full scroll-mt-36 text-sm shadow-depth1">
+            <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><ShieldCheck className="h-5 w-5" />Privacy</h2>
+            <p className="text-ink-muted">We keep your personal data private and use it only to process orders and requests. You can download your data or ask us to delete your account from the Profile &amp; privacy tab in your account. We never ask for account passwords for Irembo, RRA or other services.</p>
+          </article>
+          </StaggerItem>
+          <StaggerItem className="h-full">
+          <article id="terms" className="card-flat h-full scroll-mt-36 text-sm shadow-depth1">
+            <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><FileText className="h-5 w-5" />Terms of service</h2>
+            <p className="text-ink-muted">Prices are shown in RWF. Stock, discounts and totals are confirmed when you place an order. Digital services are an assistance service by BARAKA; official institution fees are separate. BARAKA is not an official government platform.</p>
+          </article>
+          </StaggerItem>
+        </Stagger>
+      </section>
     </>
   );
 }

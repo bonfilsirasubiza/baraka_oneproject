@@ -26,19 +26,15 @@ test.describe("customer storefront", () => {
     expect(mock.unhandled).toEqual([]);
   });
 
-  test("home is calm and clean and the theme toggle switches to dark", async ({ page }) => {
+  test("home stays light and clean", async ({ page }) => {
     const mock = await installMockApi(page);
-    await page.addInitScript(() => { try { localStorage.setItem("baraka.theme", "light"); } catch { /* private mode */ } });
     await page.goto("/");
 
-    // The calm home has no flash-sale banner; the hero slideshow and services carry the page.
     await expect(page.getByRole("heading", { name: "Phones and everyday electronics" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Our services" }).first()).toBeVisible();
     await expect(page.getByText("Price depends on the service you need").first()).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-
-    await page.getByRole("button", { name: /Switch to dark/ }).first().click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.getByRole("button", { name: /theme|dark/i })).toHaveCount(0);
     expect(mock.unhandled).toEqual([]);
   });
 

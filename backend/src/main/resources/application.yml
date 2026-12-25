@@ -2,7 +2,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/baraka}
     username: ${DB_USER:baraka}
-    password: ${DB_PASSWORD:}
+    password: ${DB_PASSWORD:baraka}
     hikari:
       data-source-properties:
         stringtype: unspecified   # lets PostgreSQL type JSON string values (dates, timestamps)

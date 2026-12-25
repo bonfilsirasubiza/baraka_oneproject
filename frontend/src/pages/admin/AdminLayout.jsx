@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Activity, BarChart3, Bell, Boxes, ClipboardList, CreditCard, FileSearch, FileText, LayoutDashboard, LogOut, Megaphone, Menu, Package, PanelLeftClose, PanelLeftOpen, PlusCircle, Receipt, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Star, Store, Ticket, Truck, Users, Warehouse, Wrench, X } from "lucide-react";
+import { Activity, BarChart3, Bell, Boxes, ClipboardList, CreditCard, FileSearch, FileText, LayoutDashboard, LogOut, Megaphone, Menu, Package, PanelLeftClose, PanelLeftOpen, Palette, PlusCircle, Receipt, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Star, Store, Ticket, Truck, Users, Warehouse, Wrench, X } from "lucide-react";
 import { useAuth } from "../../lib/auth";
 import { cn } from "../../lib/cn";
 import { Avatar, Dropdown, ErrorState } from "../../components/ui";
-import { Logo, ThemeToggle } from "../../components/Layout";
+import { Logo } from "../../components/Layout";
 import { Tickets } from "../Services";
 import { RequestQueue } from "./RequestQueue";
 import ResourcePage from "./ResourcePage";
@@ -13,6 +13,7 @@ import { RESOURCES } from "./resources";
 import { Deliveries, Inventory, Orders, Pos } from "./Operations";
 import { AuditLog, Dashboard, Refunds, Reports, Settings as SettingsPage, Users as UsersPage } from "./Management";
 import { HealthCheck } from "./HealthCheck";
+import StyleGuide from "./StyleGuide";
 
 const RESOURCE_ICON = { products: Package, categories: Boxes, brands: Star, "digital-services": FileText, promotions: Megaphone, advertisements: Megaphone, content: FileText, purchases: Receipt, suppliers: Users, warehouses: Warehouse, "delivery-zones": Truck, expenses: CreditCard, repairs: Wrench, warranties: ShieldCheck };
 const res = (name, label) => [`manage/${name}`, label ?? RESOURCES[name].title, [RESOURCES[name].permission], RESOURCE_ICON[name] ?? FileText];
@@ -53,12 +54,13 @@ const NAV_GROUPS = [
     label: "Settings",
     items: [
       ["settings", "Settings", ["SYSTEM_SETTINGS_MANAGE"], Settings],
+      ["style-guide", "Style guide", null, Palette],
       ["audit", "Audit log", ["ROLE_MANAGE"], FileSearch],
     ],
   },
 ];
 
-const ROUTE_COMPONENTS = { "": Dashboard, health: HealthCheck, orders: Orders, pos: Pos, inventory: Inventory, deliveries: Deliveries, requests: RequestQueue, tickets: Tickets, refunds: Refunds, reports: Reports, users: UsersPage, settings: SettingsPage, audit: AuditLog };
+const ROUTE_COMPONENTS = { "": Dashboard, health: HealthCheck, orders: Orders, pos: Pos, inventory: Inventory, deliveries: Deliveries, requests: RequestQueue, tickets: Tickets, refunds: Refunds, reports: Reports, users: UsersPage, settings: SettingsPage, "style-guide": StyleGuide, audit: AuditLog };
 const PAGES = NAV_GROUPS.flatMap((g) => g.items).filter(([path]) => !path.startsWith("manage/")).map(([path, , perms]) => [path, perms, ROUTE_COMPONENTS[path]]);
 
 function useAllowed() {
@@ -182,7 +184,6 @@ export default function AdminLayout() {
                   {can("REPORT_EXPORT") && <Link to="/admin/reports" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><BarChart3 className="h-4 w-4 text-ink-muted" />Export reports</Link>}
                 </Dropdown>
                 <Link to="/account?tab=notifications" className="btn-icon" aria-label="Notifications"><Bell className="h-[18px] w-[18px]" /></Link>
-                <ThemeToggle />
                 <Link to="/" className="btn-ghost btn-sm hidden md:inline-flex">View store</Link>
                 <Dropdown trigger={({ toggle, open, id }) => (
                   <button type="button" id={id} aria-expanded={open} onClick={toggle} className="flex items-center gap-2 rounded-control p-1 pr-2 hover:bg-elevated" aria-label="Admin account menu">
