@@ -52,7 +52,7 @@ export const HERO_SLIDES = [
     fallback: SIGNING,
     alt: "A person working on documents at a desk",
     primary: { label: "Request a service", to: "/services" },
-    secondary: { label: "See the seven services", to: "/services#services-list" },
+    secondary: { label: "See all services", to: "/services#services-list" },
   },
   {
     key: "solar",
@@ -76,26 +76,20 @@ export const HERO_SLIDES = [
   },
 ];
 
-export const SERVICE_IMAGES = {
-  Irembo: { image: SIGNING, fallback: DESK_WORK, alt: "A person signing documents at a desk" },
-  RRA: { image: u("1554224155-6726b3ff858f", 900), fallback: SIGNING, alt: "Tax papers and a calculator on a desk" },
-  RDB: { image: u("1486406146926-c627a92ad1ab", 900), fallback: DESK_WORK, alt: "A modern office building" },
-  RSSB: { image: u("1576091160399-112ba8d25d1d", 900), fallback: u("1576091160399-112ba8d25d1d", 600), alt: "A health worker with a stethoscope holding a phone" },
-  RURA: { image: u("1558981403-c5f9899a28bc", 900), fallback: u("1558981403-c5f9899a28bc", 600), alt: "An electric motorcycle parked by a wall" },
-  "Bank Agent": { image: u("1556742049-0cfed4f6a45d", 900), fallback: PHONE_PAY, alt: "A customer paying with a phone at a shop counter" },
-  "Mobile Money": { image: PHONE_PAY, fallback: u("1556742049-0cfed4f6a45d", 900), alt: "A hand holding a phone showing a payment QR code" },
-};
+/* Device photos stored in the website itself, so cards always show an image
+ * and never wait for an outside website. */
+const LOCAL = (slug, ext = "png") => `/images/products/${slug}.${ext}`;
 
 export const CATEGORY_IMAGES = {
-  smartphones: { image: u("1511707171634-5f897ff02aa9", 900), fallback: PHONE_IN_HAND, alt: "A smartphone showing its home screen" },
-  radios: { image: RADIO_VINTAGE, fallback: RADIO_SMALL, alt: "A vintage radio set" },
-  telecommands: { image: REMOTE_HAND, fallback: REMOTE_TABLE, alt: "A hand holding a remote control" },
-  "solar-led-lights": { image: SOLAR_LAMP, fallback: SOLAR_JARS, alt: "Children studying by the light of a solar lamp" },
-  torches: { image: TORCHES, fallback: TORCH_ONE, alt: "Flashlight torches" },
-  "multi-sockets": { image: POWER_STRIP, fallback: POWER_STRIP_2, alt: "A white multi-socket power strip with plugs" },
-  "power-banks": { image: u("1609091839311-d5365f9ff1c5", 900), fallback: POWER_BANK_CHARGE, alt: "A power bank charging a phone" },
-  headphones: { image: HEADPHONES_GREY, fallback: HEADPHONES_DESK, alt: "Over-ear headphones on a white background" },
-  earbuds: { image: HEADPHONES_GREY, fallback: HEADPHONES_DESK, alt: "Over-ear headphones on a white background" },
+  smartphones: { image: LOCAL("smartphones"), fallback: LOCAL("smartphones"), alt: "A smartphone" },
+  radios: { image: LOCAL("radios"), fallback: LOCAL("radios"), alt: "A rechargeable radio" },
+  telecommands: { image: LOCAL("telecommands"), fallback: LOCAL("telecommands"), alt: "A TV remote control" },
+  "solar-led-lights": { image: LOCAL("solar-led-lights"), fallback: LOCAL("solar-led-lights"), alt: "A solar LED lamp" },
+  torches: { image: LOCAL("torches"), fallback: LOCAL("torches"), alt: "An LED torch" },
+  "multi-sockets": { image: LOCAL("multi-sockets"), fallback: LOCAL("multi-sockets"), alt: "A multi-socket power strip" },
+  "power-banks": { image: LOCAL("power-banks", "jpg"), fallback: LOCAL("power-banks", "jpg"), alt: "A power bank" },
+  headphones: { image: LOCAL("headphones"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
+  earbuds: { image: LOCAL("headphones"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
 };
 
 const byCategory = {

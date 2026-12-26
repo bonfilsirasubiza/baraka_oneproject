@@ -12,7 +12,6 @@ const Promotions = lazy(() => import("./pages/Shop").then((m) => ({ default: m.P
 const Product = lazy(() => import("./pages/Product"));
 const Cart = lazy(() => import("./pages/Checkout").then((m) => ({ default: m.Cart })));
 const Checkout = lazy(() => import("./pages/Checkout").then((m) => ({ default: m.Checkout })));
-const Account = lazy(() => import("./pages/Account").then((m) => ({ default: m.Account })));
 const OrderDetail = lazy(() => import("./pages/Account").then((m) => ({ default: m.OrderDetail })));
 const RequestDetail = lazy(() => import("./pages/Account").then((m) => ({ default: m.RequestDetail })));
 const Services = lazy(() => import("./pages/Services").then((m) => ({ default: m.Services })));
@@ -22,13 +21,13 @@ const Register = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Reg
 const Forgot = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Forgot })));
 const Reset = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Reset })));
 const Verify = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Verify })));
-const Delivery = lazy(() => import("./pages/Delivery"));
 const Faq = lazy(() => import("./pages/Info").then((m) => ({ default: m.Faq })));
 const Returns = lazy(() => import("./pages/Info").then((m) => ({ default: m.Returns })));
 const Privacy = lazy(() => import("./pages/Info").then((m) => ({ default: m.Privacy })));
 const Terms = lazy(() => import("./pages/Info").then((m) => ({ default: m.Terms })));
 const Contact = lazy(() => import("./pages/Info").then((m) => ({ default: m.Contact })));
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
+const CustomerDashboard = lazy(() => import("./pages/dashboard/CustomerDashboard"));
 
 class Boundary extends Component {
   state = { failed: false };
@@ -89,13 +88,13 @@ export default function App() {
             <Route path="forgot" element={<Forgot />} />
             <Route path="reset" element={<Reset />} />
             <Route path="verify" element={<Verify />} />
-            <Route path="account" element={guard(<Account />)} />
             <Route path="wishlist" element={guard(<Wishlist />)} />
             <Route path="orders/:id" element={guard(<OrderDetail />)} />
             <Route path="requests/:id" element={guard(<RequestDetail />)} />
-            <Route path="delivery" element={guard(<Delivery />, { permission: "DELIVERY_EXECUTE" })} />
             <Route path="*" element={<NotFound />} />
           </Route>
+          {/* Dashboard pages have their own frame: no landing page navbar or footer. */}
+          <Route path="account" element={guard(<CustomerDashboard />)} />
           <Route path="admin/*" element={guard(<AdminLayout />, { staff: true })} />
         </Routes>
       </Suspense>

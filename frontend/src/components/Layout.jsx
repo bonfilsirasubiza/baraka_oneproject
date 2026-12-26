@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, Truck, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone } from "lucide-react";
+import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
 import { useApi } from "../lib/api";
@@ -17,12 +17,13 @@ import CompareTray from "./CompareTray";
 import ScrollProgress from "./ScrollProgress";
 import RippleLayer from "./Ripple";
 
-export const Logo = ({ light = false, compact = false }) => (
+/** Baraka logo: the B mark (icon.svg), with the name when there is room. On small phones only the B mark shows. */
+export const Logo = ({ light = false, compact = false, alwaysText = false }) => (
   <Link to="/" className="group flex shrink-0 items-center gap-2.5 font-display font-extrabold tracking-tight" aria-label="BARAKA RWANDA home">
-    <img src="/icon.svg" alt="" className="h-9 w-9 rounded-xl ring-1 ring-line transition duration-300 group-hover:-rotate-6 group-hover:scale-105" />
+    <img src="/icon.svg" alt="" width="36" height="36" className="h-9 w-9 rounded-xl ring-1 ring-line transition duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none" />
     {!compact && (
-      <span className={cn("text-[15px] leading-none tracking-wide sm:text-base", light ? "text-on-brand" : "text-ink")}>
-        BARAKA <span className="hidden text-brand xs:inline">RWANDA</span>
+      <span className={cn("text-[15px] leading-none tracking-wide sm:text-base", alwaysText ? "inline" : "hidden xs:inline", light ? "text-on-brand" : "text-ink")}>
+        BARAKA <span className="hidden text-brand sm:inline">RWANDA</span>
       </span>
     )}
   </Link>
@@ -100,7 +101,7 @@ function NotificationsMenu() {
 }
 
 function AccountMenu() {
-  const { user, isStaff, can, logout } = useAuth();
+  const { user, isStaff, logout } = useAuth();
   const navigate = useNavigate();
   if (!user) {
     return (
@@ -124,7 +125,6 @@ function AccountMenu() {
       <Link to="/account" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><User className="h-4 w-4 text-ink-muted" aria-hidden="true" />My account</Link>
       <Link to="/account?tab=orders" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><Package className="h-4 w-4 text-ink-muted" aria-hidden="true" />My orders</Link>
       <Link to="/wishlist" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><Heart className="h-4 w-4 text-ink-muted" aria-hidden="true" />Wishlist</Link>
-      {can("DELIVERY_EXECUTE") && <Link to="/delivery" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><Truck className="h-4 w-4 text-ink-muted" aria-hidden="true" />My deliveries</Link>}
       {isStaff && <Link to="/admin" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><LayoutDashboard className="h-4 w-4 text-ink-muted" aria-hidden="true" />Staff dashboard</Link>}
       <button type="button" onClick={() => logout().then(() => navigate("/"))} className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger/10"><LogOut className="h-4 w-4" aria-hidden="true" />Sign out</button>
     </Dropdown>
@@ -209,7 +209,7 @@ function CartButton({ count, onClick }) {
 
 function Header() {
   const { t } = useTranslation();
-  const { user, can, isStaff, logout } = useAuth();
+  const { user, isStaff, logout } = useAuth();
   const { count } = useCart();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -232,7 +232,7 @@ function Header() {
       <div className={cn("page-wrap relative flex items-center gap-2 transition-all duration-200 sm:gap-3", scrolled ? "py-2" : "py-3")}>
         <button type="button" className="btn-icon text-ink lg:hidden" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></button>
         <Logo compact={scrolled} />
-        <nav aria-label="Main" className="hidden items-center gap-0.5 lg:absolute lg:left-1/2 lg:top-1/2 lg:flex lg:-translate-x-1/2 lg:-translate-y-1/2">
+        <nav aria-label="Main" className="mx-auto hidden shrink-0 items-center gap-0.5 lg:flex">
           <NavItem to="/shop" end>{t("nav.shop")}</NavItem>
           <MegaMenu />
           <NavItem to="/services">{t("nav.services")}</NavItem>
@@ -242,14 +242,14 @@ function Header() {
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
           <div className="hidden 2xl:block"><LanguageSwitcher /></div>
           <div className="hidden xs:block"><ThemeToggle /></div>
-          <NavLink to="/wishlist" className={({ isActive }) => cn("hidden items-center gap-1.5 rounded-control px-1.5 py-2 text-sm font-semibold transition hover:bg-elevated lg:inline-flex 2xl:hidden", isActive ? "text-brand" : "text-ink-muted hover:text-ink")} aria-label={t("nav.wishlist")} title={t("nav.wishlist")}>
+          <NavLink to="/wishlist" className={({ isActive }) => cn("hidden items-center gap-1.5 rounded-control px-1.5 py-2 text-sm font-semibold transition hover:bg-elevated xl:inline-flex 2xl:hidden", isActive ? "text-brand" : "text-ink-muted hover:text-ink")} aria-label={t("nav.wishlist")} title={t("nav.wishlist")}>
             <Heart className="h-4 w-4" aria-hidden="true" /></NavLink>
-          <NavLink to="/account" className={({ isActive }) => cn("hidden items-center gap-1.5 rounded-control px-1.5 py-2 text-sm font-semibold transition hover:bg-elevated lg:inline-flex 2xl:hidden", isActive ? "text-brand" : "text-ink-muted hover:text-ink")} aria-label={t("nav.account")} title={t("nav.account")}>
+          <NavLink to="/account" className={({ isActive }) => cn("hidden items-center gap-1.5 rounded-control px-1.5 py-2 text-sm font-semibold transition hover:bg-elevated xl:inline-flex 2xl:hidden", isActive ? "text-brand" : "text-ink-muted hover:text-ink")} aria-label={t("nav.account")} title={t("nav.account")}>
             <User className="h-4 w-4" aria-hidden="true" /></NavLink>
           {user && <div className="hidden sm:block"><NotificationsMenu /></div>}
           {isStaff && <Link to="/admin" className="ml-1 hidden items-center gap-1.5 rounded-control bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand transition hover:bg-brand/20 xl:flex" aria-label="Staff area"><LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden xl:inline">Staff area</span></Link>}
           {user ? (
-            <button type="button" onClick={() => logout().then(() => navigate("/"))} className="ml-1 hidden rounded-control px-2 py-2 text-xs font-semibold text-ink-muted hover:text-ink sm:inline-flex" aria-label={t("nav.signOut")}><LogOut className="h-4 w-4" aria-hidden="true" /></button>
+            <button type="button" onClick={() => logout().then(() => navigate("/"))} className="ml-1 hidden rounded-control px-2 py-2 text-xs font-semibold text-ink-muted hover:text-ink sm:inline-flex lg:hidden xl:inline-flex" aria-label={t("nav.signOut")}><LogOut className="h-4 w-4" aria-hidden="true" /></button>
           ) : null}
           <CartButton count={count} onClick={() => navigate("/cart")} />
           <AccountMenu />
@@ -267,7 +267,6 @@ function Header() {
           <NavLink to="/wishlist" className={mobileLink}><Heart className="h-4 w-4" aria-hidden="true" />{t("nav.wishlist")}</NavLink>
           <NavLink to="/account" className={mobileLink}><User className="h-4 w-4" aria-hidden="true" />{t("nav.account")}</NavLink>
           {user && <NavLink to="/account?tab=notifications" className={mobileLink}><Bell className="h-4 w-4" aria-hidden="true" />{t("nav.notifications")}</NavLink>}
-          {can("DELIVERY_EXECUTE") && <NavLink to="/delivery" className={mobileLink}><Truck className="h-4 w-4" aria-hidden="true" />{t("nav.deliveries")}</NavLink>}
           {isStaff && <NavLink to="/admin" className={mobileLink}><LayoutDashboard className="h-4 w-4" aria-hidden="true" />{t("nav.staff")}</NavLink>}
           {!user && <NavLink to="/login" className={mobileLink}><UserCog className="h-4 w-4" aria-hidden="true" />{t("nav.signIn")}</NavLink>}
           <div className="my-2 border-t border-line" />

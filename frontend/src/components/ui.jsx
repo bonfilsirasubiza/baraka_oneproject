@@ -244,7 +244,7 @@ export function Breadcrumbs({ items }) {
 export function Tabs({ tabs, value, onChange, className }) {
   const id = useId();
   return (
-    <div role="tablist" className={cn("flex gap-1 overflow-x-auto rounded-control bg-elevated p-1", className)}>
+    <div role="tablist" className={cn("flex flex-wrap gap-1 rounded-control bg-elevated p-1 sm:flex-nowrap sm:overflow-x-auto", className)}>
       {tabs.map((t) => (
         <button key={t.value} type="button" role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
           className={cn("relative flex shrink-0 items-center gap-1.5 rounded-[0.4rem] px-3 py-1.5 text-sm font-semibold transition-colors", value === t.value ? "text-on-brand" : "text-ink-muted hover:text-ink")}>

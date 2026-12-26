@@ -7,7 +7,7 @@ import { cn } from "../lib/cn";
  * main address fails. Calls onFinalError when every address failed,
  * so the caller can show its own designed tile instead.
  */
-export default function SmartImage({ src, fallback, alt = "", eager = false, className, imgClassName, onFinalError }) {
+export default function SmartImage({ src, fallback, alt = "", eager = false, className, imgClassName, onFinalError, fit = "cover" }) {
   const sources = [src, fallback].filter(Boolean);
   const [stage, setStage] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -27,7 +27,7 @@ export default function SmartImage({ src, fallback, alt = "", eager = false, cla
           if (stage < sources.length - 1) setStage(stage + 1);
           else onFinalError?.();
         }}
-        className={cn("h-full w-full object-cover transition duration-500", loaded ? "opacity-100" : "opacity-0", imgClassName)}
+        className={cn("h-full w-full transition duration-500", fit === "contain" ? "object-contain" : "object-cover", loaded ? "opacity-100" : "opacity-0", imgClassName)}
       />
     </span>
   );

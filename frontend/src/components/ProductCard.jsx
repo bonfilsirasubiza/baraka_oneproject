@@ -98,7 +98,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
         className="group relative h-full">
         <TiltCard max={8}>
         <div className="relative flex h-full flex-col overflow-hidden rounded-card border border-line/80 bg-card shadow-depth1 transition-shadow duration-300 [transform-style:preserve-3d] hover:shadow-depth3">
-        <div className="relative aspect-square overflow-hidden bg-elevated">
+        <div className="relative m-1.5 aspect-square overflow-hidden rounded-[1.15rem] bg-elevated">
           <HoverPreview preview={previewNode} onTap={() => setQuick(true)} label={`Preview ${item.name}`} className="h-full w-full">
             <Link to={`/product/${item.id}`} aria-label={item.name} className="block h-full w-full">
               <FloatImage className="h-full">
@@ -111,21 +111,21 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
             {off > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-2xs font-extrabold text-on-accent shadow">-{off}%</span>}
           </div>
           <div className="absolute right-2.5 top-2.5">{wishBtn}</div>
-          <div className="absolute inset-x-2.5 bottom-2.5 flex translate-y-0 items-center justify-between gap-2 opacity-100 transition duration-200 lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100">
-            <button type="button" className="btn-secondary btn-sm grow shadow-e2" onClick={() => setQuick(true)}><Eye className="h-3.5 w-3.5" aria-hidden="true" />Quick view</button>
-            <span className="rounded-control border border-line bg-card px-2 py-1.5 shadow-e1">{compareBox}</span>
+          <div className="absolute inset-x-2 bottom-2 flex translate-y-0 items-center justify-between gap-1.5 opacity-100 transition duration-200">
+            <button type="button" className="btn-secondary btn-sm min-w-0 grow justify-center gap-1 rounded-full border-line/70 bg-card/95 px-1.5 text-2xs font-bold shadow-e2 backdrop-blur" onClick={() => setQuick(true)}><Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Quick view</button>
+            <span className="shrink-0 rounded-full border border-line/70 bg-card/95 px-2 py-1.5 shadow-e2 backdrop-blur">{compareBox}</span>
           </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-1 p-4">
           <p className="truncate text-2xs font-semibold uppercase tracking-wide text-ink-muted">{item.brand || item.category}</p>
-          <Link to={`/product/${item.id}`} className="line-clamp-2 text-sm font-bold leading-snug hover:text-brand">{item.name}</Link>
+          <Link to={`/product/${item.id}`} className="line-clamp-2 font-display text-base font-extrabold leading-snug hover:text-brand">{item.name}</Link>
           <div className="flex items-center justify-between gap-1">
-            {item.rating != null ? <RatingStars value={item.rating} /> : <span className="text-2xs text-ink-muted">No reviews yet</span>}
-            <span className={cn("text-2xs font-semibold", stock.tone === "danger" ? "text-danger" : stock.tone === "warning" ? "text-warning" : "text-success")}>{stock.inStock ? "●" : "○"} {stock.text}</span>
+            {item.rating != null ? <RatingStars value={item.rating} /> : <span className="whitespace-nowrap text-2xs text-ink-muted">No reviews yet</span>}
+            <span className={cn("whitespace-nowrap text-2xs font-semibold", stock.tone === "danger" ? "text-danger" : stock.tone === "warning" ? "text-warning" : "text-success")}>{stock.inStock ? "●" : "○"} {stock.text}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-base font-extrabold tracking-tight">{money(item.discountPrice ?? item.price)}</span>
+            <span className="text-lg font-extrabold tracking-tight">{money(item.discountPrice ?? item.price)}</span>
             {item.discountPrice != null && <s className="text-xs text-ink-muted">{money(item.price)}</s>}
           </div>
           {item.warrantyMonths > 0 && (
@@ -149,7 +149,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
 }
 
 export const ProductGrid = ({ products, variant = "grid" }) => (
-  <motion.div layout className={variant === "row" ? "grid gap-3" : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"}>
+  <motion.div layout className={variant === "row" ? "grid gap-3" : "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>
     {products.map((p, i) => <ProductCard key={p.id} p={p} variant={variant} priority={i < 4} />)}
   </motion.div>
 );

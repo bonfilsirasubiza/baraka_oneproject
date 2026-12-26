@@ -41,7 +41,7 @@ export default function Carousel3D({ items = [], renderItem, ariaLabel = "Carous
       }}
       onPointerCancel={() => { drag.current = null; }}
     >
-      <div className="relative mx-auto flex min-h-[24rem] items-center justify-center" style={{ perspective: "1200px", touchAction: "pan-y" }}>
+      <div className="relative mx-auto flex min-h-[24rem] w-full items-center justify-center overflow-hidden" style={{ perspective: "1200px", touchAction: "pan-y" }}>
         <div className="relative h-[22rem] w-full sm:h-[24rem]" style={{ transformStyle: "preserve-3d" }}>
           {items.map((item, i) => {
             const offset = i - active;

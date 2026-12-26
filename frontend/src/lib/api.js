@@ -1,7 +1,8 @@
 import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export const http = axios.create({ baseURL: "/api/v1", withCredentials: true });
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+export const http = axios.create({ baseURL: API_BASE, withCredentials: true });
 let token = null;
 let refreshing = null;
 let onExpired = () => {};
@@ -15,7 +16,7 @@ http.interceptors.request.use((c) => {
 
 /** Only one refresh runs at a time: the server revokes a session whose refresh token is replayed. */
 export function refreshSession() {
-  refreshing ??= axios.post("/api/v1/auth/refresh", null, { withCredentials: true })
+  refreshing ??= axios.post(`${API_BASE}/auth/refresh`, null, { withCredentials: true })
     .then((r) => { token = r.data.data.accessToken; return r.data.data; })
     .finally(() => { refreshing = null; });
   return refreshing;

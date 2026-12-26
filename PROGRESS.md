@@ -73,3 +73,17 @@ Status: `[x]` done, `[~]` partly done, `[ ]` not done. Updated after each phase.
 - [x] SEO: titles, descriptions, product structured data, sitemap, robots, share image
 - [~] Privacy-friendly analytics: first-party event tracker ready; needs an analytics provider or account to receive events
 - [ ] Backend build and database tests: cannot run here (no Maven, JDK, PostgreSQL, Docker)
+
+## Dashboard upgrade (25 Dec 2026)
+
+- Every signed-in user lands on their own dashboard: staff at `/admin`, delivery agents at `/delivery`, customers at `/account`. Dashboard pages use a shared frame (sidebar + small top bar + content) and show no landing navbar or footer.
+- Sidebar collapses on desktop, remembers the choice (`baraka.sidebar.collapsed`), marks the active page and opens as a drawer on phones. Menu items are filtered by server permissions.
+- New migration `V8__bookings_and_services.sql`: `bookings` table, `digital_services.image_url` and `digital_services.published`, permission `BOOKING_HANDLE` (SUPER_ADMIN, ADMIN, SUPPORT_AGENT).
+- New endpoints: `POST /api/v1/bookings`, `GET /api/v1/bookings/mine`, `POST /api/v1/bookings/{id}/cancel`. Admin bookings CRUD uses `BOOKING_HANDLE`.
+- Resource lists (products, services, bookings, promo codes, etc.) have search, filters, sorting, pagination, bulk deactivate and CSV export of the current page. "Add product" has an Opening stock field; "Add service" has a photo and published switch.
+- Users page: search, role filter, status filter, sorting, CSV export and soft delete (`DELETE /api/v1/admin/users/{id}`). The last active Super Admin cannot be removed.
+- Landing hero uses `HeroBold`: headline "Power for every Rwandan home.", Shop now / Book a service, real photos with pointer/touch parallax, static with reduced motion.
+- Home: stats card removed; featured products show 4 cards (2 on phones and tablets, 4 on large screens); service cards use icon, title, description, price note and button, with no images anywhere. `SERVICE_IMAGES` removed from `data/images.js`.
+- Logo uses `frontend/public/icon.svg` (B mark) with the wordmark; only the B mark shows on small phones. `barak-logo.svg` was not found in the project.
+- Verified by API: all 13 roles log in; server blocks forbidden calls (403); customer booking create/list/cancel; staff booking confirm/deactivate; service draft/publish/deactivate; product opening stock (5 available); user soft delete blocks login and restore works.
+- Not verified: browser UI at 320–1920 px, dark mode, sidebar drawer and animations were not viewed (no working browser here). Rewards module was skipped (no table). `mvn test` still needs Docker.

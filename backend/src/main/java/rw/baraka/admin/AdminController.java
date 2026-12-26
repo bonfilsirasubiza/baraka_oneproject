@@ -68,7 +68,9 @@ public class AdminController {
     @GetMapping("/users")
     @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ApiResponse<Map<String, Object>> users(@RequestParam(defaultValue = "") String q,
-            @RequestParam(defaultValue = "") String role, @RequestParam(defaultValue = "0") int page) {
+            @RequestParam(defaultValue = "") String role, @RequestParam(defaultValue = "") String status,
+            @RequestParam(defaultValue = "id") String sort, @RequestParam(defaultValue = "desc") String dir,
+            @RequestParam(defaultValue = "0") int page) {
         String like = "%" + q.trim() + "%";
         List<Object> args = new ArrayList<>(List.of(like, like, like));
         String from = "FROM users u WHERE (u.email ILIKE ? OR u.full_name ILIKE ? OR coalesce(u.phone,'') ILIKE ?)";
@@ -76,8 +78,35 @@ public class AdminController {
             from += " AND EXISTS(SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND r.code=?)";
             args.add(role);
         }
+        if (!status.isBlank()) {
+            from += " AND u.status=?";
+            args.add(status);
+        }
+        String order = switch (sort) {
+            case "fullName" -> "u.full_name";
+            case "email" -> "u.email";
+            case "phone" -> "u.phone";
+            case "status" -> "u.status";
+            case "createdAt" -> "u.created_at";
+            default -> "u.id";
+        };
+        order += dir.equals("asc") ? " ASC NULLS LAST" : " DESC NULLS LAST";
         return ApiResponse.ok(db.page("SELECT u.id,u.email,u.full_name,u.phone,u.status,u.created_at,(SELECT string_agg(r.code, ',') FROM user_roles ur "
-                + "JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id) AS roles", from, "u.id DESC", page, 20, args));
+                + "JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id) AS roles", from, order, page, 20, args));
+    }
+
+    @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
+    @Transactional
+    public ApiResponse<Void> deleteUser(@PathVariable long id, @AuthenticationPrincipal AuthUser actor) {
+        if (id == actor.id()) throw ApiException.bad("You cannot delete your own account");
+        protect(id, actor);
+        if (isSuperAdminUser(id)) ensureAnotherSuperAdmin(id);
+        Map<String, Object> before = db.one("SELECT id,email,status FROM users WHERE id=?", id);
+        db.update("UPDATE users SET status='DEACTIVATED', token_version=token_version+1, updated_at=now() WHERE id=?", id);
+        db.update("DELETE FROM refresh_tokens WHERE user_id=?", id);
+        audit.log(actor.id(), "DELETE", "user", id, before, Map.of("status", "DEACTIVATED"));
+        return ApiResponse.done("User deleted. The account is deactivated and its history is kept.");
     }
 
     @PutMapping("/users/{id}")
@@ -131,6 +160,7 @@ public class AdminController {
     @Transactional
     public ApiResponse<Void> status(@PathVariable long id, @Valid @RequestBody Status s, @AuthenticationPrincipal AuthUser actor) {
         if (id == actor.id()) throw ApiException.bad("You cannot change your own status");
+        if (!"ACTIVE".equals(s.status()) && isSuperAdminUser(id)) ensureAnotherSuperAdmin(id);
         protect(id, actor);
         Map<String, Object> before = db.one("SELECT status FROM users WHERE id=?", id);
         db.update("UPDATE users SET status=?, token_version=token_version+1, updated_at=now() WHERE id=?", s.status(), id);
@@ -146,6 +176,8 @@ public class AdminController {
         if (id == actor.id()) throw ApiException.bad("You cannot change your own roles");
         reauthenticate(actor, r.confirmPassword());
         protect(id, actor);
+        List<String> newRoles = r.roles() == null ? List.of() : r.roles();
+        if (isSuperAdminUser(id) && !newRoles.contains("SUPER_ADMIN")) ensureAnotherSuperAdmin(id);
         List<Object> before = db.list("SELECT r.code FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=?", id)
                 .stream().map(m -> m.get("code")).toList();
         db.update("DELETE FROM user_roles WHERE user_id=?", id);
@@ -159,16 +191,14 @@ public class AdminController {
     public ApiResponse<Map<String, Object>> roleList() {
         return ApiResponse.ok(Map.of(
                 "roles", db.list("SELECT r.id,r.code,r.name,r.system,coalesce(string_agg(rp.permission, ','),'') AS permissions FROM roles r "
-                        + "LEFT JOIN role_permissions rp ON rp.role_id=r.id GROUP BY r.id ORDER BY r.id"),
+                        + "LEFT JOIN role_permissions rp ON rp.role_id=r.id WHERE r.code IN ('SUPER_ADMIN','ADMIN','CUSTOMER') GROUP BY r.id ORDER BY r.id"),
                 "permissions", db.list("SELECT code,description FROM permissions ORDER BY code")));
     }
 
     @PostMapping("/roles")
     @PreAuthorize("hasAuthority('ROLE_MANAGE')")
     public ApiResponse<Void> newRole(@Valid @RequestBody NewRole r, @AuthenticationPrincipal AuthUser actor) {
-        db.update("INSERT INTO roles(code,name) VALUES(upper(?::text),?)", r.code(), r.name());
-        audit.log(actor.id(), "CREATE", "role", r.code(), null, r);
-        return ApiResponse.done("Role created");
+        throw ApiException.bad("Custom roles are disabled. The platform has three roles: Super Admin, Admin and Customer.");
     }
 
     @DeleteMapping("/roles/{id}")
@@ -287,12 +317,29 @@ public class AdminController {
 
     /** Only a Super Admin may touch a Super Admin account. */
     private void protect(long targetId, AuthUser actor) {
-        Long n = db.value(Long.class, "SELECT count(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.code='SUPER_ADMIN'", targetId);
-        if (n != null && n > 0 && !actor.isSuperAdmin()) throw ApiException.forbidden();
+        if (isSuperAdminUser(targetId) && !actor.isSuperAdmin()) throw ApiException.forbidden();
     }
+
+    private boolean isSuperAdminUser(long targetId) {
+        Long n = db.value(Long.class, "SELECT count(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.code='SUPER_ADMIN'", targetId);
+        return n != null && n > 0;
+    }
+
+    /** The shop must always keep at least one active Super Admin. */
+    private void ensureAnotherSuperAdmin(long targetId) {
+        Long n = db.value(Long.class, "SELECT count(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id JOIN users u ON u.id=ur.user_id "
+                + "WHERE r.code='SUPER_ADMIN' AND ur.user_id<>? AND u.status='ACTIVE'", targetId);
+        if (n == null || n == 0) throw ApiException.bad("You cannot remove the last active Super Admin");
+    }
+
+    /** The platform has exactly three roles. */
+    private static final List<String> FIXED_ROLES = List.of("SUPER_ADMIN", "ADMIN", "CUSTOMER");
 
     private void assign(long userId, List<String> roles, AuthUser actor) {
         for (String code : roles) {
+            if (!FIXED_ROLES.contains(code)) {
+                throw ApiException.bad("This platform has three roles: Super Admin, Admin and Customer");
+            }
             if (code.equals("SUPER_ADMIN") && !actor.isSuperAdmin()) throw ApiException.forbidden();
             if (db.update("INSERT INTO user_roles SELECT ?, id FROM roles WHERE code=?", userId, code) == 0) {
                 throw ApiException.bad("Unknown role " + code);

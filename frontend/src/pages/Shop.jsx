@@ -327,7 +327,7 @@ export function Promotions() {
               {offers.length === 0 ? <Empty message="No active promotions right now. Check back soon." action={<Link to="/shop" className="btn-primary btn-sm">Browse all products</Link>} /> : (
                 <>
                   <p className="mb-3 text-sm text-ink-muted">{offers.length} product{offers.length === 1 ? "" : "s"} on offer</p>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                     {offers.map((p) => <ProductCard key={p.id} p={p} />)}
                   </div>
                 </>

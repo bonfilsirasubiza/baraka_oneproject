@@ -16,7 +16,7 @@ export default function Scroll3D({ children, className, tiltX = 14, tiltY = 12, 
 
   if (reduced) return <div className={className}>{children}</div>;
   return (
-    <div ref={ref} className={className} style={{ perspective: 1200 }}>
+    <div ref={ref} className={["overflow-x-clip px-4 -mx-4", className].filter(Boolean).join(" ")} style={{ perspective: 1200 }}>
       <motion.div style={{ rotateX, rotateY, y, transformStyle: "preserve-3d" }}>{children}</motion.div>
     </div>
   );

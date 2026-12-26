@@ -8,6 +8,7 @@ export default function FloatImage({ children, className }) {
   return (
     <div className={cn("relative", className)}>
       <motion.div
+        className="h-full w-full"
         animate={calm ? undefined : { y: [0, -7, 0] }}
         transition={calm ? undefined : { duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
       >

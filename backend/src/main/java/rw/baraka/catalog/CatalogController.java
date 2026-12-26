@@ -170,7 +170,7 @@ public class CatalogController {
         out.put("categories", db.list("SELECT id,name,slug,parent_id FROM categories WHERE active ORDER BY sort_order,name"));
         out.put("brands", db.list("SELECT id,name FROM brands WHERE active ORDER BY name"));
         out.put("zones", db.list("SELECT id,name,district,fee,free_over,eta_days,cod_allowed FROM delivery_zones WHERE active ORDER BY fee"));
-        out.put("services", db.list("SELECT id,name,institution,description,price,official_url FROM digital_services WHERE active ORDER BY name"));
+        out.put("services", db.list("SELECT id,name,institution,description,price,official_url,image_url FROM digital_services WHERE active AND published ORDER BY name"));
         out.put("featured", db.list(CARD + " " + FROM + " AND p.featured ORDER BY p.id DESC LIMIT 8"));
         out.put("latest", db.list(CARD + " " + FROM + " ORDER BY p.created_at DESC,p.id DESC LIMIT 8"));
         out.put("bestSellers", db.list(CARD + " " + FROM + " AND EXISTS(SELECT 1 FROM order_items oi JOIN invoices v ON v.order_id=oi.order_id "

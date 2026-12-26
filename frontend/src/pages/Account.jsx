@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Bell, CheckCheck, ClipboardList, Download, FileText, Heart, LayoutDashboard, Lock, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User } from "lucide-react";
+import { Bell, CalendarCheck, CheckCheck, ClipboardList, Download, FileText, Heart, LayoutDashboard, Lock, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User } from "lucide-react";
 import { api, download, errorText, useApi, useAction } from "../lib/api";
 import { catalogApi, orderApi, paymentApi, serviceApi } from "../services";
 import { cart } from "../lib/cart";
@@ -11,12 +11,14 @@ import { cn } from "../lib/cn";
 import { Alert, Avatar, Badge, Breadcrumbs, ConfirmDialog, Empty, ErrorState, Loading, Query, Table } from "../components/ui";
 import { Form } from "../components/Form";
 import { Tickets } from "./Services";
+import { Wishlist } from "./Shop";
 import { motion, AnimatePresence } from "framer-motion";
 import TiltCard from "../components/TiltCard";
 import { AnimatedCounter, Stagger, StaggerItem } from "../components/Reveal";
 
 const TABS = [
-  ["overview", "Overview", LayoutDashboard], ["orders", "My orders", Package], ["requests", "Service requests", Sparkles],
+  ["overview", "Overview", LayoutDashboard], ["orders", "My orders", Package], ["bookings", "Bookings", CalendarCheck],
+  ["requests", "Service requests", Sparkles], ["favorites", "Favorites", Heart],
   ["notifications", "Notifications", Bell], ["support", "Support tickets", MessageSquare], ["profile", "Profile & privacy", User],
 ];
 
@@ -224,6 +226,34 @@ function Profile({ profile, save, logout }) {
   );
 }
 
+function MyBookings() {
+  const q = useApi("/bookings/mine");
+  const cancel = useAction((id) => api.post(`/bookings/${id}/cancel`), () => { setConfirm(null); toast.success("Booking cancelled"); });
+  const [confirm, setConfirm] = useState(null);
+  return (
+    <section>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div><h2 className="text-lg font-bold">My bookings</h2><p className="text-xs text-ink-muted">Reserve a date for a service. We confirm by phone.</p></div>
+        <Link to="/services" className="btn-primary btn-sm"><CalendarCheck className="h-4 w-4" />Book a service</Link>
+      </div>
+      <Alert action={cancel} />
+      <Query q={q} skeleton={<Loading label="Loading bookings" />}>
+        {(rows) => rows.length === 0 ? <Empty icon={CalendarCheck} message="You have no bookings yet." action={<Link to="/services" className="btn-primary btn-sm">Book a service</Link>} /> : (
+          <Table rows={rows} empty="No bookings." columns={[
+            { key: "reference", label: "Reference", render: (r) => <span className="font-bold">{r.reference}</span> },
+            { key: "serviceName", label: "Service" },
+            { key: "preferredDate", label: "Date", render: (r) => day(r.preferredDate) },
+            { key: "preferredTime", label: "Time", render: (r) => r.preferredTime || "—" },
+            { key: "status", label: "Status", render: (r) => <Badge value={r.status} /> },
+            { key: "actions", label: "", render: (r) => ["PENDING", "CONFIRMED"].includes(r.status) && <button type="button" className="btn-danger btn-sm" onClick={() => setConfirm(r)}>Cancel</button> },
+          ]} />
+        )}
+      </Query>
+      <ConfirmDialog open={!!confirm} title={`Cancel booking ${confirm?.reference ?? ""}?`} message="We will not keep this date for you. You can book again at any time." confirmLabel="Cancel booking" busy={cancel.isPending} onClose={() => setConfirm(null)} onConfirm={() => cancel.mutate(confirm.id)} />
+    </section>
+  );
+}
+
 export function Account() {
   const { logout } = useAuth();
   const [tab, setTab] = useTab();
@@ -240,40 +270,26 @@ export function Account() {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "My account" }]} />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="h1">My account</h1><p className="mt-1 text-sm text-ink-muted">Manage your orders, requests, notifications and profile.</p></div>
-        <Link to="/wishlist" className="btn-outline btn-sm"><Heart className="h-4 w-4" />My wishlist</Link>
+        <div><h1 className="h1">My account</h1><p className="mt-1 text-sm text-ink-muted">Manage your orders, bookings, favorites, messages and profile.</p></div>
+        <Link to="/shop" className="btn-outline btn-sm"><Package className="h-4 w-4" />Continue shopping</Link>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside>
-          <nav aria-label="Account sections" className="flex gap-1 overflow-x-auto rounded-card border border-line bg-card p-1.5 shadow-e1 lg:sticky lg:top-36 lg:flex-col">
-            {TABS.map(([key, label, Icon]) => (
-              <button key={key} type="button" aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}
-                className={cn("relative flex shrink-0 items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-sm font-semibold transition-colors", tab === key ? "text-on-brand shadow-e1" : "text-ink-muted hover:bg-elevated hover:text-ink")}>
-                {tab === key && <motion.span layoutId="account-tab-indicator" className="absolute inset-0 rounded-control bg-brand shadow-e1" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
-                <span className="relative z-10 flex items-center gap-2.5"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{label}
-                {key === "notifications" && (notes.data ?? []).some((n) => !n.read) && <span className={cn("ml-auto rounded-full px-1.5 text-2xs font-bold", tab === key ? "bg-on-brand/20 text-on-brand" : "bg-brand text-on-brand")}>{(notes.data ?? []).filter((n) => !n.read).length}</span>}</span>
-              </button>
-            ))}
-          </nav>
-        </aside>
-
-        <div className="min-w-0">
-          {loading ? <Loading /> : (
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25, ease: "easeOut" }}>
-              {tab === "overview" && <Overview orders={orders.data} requests={requests.data} notes={notes.data} profile={profile.data} setTab={setTab} />}
-              {tab === "orders" && <section><h2 className="mb-3 text-lg font-bold">My orders</h2><OrdersTable orders={orders.data} /></section>}
-              {tab === "requests" && <section><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Digital service requests</h2><Link to="/services" className="btn-primary btn-sm">New request</Link></div><RequestsTable requests={requests.data} /></section>}
-              {tab === "notifications" && <Notifications notes={notes.data} read={read} />}
-              {tab === "support" && <section><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Support tickets</h2><Link to="/support" className="btn-primary btn-sm">Open support page</Link></div><Tickets /></section>}
-              {tab === "profile" && <Profile profile={profile.data} save={save} logout={logout} />}
-              </motion.div>
-            </AnimatePresence>
-          )}
-        </div>
+      <div className="min-w-0">
+        {loading ? <Loading /> : (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25, ease: "easeOut" }}>
+            {tab === "overview" && <Overview orders={orders.data} requests={requests.data} notes={notes.data} profile={profile.data} setTab={setTab} />}
+            {tab === "orders" && <section><h2 className="mb-3 text-lg font-bold">My orders</h2><OrdersTable orders={orders.data} /></section>}
+            {tab === "bookings" && <MyBookings />}
+            {tab === "requests" && <section><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Digital service requests</h2><Link to="/services" className="btn-primary btn-sm">New request</Link></div><RequestsTable requests={requests.data} /></section>}
+            {tab === "favorites" && <section><Wishlist /></section>}
+            {tab === "notifications" && <Notifications notes={notes.data} read={read} />}
+            {tab === "support" && <section><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Support tickets</h2><Link to="/support" className="btn-primary btn-sm">Open support page</Link></div><Tickets /></section>}
+            {tab === "profile" && <Profile profile={profile.data} save={save} logout={logout} />}
+            </motion.div>
+          </AnimatePresence>
+        )}
       </div>
     </>
   );

@@ -38,6 +38,8 @@ export const accountApi = {
 
 export const serviceApi = {
   create: (body) => api.post("/service-requests", body),
+  book: (body) => api.post("/bookings", body),
+  bookings: () => api.get("/bookings/mine"),
   mine: () => api.get("/service-requests"),
   detail: (id) => api.get(`/service-requests/${id}`),
   message: (id, body) => api.post(`/service-requests/${id}/messages`, body),

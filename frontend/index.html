@@ -20,7 +20,7 @@
       /* Apply the saved or system theme before first paint to avoid a flash. */
       (function () {
         try {
-          var p = localStorage.getItem("baraka.theme") || "system";
+          var p = localStorage.getItem("baraka.theme") || "light";
           var dark = p === "dark" || (p === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) { document.documentElement.dataset.theme = "dark"; document.documentElement.classList.add("dark"); }
         } catch (e) {}

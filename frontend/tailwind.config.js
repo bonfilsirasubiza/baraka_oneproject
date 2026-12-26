@@ -41,7 +41,7 @@ export default {
         depth2: "0 1px 2px rgb(var(--c-text) / .06), 0 8px 24px rgb(var(--c-text) / .10)",
         depth3: "0 2px 4px rgb(var(--c-text) / .07), 0 16px 40px rgb(var(--c-text) / .16)",
       },
-      maxWidth: { page: "78rem" },
+      maxWidth: { page: "90rem" },
       textColor: { mute: "rgb(var(--c-muted) / <alpha-value>)" },
       keyframes: {
         fadeUp: { from: { opacity: 0, transform: "translateY(8px)" }, to: { opacity: 1, transform: "translateY(0)" } },

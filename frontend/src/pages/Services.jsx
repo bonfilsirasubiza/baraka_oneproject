@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertCircle, ArrowLeft, ArrowRight, Building2, CheckCircle2, Cog, FileText, Landmark,
-  Loader2, MessageCircle, MessageSquare, Phone, Receipt, Send, ShieldCheck, Wallet, Wrench,
+  AlertCircle, ArrowLeft, ArrowRight, Building2, CalendarCheck, CheckCircle2, Cog, FileText, Landmark,
+  Loader2, MessageCircle, MessageSquare, Phone, Receipt, Send, ShieldCheck, Wallet, Wrench, Zap,
 } from "lucide-react";
 import { api, useApi, useAction } from "../lib/api";
 import { serviceApi } from "../services";
@@ -28,6 +28,7 @@ const SERVICE_META = [
   { name: "RURA", icon: Cog, desc: "Motorcycle authorisation and more." },
   { name: "Bank Agent", icon: Landmark, desc: "BK, BPR, Equity, I&M and others." },
   { name: "Mobile Money", icon: Wallet, desc: "Mobile Money help." },
+  { name: "Utility bills", icon: Zap, desc: "REG electricity and WASAC water bills." },
 ];
 
 const metaFor = (name) => SERVICE_META.find((s) => s.name === name) || { icon: FileText, desc: "" };
@@ -123,11 +124,46 @@ function RequestFlow({ service, onClose }) {
   );
 }
 
+function BookingFlow({ service, onClose }) {
+  const { user } = useAuth();
+  const [done, setDone] = useState(null);
+  const book = useAction((body) => serviceApi.book({ ...body, serviceId: service.id }), (r) => setDone(r.data));
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <Modal title={`Book ${service.name}`} onClose={onClose} size="lg">
+      {done ? (
+        <div role="status" className="flex flex-col items-center gap-2 py-8 text-center">
+          <CheckCircle2 className="h-10 w-10 text-brand" aria-hidden="true" />
+          <p className="font-bold">Booking received: {done.reference}</p>
+          <p className="text-sm text-ink-muted">We will call you on {done.phone} to confirm the date and the price. No payment is taken now.</p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <Link to="/account?tab=bookings" className="btn-primary btn-sm">See my bookings</Link>
+            <button type="button" className="btn-outline btn-sm" onClick={onClose}>Close</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-ink-muted">Pick a date that suits you. The booking is free. We call you to confirm the date and the price before any work starts.</p>
+          <Form action={book} submitLabel="Send booking" onSubmit={(v) => book.mutate(v)} values={{ phone: user?.phone || "" }} fields={[
+            { name: "preferredDate", type: "date", required: true, label: "Preferred date" },
+            { name: "preferredTime", type: "text", label: "Preferred time (e.g. 10:00 or morning)" },
+            { name: "phone", type: "tel", required: true, label: "Phone (+2507XXXXXXXX)", wide: true },
+            { name: "notes", type: "textarea", label: "What do you need help with? (optional)" },
+          ]} />
+          {book.isError && <p role="alert" className="mt-3 rounded-control bg-danger/10 px-3 py-2 text-sm text-danger">{book.error?.response?.data?.message ?? "Could not send the booking. Try again."}</p>}
+          <p className="mt-3 text-2xs text-ink-muted">Earliest date: {today}. Do not write passwords or bank PINs here.</p>
+        </>
+      )}
+    </Modal>
+  );
+}
+
 export function Services() {
   const q = useApi("/public/store");
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [chosen, setChosen] = useState(null);
+  const [booking, setBooking] = useState(null);
   const fromQuery = q.data?.services.find((s) => String(s.id) === params.get("service"));
   const active = chosen ?? fromQuery ?? null;
 
@@ -135,8 +171,8 @@ export function Services() {
 
   return (
     <>
-      <Seo title="Digital services" description="Help with Irembo, RRA, RDB, RSSB, RURA, bank agent and Mobile Money. Send a request and we confirm the price before any work starts." path="/services" />
-      <PageHeader eyebrow="Services" title="Services" subtitle="Irembo, RRA, RDB, RSSB, RURA, bank agent and Mobile Money. Price depends on the service you need — we confirm it after your request." />
+      <Seo title="Digital services" description="Help with Irembo, RRA, RDB, RSSB, RURA, bank agent, Mobile Money and utility bills. Send a request and we confirm the price before any work starts." path="/services" />
+      <PageHeader eyebrow="Services" title="Services" subtitle="Irembo, RRA, RDB, RSSB, RURA, bank agent, Mobile Money and utility bills. Price depends on the service you need — we confirm it after your request." />
       <div role="note" className="mb-6 flex items-start gap-3 rounded-card border border-line bg-elevated p-4 text-sm">
         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
         <p>BARAKA is a private business that helps you with these services. It is not an official government platform. Official fees, if any, are paid to the institution.</p>
@@ -144,7 +180,7 @@ export function Services() {
 
       <Query q={q} skeleton={<div className="grid gap-3 md:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="card-flat space-y-2"><div className="skeleton h-10 w-10" /><div className="skeleton h-4 w-2/3" /><div className="skeleton h-12 w-full" /><div className="skeleton h-8 w-full" /></div>)}</div>}>
         {(s) => {
-          /* Only the seven listed services, matched by name. No prices are shown. */
+          /* Only the listed services, matched by name. No prices are shown. */
           const listed = SERVICE_META.map((m) => (s.services || []).find((v) => v.name === m.name)).filter(Boolean);
           return listed.length === 0 ? <Empty icon={FileText} message="Services are being updated. Contact support for help." /> : (
           <>
@@ -160,9 +196,13 @@ export function Services() {
                     <h2 className="mt-3 text-base font-bold">{v.name}</h2>
                     <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">{meta.desc || v.description}</p>
                     <p className="mt-2 text-xs font-medium text-ink-muted">Price depends on the service you need</p>
-                    <div className="mt-4">
-                      {user ? <button type="button" className="btn-primary btn-sm w-full" onClick={() => setChosen(v)}>Request service</button>
-                        : <Link className="btn-outline btn-sm w-full" to="/login" state={{ from: `/services?service=${v.id}` }}>Sign in to request</Link>}
+                    <div className="mt-4 flex flex-col gap-2">
+                      {user ? (
+                        <>
+                          <button type="button" className="btn-primary btn-sm w-full" onClick={() => setChosen(v)}>Request service</button>
+                          <button type="button" className="btn-outline btn-sm w-full" onClick={() => setBooking(v)}><CalendarCheck className="h-4 w-4" aria-hidden="true" />Book a date</button>
+                        </>
+                      ) : <Link className="btn-outline btn-sm w-full" to="/login" state={{ from: `/services?service=${v.id}` }}>Sign in to request or book</Link>}
                     </div>
                     </div>
                   </article>
@@ -180,6 +220,7 @@ export function Services() {
         ); }}
       </Query>
       {active && user && <RequestFlow service={active} onClose={close} />}
+      {booking && user && <BookingFlow service={booking} onClose={() => setBooking(null)} />}
     </>
   );
 }

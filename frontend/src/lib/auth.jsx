@@ -7,6 +7,11 @@ import { Loading, ErrorState } from "../components/ui";
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
+/** Where a signed-in user lands: Admin and Super Admin go to the admin dashboard, customers go to their account. */
+export function dashboardPath(user) {
+  return (user?.permissions?.length ?? 0) > 0 ? "/admin" : "/account";
+}
+
 export function AuthProvider({ children }) {
   const [state, setState] = useState({ ready: false, user: null });
   const client = useQueryClient();
@@ -20,7 +25,7 @@ export function AuthProvider({ children }) {
     ...state,
     can: (p) => !!state.user?.permissions.includes(p),
     canAny: (ps) => !ps || ps.some((p) => !!state.user?.permissions.includes(p)),
-    isStaff: (state.user?.permissions.filter((p) => p !== "DELIVERY_EXECUTE").length ?? 0) > 0,
+    isStaff: (state.user?.permissions.length ?? 0) > 0,
     isSuperAdmin: !!state.user?.permissions.includes("ROLE_MANAGE"),
     async login(email, password) {
       const { data } = await http.post("/auth/login", { email, password }).then((r) => r.data);

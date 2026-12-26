@@ -369,14 +369,14 @@ export default function Product() {
       {related.length > 0 && (
         <section className="section">
           <h2 className="mb-3 text-xl font-extrabold tracking-tight md:text-2xl">Related products</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </section>
       )}
 
       {recentList.filter((x) => x.id !== p.id).length > 0 && (
         <section className="section">
           <h2 className="mb-3 text-xl font-extrabold tracking-tight md:text-2xl">Recently viewed</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{recentList.filter((x) => x.id !== p.id).slice(0, 4).map((r) => <ProductCard key={r.id} p={r} />)}</div>
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">{recentList.filter((x) => x.id !== p.id).slice(0, 4).map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </section>
       )}
 

@@ -37,16 +37,29 @@ public class ResourceController {
     public ApiResponse<Map<String, Object>> list(@PathVariable String name, @AuthenticationPrincipal AuthUser user,
             @RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size, @RequestParam(defaultValue = "id") String sort,
-            @RequestParam(defaultValue = "desc") String dir) {
+            @RequestParam(defaultValue = "desc") String dir,
+            @RequestParam(required = false) String status, @RequestParam(required = false) String condition,
+            @RequestParam(required = false) Boolean active, @RequestParam(required = false) Boolean published,
+            @RequestParam(required = false) Boolean featured, @RequestParam(required = false) Long categoryId) {
         Resource r = resource(name);
         require(user, r.read());
         String order = (sort.equals("id") || r.columns().contains(sort) ? sort : "id") + (dir.equals("asc") ? " ASC" : " DESC");
         List<Object> args = new ArrayList<>();
-        String from = "FROM " + r.table();
+        List<String> where = new ArrayList<>();
         if (!q.isBlank()) {
-            from += " WHERE " + r.search().stream().map(c -> c + " ILIKE ?").collect(Collectors.joining(" OR "));
+            where.add("(" + r.search().stream().map(c -> c + " ILIKE ?").collect(Collectors.joining(" OR ")) + ")");
             r.search().forEach(c -> args.add("%" + q.trim() + "%"));
         }
+        filter(r, where, args, "status", status);
+        filter(r, where, args, "condition", condition);
+        filter(r, where, args, "active", active);
+        filter(r, where, args, "published", published);
+        filter(r, where, args, "featured", featured);
+        if (categoryId != null && r.columns().contains("category_id")) {
+            where.add("category_id=?");
+            args.add(categoryId);
+        }
+        String from = "FROM " + r.table() + (where.isEmpty() ? "" : " WHERE " + String.join(" AND ", where));
         String select = r.table().equals("products")
                 ? "SELECT id," + String.join(",", r.columns()) : "SELECT *";
         return ApiResponse.ok(db.page(select, from, order, page, size, args));
@@ -69,9 +82,32 @@ public class ResourceController {
         }
         Long id = db.value(Long.class, "INSERT INTO " + r.table() + "(" + String.join(",", cols) + ") VALUES("
                 + cols.stream().map(c -> "?").collect(Collectors.joining(",")) + ") RETURNING id", args.toArray());
+        if (r.table().equals("products")) openingStock(body, id, user.id());
         Map<String, Object> saved = row(r, id);
         audit.log(user.id(), "CREATE", r.table(), id, null, saved);
         return ApiResponse.ok(saved);
+    }
+
+    /** Opening stock on a new product goes into the first active warehouse as a purchase movement. */
+    private void openingStock(Map<String, Object> body, long productId, long actorId) {
+        Double qty = num(body.get("openingStock"));
+        if (qty == null || qty <= 0) return;
+        Long warehouseId = db.value(Long.class, "SELECT id FROM warehouses WHERE active ORDER BY id LIMIT 1");
+        if (warehouseId == null) return;
+        db.update("INSERT INTO stock_movements(product_id,warehouse_id,quantity,type,unit_cost,reference,reason,actor_id) "
+                + "VALUES(?,?,?,'PURCHASE',?,'OPENING','Opening stock',?)", productId, warehouseId, qty.intValue(), num(body.get("purchaseCost")), actorId);
+    }
+
+    private static void filter(Resource r, List<String> where, List<Object> args, String col, String value) {
+        if (value == null || value.isBlank() || !r.columns().contains(col)) return;
+        where.add(col + "=?");
+        args.add(value);
+    }
+
+    private static void filter(Resource r, List<String> where, List<Object> args, String col, Boolean value) {
+        if (value == null || !r.columns().contains(col)) return;
+        where.add(col + "=?");
+        args.add(value);
     }
 
     @PutMapping("/{id}")
@@ -135,6 +171,17 @@ public class ResourceController {
                     throw ApiException.bad("Condition must be NEW, USED or REFURBISHED");
                 }
                 url(body, "imageUrl", "Online image URL");
+                nonNegative(body, "openingStock", "Opening stock");
+            }
+            case "bookings" -> {
+                required(body, create, "customerName", "Customer name");
+                required(body, create, "phone", "Phone");
+                required(body, create, "serviceName", "Service");
+                required(body, create, "preferredDate", "Preferred date");
+                String status = text(body.get("status"));
+                if (status != null && !List.of("PENDING", "CONFIRMED", "COMPLETED", "CANCELLED").contains(status)) {
+                    throw ApiException.bad("Status must be PENDING, CONFIRMED, COMPLETED or CANCELLED");
+                }
             }
             case "categories" -> {
                 required(body, create, "name", "Category name");
@@ -153,6 +200,7 @@ public class ResourceController {
                 required(body, create, "description", "Description");
                 nonNegative(body, "price", "Starting price");
                 url(body, "officialUrl", "Official link");
+                url(body, "imageUrl", "Service photo");
             }
             case "advertising_campaigns" -> {
                 required(body, create, "name", "Campaign name");

@@ -4,7 +4,7 @@ const ThemeContext = createContext(null);
 const KEY = "baraka.theme";
 
 const readSaved = () => {
-  try { return localStorage.getItem(KEY) || "system"; } catch { return "system"; }
+  try { return localStorage.getItem(KEY) || "light"; } catch { return "light"; }
 };
 const systemDark = () => Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches);
 

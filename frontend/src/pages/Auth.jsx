@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { api } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { dashboardPath, useAuth } from "../lib/auth";
 import { Form } from "../components/Form";
 import { Logo } from "../components/Layout";
 import Hero3D from "../components/Hero3D";
@@ -40,8 +40,8 @@ const password = { name: "password", type: "password", required: true, minLength
 export function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const from = useLocation().state?.from ?? "/";
-  const m = useMutation({ mutationFn: (v) => login(v.email, v.password), onSuccess: () => navigate(from, { replace: true }) });
+  const from = useLocation().state?.from;
+  const m = useMutation({ mutationFn: (v) => login(v.email, v.password), onSuccess: (user) => navigate(from && from !== "/" ? from : dashboardPath(user), { replace: true }) });
   return (
     <Shell title="Welcome back" subtitle="Sign in to manage orders, wishlist and service requests.">
       <Form action={m} submitLabel="Sign in" onSubmit={(v) => m.mutate(v)} className="sm:grid-cols-1" fields={[email, { ...password, minLength: undefined, strength: false, label: "Password" }]} />

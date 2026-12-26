@@ -526,50 +526,76 @@ export function Users() {
   const { can } = useAuth();
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [sort, setSort] = useState({ sort: "id", dir: "desc" });
   const [page, setPage] = useState(0);
   const [modal, setModal] = useState(null);
   const [confirmStatus, setConfirmStatus] = useState(null);
-  const [confirmRole, setConfirmRole] = useState(null);
-  const q = useApi("/admin/users", { q: search, role: roleFilter, page }, { placeholderData: (p) => p });
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const q = useApi("/admin/users", { q: search, role: roleFilter, status: statusFilter, page, ...sort }, { placeholderData: (p) => p });
   const roles = useApi("/admin/roles", null, { retry: false });
   const act = useAction(({ method, url, body }) => api[method](url, body), () => { setModal(null); toast.success("Saved"); });
   const statusAct = useAction(({ id, status }) => adminApi.setUserStatus(id, status), () => { setConfirmStatus(null); toast.success("User status updated"); });
-  const roleDelete = useAction((id) => adminApi.deleteRole(id), () => { setConfirmRole(null); toast.success("Role deleted"); });
+  const userDelete = useAction((id) => api.del(`/admin/users/${id}`), () => { setConfirmDelete(null); toast.success("User deleted. The account is deactivated and its history is kept."); });
+  const sortOn = (key) => ({ sort: key, dir: sort.sort === key && sort.dir === "asc" ? "desc" : "asc" });
+  const sortLabel = (key, label) => (
+    <button type="button" className="inline-flex items-center gap-1 uppercase hover:text-brand" onClick={() => { setSort(sortOn(key)); setPage(0); }}>
+      {label}{sort.sort === key && (sort.dir === "asc" ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />)}
+    </button>
+  );
+  const exportCsv = () => {
+    const rows = q.data?.items ?? [];
+    if (!rows.length) return;
+    const head = ["fullName", "email", "phone", "roles", "status"];
+    const csv = [head.join(","), ...rows.map((r) => head.map((h) => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = "users.csv"; a.click(); URL.revokeObjectURL(url);
+    toast.success("Exported current page as CSV");
+  };
   const roleOptions = roles.data?.roles.map((r) => ({ value: r.code, label: r.name })) ?? [];
   const confirmField = { name: "confirmPassword", type: "password", label: "Your password (to confirm)", wide: true };
   const statusVerb = { ACTIVE: "Reactivate", SUSPENDED: "Suspend", DEACTIVATED: "Deactivate" };
   return (
     <>
-      <PageHeader eyebrow="Access control" title="Users and roles" subtitle="Create accounts, assign roles and control permissions.">
+      <PageHeader eyebrow="Access control" title="Users and roles" subtitle="Create accounts and assign one of the three roles: Super Admin, Admin or Customer.">
+        <button type="button" className="btn-outline btn-sm" onClick={exportCsv} disabled={!q.data?.items?.length}><Download className="h-3.5 w-3.5" />Export CSV</button>
         <button type="button" className="btn-outline btn-sm" onClick={() => { act.reset(); setModal({ type: "new" }); }}>Add user</button>
-        {can("ROLE_MANAGE") && <button type="button" className="btn-primary btn-sm" onClick={() => { act.reset(); setModal({ type: "role" }); }}>New role</button>}
       </PageHeader>
       <div className="mb-3 flex flex-wrap gap-2">
-        <div className="relative max-w-xs flex-1">
+        <div className="relative w-full max-w-xs sm:flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input className="input pl-9" aria-label="Search users" placeholder="Search by name, email or phone" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
         </div>
-        <select className="input w-52" aria-label="Filter by role" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(0); }}>
+        <select className="input w-full sm:w-52" aria-label="Filter by role" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(0); }}>
           <option value="">All roles</option>
           {(roles.data?.roles ?? []).map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
+        </select>
+        <select className="input w-full sm:w-44" aria-label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}>
+          <option value="">All statuses</option>
+          {["ACTIVE", "SUSPENDED", "DEACTIVATED"].map((s) => <option key={s} value={s}>{words(s)}</option>)}
         </select>
       </div>
       <Alert action={act} />
       <Alert action={statusAct} />
-      <Alert action={roleDelete} />
+      <Alert action={userDelete} />
       <Query q={q} skeleton={<Loading />}>
         {(d) => (
           <>
             <Table rows={d.items} empty="No users found." columns={[
-              { key: "fullName", label: "Name", render: (u) => <span className="font-semibold">{u.fullName}</span> }, { key: "email", label: "Email" }, { key: "phone", label: "Phone" },
+              { key: "fullName", label: sortLabel("fullName", "Name"), render: (u) => <span className="font-semibold">{u.fullName}</span> }, { key: "email", label: sortLabel("email", "Email") }, { key: "phone", label: sortLabel("phone", "Phone") },
               { key: "roles", label: "Roles", render: (u) => <span className="flex flex-wrap gap-1">{(u.roles ?? "").split(",").filter(Boolean).map((r) => <Badge key={r} value={r} tone={r === "SUPER_ADMIN" ? "cyan" : "grey"} />)}</span> },
-              { key: "status", label: "Status", render: (u) => <Badge value={u.status} /> },
+              { key: "status", label: sortLabel("status", "Status"), render: (u) => <Badge value={u.status} /> },
               { key: "actions", label: "Actions", render: (u) => (
-                <div className="flex flex-wrap gap-1">
-                  <button type="button" className="btn-outline btn-sm" onClick={() => { act.reset(); setModal({ type: "edit", user: u }); }}><Pencil className="h-3.5 w-3.5" />Edit</button>
-                  <button type="button" className="btn-outline btn-sm" onClick={() => { act.reset(); setModal({ type: "reset", user: u }); }}><KeyRound className="h-3.5 w-3.5" />Reset password</button>
-                  {can("ROLE_MANAGE") && <button type="button" className="btn-outline btn-sm" onClick={() => { act.reset(); setModal({ type: "assign", user: u }); }}>Roles</button>}
-                  {["ACTIVE", "SUSPENDED", "DEACTIVATED"].filter((s) => s !== u.status).map((s) => <button key={s} type="button" className="btn-outline btn-sm" onClick={() => setConfirmStatus({ u, status: s })}>{statusVerb[s]}</button>)}
+                <div className="space-y-1">
+                  <div className="flex flex-nowrap gap-1">
+                    <button type="button" className="btn-outline btn-sm" onClick={() => { act.reset(); setModal({ type: "edit", user: u }); }}><Pencil className="h-3.5 w-3.5" />Edit</button>
+                    <button type="button" className="btn-outline btn-sm" onClick={() => { act.reset(); setModal({ type: "reset", user: u }); }}><KeyRound className="h-3.5 w-3.5" />Reset password</button>
+                    {can("ROLE_MANAGE") && <button type="button" className="btn-outline btn-sm" onClick={() => { act.reset(); setModal({ type: "assign", user: u }); }}>Roles</button>}
+                  </div>
+                  <div className="flex flex-nowrap gap-1">
+                    {["ACTIVE", "SUSPENDED", "DEACTIVATED"].filter((s) => s !== u.status).map((s) => <button key={s} type="button" className="btn-outline btn-sm" onClick={() => setConfirmStatus({ u, status: s })}>{statusVerb[s]}</button>)}
+                    <button type="button" className="btn-danger btn-sm" onClick={() => { userDelete.reset(); setConfirmDelete(u); }}><Trash2 className="h-3.5 w-3.5" />Delete</button>
+                  </div>
                 </div>
               ) },
             ]} />
@@ -581,7 +607,7 @@ export function Users() {
       {roles.data && (
         <section className="mt-8">
           <h2 className="mb-1 text-base font-bold">Roles and permissions</h2>
-          <p className="mb-3 text-xs text-ink-muted">{can("ROLE_MANAGE") ? "Select a role to change its permission matrix. Custom roles can be deleted when no user has them." : "You can view roles but not change them."}</p>
+          <p className="mb-3 text-xs text-ink-muted">{can("ROLE_MANAGE") ? "The platform has three fixed roles: Super Admin, Admin and Customer. Select a role to change its permissions." : "The platform has three fixed roles: Super Admin, Admin and Customer. You can view them but not change them."}</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {roles.data.roles.map((r) => {
               const editable = can("ROLE_MANAGE") && r.code !== "SUPER_ADMIN";
@@ -589,13 +615,10 @@ export function Users() {
                 <div key={r.id} className="card-flat flex flex-col gap-2">
                   <button type="button" disabled={!editable} onClick={() => { act.reset(); setModal({ type: "perms", role: r }); }}
                     className={cn("text-left transition", editable ? "hover:-translate-y-0.5" : "cursor-default opacity-90")}>
-                    <div className="flex items-center justify-between gap-2"><b className="text-sm">{r.name}</b>{r.code === "SUPER_ADMIN" && <span className="rounded-full bg-accent/20 px-2 py-0.5 text-2xs font-bold text-ink">Full access</span>}{!r.system && <Badge value="Custom" tone="grey" />}</div>
+                    <div className="flex items-center justify-between gap-2"><b className="text-sm">{r.name}</b>{r.code === "SUPER_ADMIN" && <span className="rounded-full bg-accent/20 px-2 py-0.5 text-2xs font-bold text-ink">Full access</span>}</div>
                     <p className="mt-1 text-2xs text-ink-muted">{r.code}</p>
                     <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-brand"><ShieldCheck className="h-3.5 w-3.5" />{r.permissions ? r.permissions.split(",").filter(Boolean).length : 0} permission{r.permissions?.split(",").filter(Boolean).length === 1 ? "" : "s"}</p>
                   </button>
-                  {can("ROLE_MANAGE") && !r.system && (
-                    <button type="button" className="btn-danger btn-sm self-start" onClick={() => { roleDelete.reset(); setConfirmRole(r); }}><Trash2 className="h-3.5 w-3.5" />Delete role</button>
-                  )}
                 </div>
               );
             })}
@@ -627,11 +650,6 @@ export function Users() {
           ]} />
         </Modal>
       )}
-      {modal?.type === "role" && (
-        <Modal title="New role" onClose={() => setModal(null)}>
-          <Form action={act} submitLabel="Create role" onSubmit={(body) => act.mutate({ method: "post", url: "/admin/roles", body })} fields={[{ name: "code", required: true, label: "Code (e.g. CASHIER)" }, { name: "name", required: true, label: "Display name" }]} />
-        </Modal>
-      )}
       {modal?.type === "assign" && (
         <PermissionMatrix title={`Roles for ${modal.user.email}`} options={roleOptions.map((o) => [o.value, o.label])} start={modal.user.roles?.split(",").filter(Boolean) ?? []} act={act} onClose={() => setModal(null)}
           save={(list, confirmPassword) => act.mutate({ method: "put", url: `/admin/users/${modal.user.id}/roles`, body: { roles: list, confirmPassword } })} />
@@ -642,8 +660,8 @@ export function Users() {
       )}
       <ConfirmDialog open={!!confirmStatus} title={`${confirmStatus ? statusVerb[confirmStatus.status] : ""} user?`} message={confirmStatus ? `Set ${confirmStatus.u.email} to ${confirmStatus.status.toLowerCase()}?` : ""} confirmLabel="Confirm" busy={statusAct.isPending}
         onClose={() => setConfirmStatus(null)} onConfirm={() => statusAct.mutate({ id: confirmStatus.u.id, status: confirmStatus.status })} />
-      <ConfirmDialog open={!!confirmRole} title={`Delete role ${confirmRole?.name ?? ""}?`} message="This custom role will be removed. Users must not have this role." confirmLabel="Delete role" busy={roleDelete.isPending}
-        onClose={() => setConfirmRole(null)} onConfirm={() => roleDelete.mutate(confirmRole.id)} />
+      <ConfirmDialog open={!!confirmDelete} title={`Delete ${confirmDelete?.email ?? "user"}?`} message="The account is deactivated and the user cannot sign in. Their orders and history are kept. The last active Super Admin cannot be removed." confirmLabel="Delete user" busy={userDelete.isPending}
+        onClose={() => setConfirmDelete(null)} onConfirm={() => userDelete.mutate(confirmDelete.id)} />
     </>
   );
 }

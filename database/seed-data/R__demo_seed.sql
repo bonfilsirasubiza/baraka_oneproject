@@ -29,7 +29,8 @@ INSERT INTO digital_services(name,institution,description,price,official_url) VA
  ('RSSB','RSSB','Help with social security and health insurance processes.',0,'https://www.rssb.rw'),
  ('RURA','RURA','Motorcycle authorisation and other transport services.',0,'https://rura.rw'),
  ('Bank Agent','BANK_AGENT','Bank agent help with BK, BPR, Equity, I&M and others.',0,NULL),
- ('Mobile Money','MOBILE_MONEY','Help with Mobile Money where the service allows it.',0,NULL)
+ ('Mobile Money','MOBILE_MONEY','Help with Mobile Money where the service allows it.',0,NULL),
+ ('Utility bills','UTILITY_BILLS','Help paying REG electricity and WASAC water bills.',0,NULL)
 ON CONFLICT(name) DO UPDATE SET institution=EXCLUDED.institution, description=EXCLUDED.description, price=0, official_url=EXCLUDED.official_url, active=true;
 INSERT INTO promotions(name,code,kind,value,min_order,per_customer_limit) SELECT 'DEMO welcome coupon','KARIBU','PERCENT',5,10000,1 WHERE NOT EXISTS(SELECT 1 FROM promotions WHERE code='KARIBU');
 -- DEMO limited-time automatic offers (no code needed) so the storefront can show real flash-sale countdowns.
@@ -61,11 +62,11 @@ ON CONFLICT DO NOTHING;
 INSERT INTO user_roles(user_id,role_id)
 SELECT u.id,r.id FROM (VALUES
  ('test.superadmin@baraka.test','SUPER_ADMIN'),('test.admin@baraka.test','ADMIN'),
- ('test.salesmanager@baraka.test','SALES_MANAGER'),('test.salesstaff@baraka.test','SALES_STAFF'),
- ('test.inventorymanager@baraka.test','INVENTORY_MANAGER'),('test.deliverymanager@baraka.test','DELIVERY_MANAGER'),
- ('test.deliveryagent@baraka.test','DELIVERY_AGENT'),('test.financemanager@baraka.test','FINANCE_MANAGER'),
- ('test.supportagent@baraka.test','SUPPORT_AGENT'),('test.technician@baraka.test','TECHNICIAN'),
- ('test.warehouse@baraka.test','WAREHOUSE_STAFF'),('test.marketing@baraka.test','MARKETING_MANAGER'),
+ ('test.salesmanager@baraka.test','ADMIN'),('test.salesstaff@baraka.test','ADMIN'),
+ ('test.inventorymanager@baraka.test','ADMIN'),('test.deliverymanager@baraka.test','ADMIN'),
+ ('test.deliveryagent@baraka.test','ADMIN'),('test.financemanager@baraka.test','ADMIN'),
+ ('test.supportagent@baraka.test','ADMIN'),('test.technician@baraka.test','ADMIN'),
+ ('test.warehouse@baraka.test','ADMIN'),('test.marketing@baraka.test','ADMIN'),
  ('test.customer@baraka.test','CUSTOMER'),('test.customer2@baraka.test','CUSTOMER')
 ) v(e,c) JOIN users u ON lower(u.email)=v.e JOIN roles r ON r.code=v.c ON CONFLICT DO NOTHING;
 INSERT INTO customer_profiles(user_id,district,sector,address,segment,notes)

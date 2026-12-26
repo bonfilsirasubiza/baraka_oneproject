@@ -102,7 +102,7 @@
   .section { @apply mt-14; }
   .skeleton { @apply rounded-control bg-[linear-gradient(90deg,rgb(var(--c-border)/.45)_25%,rgb(var(--c-elevated))_50%,rgb(var(--c-border)/.45)_75%)] bg-[length:200%_100%] animate-shimmer; }
   .link { @apply font-semibold text-brand underline-offset-2 hover:underline; }
-  .page-wrap { @apply mx-auto w-full max-w-page px-4 sm:px-6 lg:px-8; }
+  .page-wrap { @apply mx-auto w-full max-w-page px-4 sm:px-8 lg:px-12; }
   .full-bleed { width: 100%; margin-left: 0; }
   /* Sticky header surface: frosted card colour in both themes. */
   .glass-dark { background: rgb(var(--c-card) / .84); backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1); }
