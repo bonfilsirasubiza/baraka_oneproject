@@ -670,7 +670,7 @@ function settingsField(r) {
   const base = { name: r.key, label: words(r.key), note: r.description, wide: true };
   if (r.key === "business_phone") return { ...base, label: "Business phone / WhatsApp", type: "tel", placeholder: "+2507XXXXXXXX", note: "The phone and WhatsApp buttons appear on the website only when this field is filled. Use the format +2507XXXXXXXX." };
   if (r.key === "whatsapp_number") return { ...base, label: "WhatsApp number", type: "tel", placeholder: "+2507XXXXXXXX", note: "Optional separate WhatsApp number. Leave empty to use the business phone." };
-  if (r.key === "business_email") return { ...base, type: "email", placeholder: "info@baraka.rw" };
+  if (r.key === "business_email") return { ...base, type: "email", placeholder: "Business email address" };
   if (r.key.startsWith("social_")) return { ...base, type: "url", placeholder: "https://..." };
   if (r.key === "vat_rate" || r.key === "reservation_minutes") return { ...base, type: "number" };
   return base;
@@ -734,6 +734,75 @@ export function AuditLog() {
               { key: "actor", label: "Actor" }, { key: "action", label: "Action", render: (r) => <Badge value={r.action} tone="blue" /> }, { key: "entity", label: "Entity" }, { key: "entityId", label: "ID" },
               { key: "beforeValue", label: "Before", render: (r) => <code className="block max-w-48 truncate text-2xs text-ink-muted" title={r.beforeValue}>{r.beforeValue ?? "—"}</code> },
               { key: "afterValue", label: "After", render: (r) => <code className="block max-w-48 truncate text-2xs text-ink-muted" title={r.afterValue}>{r.afterValue ?? "—"}</code> },
+            ]} />
+            <Pager data={d} page={page} setPage={setPage} />
+          </>
+        )}
+      </Query>
+    </>
+  );
+}
+
+export function EmailLog() {
+  const { isSuperAdmin } = useAuth();
+  const [page, setPage] = useState(0);
+  const [filters, setFilters] = useState({ q: "", status: "", kind: "", from: "", to: "" });
+  const q = useApi("/admin/email-log", { ...filters, page }, { enabled: isSuperAdmin, placeholderData: (p) => p });
+  if (!isSuperAdmin) return <ErrorState message="Only a Super Admin can view the email log." />;
+  const setFilter = (key, value) => { setFilters((f) => ({ ...f, [key]: value })); setPage(0); };
+  const rows = q.data?.items ?? [];
+  const exportCsv = () => {
+    const head = ["createdAt", "recipient", "kind", "action", "subject", "status", "attempts", "lastError", "sentAt"];
+    const csv = [head.join(","), ...rows.map((r) => head.map((h) => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = "email-log.csv"; a.click(); URL.revokeObjectURL(url);
+    toast.success("Email log page exported");
+  };
+  const tone = (s) => s === "SENT" ? "green" : s === "FAILED" ? "red" : "blue";
+  return (
+    <>
+      <PageHeader eyebrow="Notifications" title="Email log" subtitle="Every email the platform sent: recipient, action, time and result. Failed emails retry five times before they are marked failed.">
+        <button type="button" className="btn-outline btn-sm" onClick={exportCsv} disabled={!rows.length}><Download className="h-3.5 w-3.5" />Export CSV</button>
+      </PageHeader>
+      {q.data && q.data.smtpConfigured === false && (
+        <div role="alert" className="mb-3 rounded-control border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-ink">
+          Email sending is not configured. Set <code>SMTP_HOST</code>, <code>SMTP_USER</code>, <code>SMTP_PASSWORD</code> and <code>MAIL_FROM</code> in the server environment. New emails will stay as failed until then.
+        </div>
+      )}
+      <div className="card-flat mb-3 flex flex-wrap items-end gap-2">
+        <div className="relative min-w-48 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+          <input className="input pl-9" placeholder="Search recipient, subject, action or error" aria-label="Search email log" value={filters.q} onChange={(e) => setFilter("q", e.target.value)} />
+        </div>
+        <select className="input w-36" aria-label="Filter by status" value={filters.status} onChange={(e) => setFilter("status", e.target.value)}>
+          <option value="">All statuses</option>
+          <option value="SENT">Sent</option>
+          <option value="QUEUED">Queued</option>
+          <option value="FAILED">Failed</option>
+        </select>
+        <select className="input w-44" aria-label="Filter by kind" value={filters.kind} onChange={(e) => setFilter("kind", e.target.value)}>
+          <option value="">All kinds</option>
+          <option value="CUSTOMER">Customer</option>
+          <option value="ADMIN">Admin</option>
+          <option value="SUPER_ADMIN">Super Admin</option>
+          <option value="SUPER_ADMIN_COPY">Super Admin copy</option>
+        </select>
+        <label className="text-2xs font-semibold text-ink-muted">From<input type="date" className="input mt-0.5 block w-36" value={filters.from} onChange={(e) => setFilter("from", e.target.value)} /></label>
+        <label className="text-2xs font-semibold text-ink-muted">To<input type="date" className="input mt-0.5 block w-36" value={filters.to} onChange={(e) => setFilter("to", e.target.value)} /></label>
+        <button type="button" className="btn-ghost btn-sm" onClick={() => { setFilters({ q: "", status: "", kind: "", from: "", to: "" }); setPage(0); }}>Clear</button>
+      </div>
+      <Query q={q} skeleton={<Loading />}>
+        {(d) => (
+          <>
+            <Table rows={d.items} empty="No emails match." columns={[
+              { key: "createdAt", label: "When", render: (r) => <span className="whitespace-nowrap text-xs">{when(r.createdAt)}</span> },
+              { key: "recipient", label: "Recipient" },
+              { key: "kind", label: "Kind", render: (r) => <Badge value={r.kind} /> },
+              { key: "action", label: "Action" },
+              { key: "subject", label: "Subject", render: (r) => <span className="block max-w-64 truncate" title={r.subject}>{r.subject}</span> },
+              { key: "status", label: "Result", render: (r) => <Badge value={r.status} tone={tone(r.status)} /> },
+              { key: "attempts", label: "Tries" },
+              { key: "lastError", label: "Last error", render: (r) => <span className="block max-w-48 truncate text-2xs text-ink-muted" title={r.lastError ?? ""}>{r.lastError ?? "—"}</span> },
             ]} />
             <Pager data={d} page={page} setPage={setPage} />
           </>

@@ -29,6 +29,7 @@ import rw.baraka.common.ApiResponse;
 import rw.baraka.common.Audit;
 import rw.baraka.common.Db;
 import rw.baraka.common.FileStore;
+import rw.baraka.notify.Notify;
 
 @RestController
 @RequestMapping("/api/v1/service-requests")
@@ -51,17 +52,29 @@ public class ServiceRequestController {
     private final Db db;
     private final Audit audit;
     private final FileStore files;
+    private final Notify notify;
 
-    public ServiceRequestController(Db db, Audit audit, FileStore files) {
+    public ServiceRequestController(Db db, Audit audit, FileStore files, Notify notify) {
         this.db = db;
         this.audit = audit;
         this.files = files;
+        this.notify = notify;
     }
 
     @PostMapping
+    @Transactional
     public ApiResponse<Map<String, Object>> create(@Valid @RequestBody NewRequest r, @AuthenticationPrincipal AuthUser user) {
-        return ApiResponse.ok(db.one("INSERT INTO service_requests(service_id,customer_id,details,charge) SELECT id,?,?,price "
-                + "FROM digital_services WHERE id=? AND active RETURNING id,reference", user.id(), r.details(), r.serviceId()));
+        Map<String, Object> created = db.one("INSERT INTO service_requests(service_id,customer_id,details,charge) SELECT id,?,?,price "
+                + "FROM digital_services WHERE id=? AND active RETURNING id,reference", user.id(), r.details(), r.serviceId());
+        long id = ((Number) created.get("id")).longValue();
+        String reference = String.valueOf(created.get("reference"));
+        String service = db.value(String.class, "SELECT d.name FROM service_requests s JOIN digital_services d ON d.id=s.service_id WHERE s.id=?", id);
+        Notify.Event e = notify.event("REQUEST_CREATED", Notify.Actor.of(user), "Service request " + reference + " created")
+                .status("SUBMITTED").link("/requests/" + id).row("Reference", reference).row("Service", service);
+        notify.customer(e, user.id(), user.name(), user.email(), "Request " + reference + " received",
+                "We received your service request and will contact you about the next step.");
+        notify.admins(e, "SERVICE_REQUEST_HANDLE", "New service request " + reference, "A customer submitted a new service request.");
+        return ApiResponse.ok(created);
     }
 
     /** Customers see their own; staff see unassigned work and their own assignments. */
@@ -103,6 +116,10 @@ public class ServiceRequestController {
         long customer = ((Number) r.get("customerId")).longValue();
         Object other = customer == user.id() ? r.get("assignedTo") : r.get("customerId");
         db.call("SELECT notify_user(?, ?, 'You have a new message')", other, "Service request " + r.get("reference"));
+        Notify.Event e = notify.event("REQUEST_MESSAGE", Notify.Actor.of(user), "New message on request " + r.get("reference"))
+                .link("/requests/" + id).row("Request", String.valueOf(r.get("reference")))
+                .row("Service", String.valueOf(r.get("service")));
+        notifyOther(e, other, "New message on request " + r.get("reference"), "There is a new message on this service request.");
         return ApiResponse.done("Sent");
     }
 
@@ -114,6 +131,12 @@ public class ServiceRequestController {
         db.update("INSERT INTO service_documents(request_id,stored_name,original_name,content_type,size_bytes,uploaded_by) VALUES(?,?,?,?,?,?)",
                 id, s.name(), original, s.contentType(), s.size(), user.id());
         audit.log(user.id(), "DOCUMENT_UPLOAD", "service_request", id, null, original);
+        Map<String, Object> r = access(id, user);
+        long customer = ((Number) r.get("customerId")).longValue();
+        Object other = customer == user.id() ? r.get("assignedTo") : r.get("customerId");
+        Notify.Event e = notify.event("REQUEST_DOCUMENT", Notify.Actor.of(user), "New document on request " + r.get("reference"))
+                .link("/requests/" + id).row("Request", String.valueOf(r.get("reference"))).row("File", original);
+        notifyOther(e, other, "New document on request " + r.get("reference"), "A new document was added to this service request.");
         return ApiResponse.done("Uploaded");
     }
 
@@ -152,7 +175,32 @@ public class ServiceRequestController {
             db.update("UPDATE service_requests SET paid=? WHERE id=?", m.paid(), id);
         }
         audit.log(user.id(), "SERVICE_REQUEST_UPDATE", "service_request", id, Map.of("status", from), m);
+        boolean moved = m.status() != null && !m.status().equals(from);
+        String reference = String.valueOf(r.get("reference"));
+        Notify.Event e = notify.event("SERVICE_REQUEST_UPDATE", Notify.Actor.of(user), "Service request " + reference + " updated")
+                .status(moved ? m.status() : from).link("/requests/" + id)
+                .row("Request", reference).row("Service", String.valueOf(r.get("service")));
+        if (moved) e.oldNew("Status", from, m.status());
+        if (m.charge() != null) e.row("Charge", "RWF " + m.charge());
+        if (m.paid() != null) e.row("Paid", m.paid() ? "Yes" : "No");
+        if (m.assignedTo() != null) e.row("Assigned to user id", String.valueOf(m.assignedTo()));
+        notify.adminActor(e, "Request " + reference + " updated", "You updated this service request.");
+        if (moved) {
+            Map<String, Object> customer = db.one("SELECT u.id,u.email,u.full_name FROM users u WHERE u.id=?", r.get("customerId"));
+            notify.customer(e, ((Number) customer.get("id")).longValue(), String.valueOf(customer.get("fullName")),
+                    String.valueOf(customer.get("email")), "Request " + reference + " is now " + m.status().replace('_', ' '),
+                    "The status of your service request changed.");
+        }
         return ApiResponse.done("Updated");
+    }
+
+    /** Emails the other side of a request, or all handlers when nobody is assigned yet. */
+    private void notifyOther(Notify.Event e, Object other, String subject, String intro) {
+        if (other != null) {
+            notify.byUserId(e, other, subject, intro);
+        } else {
+            notify.admins(e, "SERVICE_REQUEST_HANDLE", subject, intro);
+        }
     }
 
     private Map<String, Object> access(long id, AuthUser user) {

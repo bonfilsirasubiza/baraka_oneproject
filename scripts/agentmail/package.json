@@ -1,0 +1,13 @@
+{
+  "name": "baraka-agentmail",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Server-side AgentMail adapter for BARAKA (create inbox, approved send/reply, inbound message.received events).",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "agentmail": "0.5.54"
+  }
+}

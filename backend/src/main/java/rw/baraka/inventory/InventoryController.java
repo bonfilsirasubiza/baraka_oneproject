@@ -34,6 +34,7 @@ import rw.baraka.common.ApiException;
 import rw.baraka.common.ApiResponse;
 import rw.baraka.common.Audit;
 import rw.baraka.common.Db;
+import rw.baraka.notify.Notify;
 
 @RestController
 @RequestMapping("/api/v1/admin/inventory")
@@ -62,10 +63,17 @@ public class InventoryController {
 
     private final Db db;
     private final Audit audit;
+    private final Notify notify;
 
-    public InventoryController(Db db, Audit audit) {
+    public InventoryController(Db db, Audit audit, Notify notify) {
         this.db = db;
         this.audit = audit;
+        this.notify = notify;
+    }
+
+    private String productLabel(long productId) {
+        List<Map<String, Object>> rows = db.list("SELECT name FROM products WHERE id=?", productId);
+        return rows.isEmpty() ? "Product #" + productId : String.valueOf(rows.get(0).get("name"));
     }
 
     private static final String BALANCES_SELECT = "SELECT b.product_id,b.warehouse_id,p.sku,p.name,w.name AS warehouse,b.on_hand,b.reserved,b.on_hand-b.reserved AS available,"
@@ -127,6 +135,11 @@ public class InventoryController {
                         + "VALUES(?,?,?,'PURCHASE',?,?,?,?,?,?,coalesce(?::timestamptz, now()))", s.productId(), s.warehouseId(), s.quantity(), s.unitCost(), s.supplierId(),
                 s.reference(), s.serialNumbers(), s.reason(), user.id(), startOfDay(s.date()));
         audit.log(user.id(), "STOCK_IN", "product", s.productId(), null, s);
+        String name = productLabel(s.productId());
+        Notify.Event e = notify.event("STOCK_IN", Notify.Actor.of(user), "Stock received: " + name).link("/admin/inventory")
+                .row("Product", name).row("Quantity", String.valueOf(s.quantity())).row("Unit cost", "RWF " + s.unitCost())
+                .row("Reference", s.reference()).row("Reason", s.reason());
+        notify.adminActor(e, "Stock received: " + name, "You added stock to a warehouse.");
         return ApiResponse.done("Stock received");
     }
 
@@ -142,6 +155,10 @@ public class InventoryController {
         db.update("INSERT INTO stock_movements(product_id,warehouse_id,quantity,type,reason,actor_id,created_at) VALUES(?,?,?,?,?,?,coalesce(?::timestamptz, now()))",
                 s.productId(), s.warehouseId(), -s.quantity(), s.type(), s.reason(), user.id(), startOfDay(s.date()));
         audit.log(user.id(), "STOCK_OUT", "product", s.productId(), null, s);
+        String name = productLabel(s.productId());
+        Notify.Event e = notify.event("STOCK_OUT", Notify.Actor.of(user), "Stock removed: " + name).link("/admin/inventory")
+                .row("Product", name).row("Quantity", String.valueOf(s.quantity())).row("Type", s.type()).row("Reason", s.reason());
+        notify.adminActor(e, "Stock removed: " + name, "You removed stock from a warehouse.");
         return ApiResponse.done("Stock removed");
     }
 
@@ -163,6 +180,11 @@ public class InventoryController {
                     c.productId(), c.warehouseId(), variance, c.reason(), user.id());
         }
         audit.log(user.id(), "STOCK_COUNT", "product", c.productId(), Map.of("system", system), c);
+        String name = productLabel(c.productId());
+        Notify.Event e = notify.event("STOCK_COUNT", Notify.Actor.of(user), "Stock count for " + name).link("/admin/inventory")
+                .row("Product", name).row("Variance", String.valueOf(variance)).row("Reason", c.reason())
+                .oldNew("On hand", system, c.counted());
+        notify.adminActor(e, "Stock count for " + name, "You reconciled a stock count.");
         return ApiResponse.ok(Map.of("variance", variance));
     }
 
@@ -171,6 +193,12 @@ public class InventoryController {
     public ApiResponse<Void> transfer(@Valid @RequestBody Transfer t, @AuthenticationPrincipal AuthUser user) {
         db.update("INSERT INTO stock_transfers(product_id,from_warehouse,to_warehouse,quantity,requested_by) VALUES(?,?,?,?,?)",
                 t.productId(), t.fromWarehouse(), t.toWarehouse(), t.quantity(), user.id());
+        String name = productLabel(t.productId());
+        notify.adminActor(notify.event("TRANSFER_REQUESTED", Notify.Actor.of(user), "Stock transfer requested: " + name)
+                        .status("PENDING").link("/admin/inventory").row("Product", name)
+                        .row("Quantity", String.valueOf(t.quantity()))
+                        .row("From warehouse", "#" + t.fromWarehouse()).row("To warehouse", "#" + t.toWarehouse()),
+                "Stock transfer requested: " + name, "You requested a stock transfer. Another person must approve it.");
         return ApiResponse.done("Transfer requested. Another person must approve it");
     }
 
@@ -180,6 +208,11 @@ public class InventoryController {
     public ApiResponse<Void> decide(@PathVariable long id, @RequestBody Decision d, @AuthenticationPrincipal AuthUser user) {
         db.call("SELECT decide_transfer(?,?,?)", id, d.approve(), user.id());
         audit.log(user.id(), d.approve() ? "TRANSFER_APPROVED" : "TRANSFER_REJECTED", "transfer", id, null, null);
+        String decision = d.approve() ? "APPROVED" : "REJECTED";
+        notify.adminActor(notify.event(d.approve() ? "TRANSFER_APPROVED" : "TRANSFER_REJECTED", Notify.Actor.of(user),
+                        "Stock transfer " + decision.toLowerCase() + " (#" + id + ")")
+                        .status(decision).link("/admin/inventory").row("Transfer", "#" + id).oldNew("Status", "PENDING", decision),
+                "Stock transfer " + decision.toLowerCase(), "You " + (d.approve() ? "approved" : "rejected") + " a stock transfer.");
         return ApiResponse.done("Saved");
     }
 
@@ -189,6 +222,10 @@ public class InventoryController {
     public ApiResponse<Void> receive(@PathVariable long id, @Valid @RequestBody Receive r, @AuthenticationPrincipal AuthUser user) {
         db.call("SELECT receive_purchase(?,?,?)", id, r.quantity(), user.id());
         audit.log(user.id(), "GOODS_RECEIVED", "purchase_order", id, null, r);
+        notify.adminActor(notify.event("GOODS_RECEIVED", Notify.Actor.of(user), "Goods received for purchase order #" + id)
+                        .status("RECEIVED").link("/admin/inventory").row("Purchase order", "#" + id)
+                        .row("Quantity", String.valueOf(r.quantity())),
+                "Goods received for purchase order #" + id, "You received goods into stock.");
         return ApiResponse.done("Goods received into stock");
     }
 

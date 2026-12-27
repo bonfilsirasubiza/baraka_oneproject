@@ -38,6 +38,7 @@ import rw.baraka.common.ApiResponse;
 import rw.baraka.common.Audit;
 import rw.baraka.common.Db;
 import rw.baraka.common.Hashing;
+import rw.baraka.notify.Notify;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -69,11 +70,13 @@ public class OrderController {
     private final Db db;
     private final Audit audit;
     private final ObjectMapper json;
+    private final Notify notify;
 
-    public OrderController(Db db, Audit audit, ObjectMapper json) {
+    public OrderController(Db db, Audit audit, ObjectMapper json, Notify notify) {
         this.db = db;
         this.audit = audit;
         this.json = json;
+        this.notify = notify;
     }
 
     @PostMapping("/orders/checkout")
@@ -83,6 +86,19 @@ public class OrderController {
         // Scope the key to the caller so one customer can never read another's order with it.
         Long id = db.value(Long.class, "SELECT place_order(?,?,?,?::jsonb,?,?,?,?,?)", user.id(), c.contactName(),
                 c.contactPhone(), write(c.items()), c.paymentMethod(), c.zoneId(), c.address(), c.coupon(), Hashing.sha256(user.id() + ":" + key));
+        Map<String, Object> created = db.one("SELECT o.number,o.total,o.payment_method,o.customer_id,u.full_name,u.email FROM orders o "
+                + "JOIN users u ON u.id=o.customer_id WHERE o.id=?", id);
+        String number = String.valueOf(created.get("number"));
+        String customerName = String.valueOf(created.get("fullName"));
+        String customerEmail = String.valueOf(created.get("email"));
+        Notify.Event e = notify.event("ORDER_PLACED", Notify.Actor.of(user), "Order " + number + " placed")
+                .status("PENDING").link("/orders/" + id)
+                .row("Order", number).row("Total", "RWF " + money(created.get("total")))
+                .row("Payment method", String.valueOf(created.get("paymentMethod")))
+                .row("Delivery address", c.address());
+        notify.customer(e, user.id(), customerName, customerEmail, "Order " + number + " received",
+                "Thank you. We received your order and will contact you about payment and delivery.");
+        notify.admins(e, "ORDER_MANAGE", "New order " + number, "A customer placed a new order. Review it and continue the process.");
         return ApiResponse.ok(detail(id));
     }
 
@@ -114,8 +130,26 @@ public class OrderController {
         if (!staff && !"PENDING".equals(status) && !"CONFIRMED".equals(status)) {
             throw ApiException.bad("This order can no longer be cancelled online. Contact support");
         }
+        Map<String, Object> order = db.one("SELECT o.number,o.customer_id,u.full_name,u.email FROM orders o "
+                + "JOIN users u ON u.id=o.customer_id WHERE o.id=?", id);
         db.call("SELECT cancel_order(?,?)", id, user.id());
         audit.log(user.id(), "ORDER_CANCEL", "order", id, Map.of("status", String.valueOf(status)), null);
+        String number = String.valueOf(order.get("number"));
+        long customerId = ((Number) order.get("customerId")).longValue();
+        String customerName = String.valueOf(order.get("fullName"));
+        String customerEmail = String.valueOf(order.get("email"));
+        Notify.Event e = notify.event("ORDER_CANCELLED", Notify.Actor.of(user), "Order " + number + " cancelled")
+                .status("CANCELLED").link("/orders/" + id).row("Order", number)
+                .oldNew("Status", status, "CANCELLED");
+        if (customerId == user.id()) {
+            notify.customer(e, customerId, customerName, customerEmail, "Order " + number + " cancelled",
+                    "Your order was cancelled. No payment is needed for it.");
+            notify.admins(e, "ORDER_MANAGE", "Order " + number + " cancelled by the customer", "A customer cancelled this order.");
+        } else {
+            notify.customer(e, customerId, customerName, customerEmail, "Order " + number + " cancelled",
+                    "BARAKA cancelled this order. Contact support if you have questions.");
+            notify.adminActor(e, "Order " + number + " cancelled", "The order was cancelled by staff.");
+        }
         return ApiResponse.done("Order cancelled");
     }
 
@@ -123,8 +157,15 @@ public class OrderController {
     @Transactional
     public ApiResponse<Void> requestReturn(@PathVariable long id, @AuthenticationPrincipal AuthUser user) {
         if (!owns(id, user)) throw ApiException.notFound();
+        Map<String, Object> order = db.one("SELECT number FROM orders WHERE id=?", id);
         setActor(user);
         db.update("UPDATE orders SET status='RETURN_REQUESTED', updated_at=now() WHERE id=?", id);
+        String number = String.valueOf(order.get("number"));
+        Notify.Event e = notify.event("RETURN_REQUESTED", Notify.Actor.of(user), "Return requested for order " + number)
+                .status("RETURN_REQUESTED").link("/orders/" + id).row("Order", number);
+        notify.customer(e, user.id(), user.name(), user.email(), "Return requested for order " + number,
+                "We received your return request and will contact you about it.");
+        notify.admins(e, "ORDER_MANAGE", "Return request for order " + number, "A customer asked to return items from this order.");
         return ApiResponse.done("Return requested");
     }
 
@@ -194,6 +235,14 @@ public class OrderController {
         }
         db.call("SELECT confirm_order(?,?)", id, user.id());
         audit.log(user.id(), "ORDER_CONFIRM", "order", id, null, null);
+        Map<String, Object> order = db.one("SELECT o.number,o.customer_id,u.full_name,u.email FROM orders o "
+                + "JOIN users u ON u.id=o.customer_id WHERE o.id=?", id);
+        String number = String.valueOf(order.get("number"));
+        Notify.Event e = notify.event("ORDER_CONFIRMED", Notify.Actor.of(user), "Order " + number + " confirmed")
+                .status("CONFIRMED").link("/orders/" + id).row("Order", number).oldNew("Status", "PENDING", "CONFIRMED");
+        notify.customer(e, ((Number) order.get("customerId")).longValue(), String.valueOf(order.get("fullName")),
+                String.valueOf(order.get("email")), "Order " + number + " confirmed", "Your order is confirmed. We are preparing it.");
+        notify.adminActor(e, "Order " + number + " confirmed", "You confirmed this order.");
         return ApiResponse.done("Order confirmed");
     }
 
@@ -204,9 +253,19 @@ public class OrderController {
         if (!MANUAL_STATUSES.contains(s.status())) throw ApiException.bad("Use the dedicated action for this status");
         boolean delivery = db.one("SELECT zone_id FROM orders WHERE id=?", id).get("zoneId") != null;
         if (delivery && !s.status().equals("PROCESSING")) throw ApiException.bad("Delivery orders move through the delivery screens");
+        Map<String, Object> order = db.one("SELECT o.status,o.number,o.customer_id,u.full_name,u.email FROM orders o "
+                + "JOIN users u ON u.id=o.customer_id WHERE o.id=?", id);
         setActor(user);
         db.update("UPDATE orders SET status=?, updated_at=now() WHERE id=?", s.status(), id);
         audit.log(user.id(), "ORDER_STATUS", "order", id, null, s);
+        String number = String.valueOf(order.get("number"));
+        String label = s.status().replace('_', ' ');
+        Notify.Event e = notify.event("ORDER_STATUS", Notify.Actor.of(user), "Order " + number + " status changed")
+                .status(s.status()).link("/orders/" + id).row("Order", number)
+                .oldNew("Status", order.get("status"), s.status());
+        notify.customer(e, ((Number) order.get("customerId")).longValue(), String.valueOf(order.get("fullName")),
+                String.valueOf(order.get("email")), "Order " + number + " is now " + label, "The status of your order changed.");
+        notify.adminActor(e, "Order " + number + " is now " + label, "You changed the status of this order.");
         return ApiResponse.done("Status updated");
     }
 
@@ -216,6 +275,15 @@ public class OrderController {
     public ApiResponse<Void> processReturn(@PathVariable long id, @Valid @RequestBody Return r, @AuthenticationPrincipal AuthUser user) {
         db.call("SELECT return_order_items(?,?::jsonb,?,?)", id, write(r.items()), r.restock(), user.id());
         audit.log(user.id(), "ORDER_RETURN", "order", id, null, r);
+        Map<String, Object> order = db.one("SELECT o.number,o.customer_id,u.full_name,u.email FROM orders o "
+                + "JOIN users u ON u.id=o.customer_id WHERE o.id=?", id);
+        String number = String.valueOf(order.get("number"));
+        Notify.Event e = notify.event("ORDER_RETURN", Notify.Actor.of(user), "Return recorded for order " + number)
+                .link("/orders/" + id).row("Order", number).row("Restocked", r.restock() ? "Yes" : "No");
+        notify.customer(e, ((Number) order.get("customerId")).longValue(), String.valueOf(order.get("fullName")),
+                String.valueOf(order.get("email")), "Return recorded for order " + number,
+                "We recorded the returned items. Any refund goes through the original payment method after approval.");
+        notify.adminActor(e, "Return recorded for order " + number, "You recorded a return for this order.");
         return ApiResponse.done("Return recorded. The refund is waiting for approval");
     }
 
@@ -239,6 +307,12 @@ public class OrderController {
                 db.update("UPDATE orders SET status=? WHERE id=?", next, id);
             }
             audit.log(user.id(), "POS_SALE", "order", id, null, null);
+            Map<String, Object> sale = detail(id);
+            notify.adminActor(notify.event("POS_SALE", Notify.Actor.of(user), "Counter sale " + sale.get("number") + " recorded")
+                    .status(String.valueOf(sale.get("status"))).link("/admin/orders")
+                    .row("Order", String.valueOf(sale.get("number"))).row("Total", "RWF " + money(sale.get("total")))
+                    .row("Payment method", s.paymentMethod()), "Counter sale " + sale.get("number") + " recorded",
+                    "A counter sale was completed and stock was updated.");
         }
         return ApiResponse.ok(detail(id));
     }

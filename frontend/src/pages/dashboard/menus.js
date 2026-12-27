@@ -1,6 +1,6 @@
 import {
   Activity, BarChart3, Bell, Boxes, CalendarCheck, ClipboardList, CreditCard, FileSearch, FileText, Heart,
-  LayoutDashboard, MapPin, Megaphone, MessageSquare, Package, Palette, Receipt, RefreshCw, Settings, ShieldCheck,
+  LayoutDashboard, Mail, MapPin, Megaphone, MessageSquare, Package, Palette, Receipt, RefreshCw, Settings, ShieldCheck,
   ShoppingBag, Sparkles, Star, Store, Ticket, Truck, User, Users, Warehouse, Wrench,
 } from "lucide-react";
 
@@ -53,6 +53,7 @@ export const STAFF_MENU = [
     { to: "/admin/settings", label: "Settings", icon: Settings, perms: ["SYSTEM_SETTINGS_MANAGE"] },
     { to: "/admin/style-guide", label: "Style guide", icon: Palette },
     { to: "/admin/audit", label: "Audit log", icon: FileSearch, all: ["ROLE_MANAGE", "AUDIT_LOG_READ"] },
+    { to: "/admin/email-log", label: "Email log", icon: Mail, perms: ["ROLE_MANAGE"] },
   ] },
 ];
 

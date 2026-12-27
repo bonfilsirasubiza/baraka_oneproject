@@ -46,7 +46,7 @@ public class JwtFilter extends OncePerRequestFilter {
     private void authenticate(Claims c) {
         long id = Long.parseLong(c.getSubject());
         List<Map<String, Object>> users = db.list(
-                "SELECT email, full_name, token_version FROM users WHERE id=? AND status='ACTIVE'", id);
+                "SELECT email, full_name, token_version FROM users WHERE id=? AND status='ACTIVE' AND email_verified=true", id);
         if (users.isEmpty()) return;
         Map<String, Object> u = users.get(0);
         if (!((Number) u.get("tokenVersion")).equals(((Number) c.get("tv")).intValue())) return;

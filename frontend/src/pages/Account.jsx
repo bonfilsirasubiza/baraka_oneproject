@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Bell, CalendarCheck, CheckCheck, ClipboardList, Download, FileText, Heart, LayoutDashboard, Lock, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User } from "lucide-react";
+import { Bell, CalendarCheck, CheckCheck, ClipboardList, Download, FileText, Heart, LayoutDashboard, Lock, Mail, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User } from "lucide-react";
 import { api, download, errorText, useApi, useAction } from "../lib/api";
 import { catalogApi, orderApi, paymentApi, serviceApi } from "../services";
 import { cart } from "../lib/cart";
@@ -181,6 +181,22 @@ function Notifications({ notes, read }) {
   );
 }
 
+function ChangeEmail({ profile }) {
+  const m = useAction((v) => api.put("/account/email", v));
+  return (
+    <section className="card-flat">
+      <h2 className="mb-1 flex items-center gap-2 text-lg font-bold"><Mail className="h-5 w-5 text-brand" />Email address</h2>
+      <p className="mb-1 text-xs text-ink-muted">Your sign-in email is <b>{profile?.email}</b>{profile?.emailVerified === false ? " (not verified yet)" : ""}. Every order, payment and account message goes to this inbox.</p>
+      <p className="mb-4 text-xs text-ink-muted">To change it, enter the new address and your password. We send a verification link to the new address and a notice to your current address. The new email works only after you open that link.</p>
+      {profile?.pendingEmail && <p className="mb-4 rounded-control bg-warning/15 p-3 text-sm">Waiting for verification: <b>{profile.pendingEmail}</b>. Open the link in that inbox within one hour.</p>}
+      <Form action={m} submitLabel="Send verification link" onSubmit={(v) => m.mutate(v)} fields={[
+        { name: "newEmail", type: "email", required: true, wide: true, label: "New email address", autoComplete: "email" },
+        { name: "password", type: "password", required: true, wide: true, label: "Your current password", autoComplete: "current-password", reveal: true },
+      ]} />
+    </section>
+  );
+}
+
 function Profile({ profile, save, logout }) {
   const remove = useAction((v) => api.post("/account/delete", v), () => logout());
   const exportData = async () => {
@@ -197,7 +213,7 @@ function Profile({ profile, save, logout }) {
     <div className="space-y-6">
       <section className="card-flat">
         <h2 className="mb-1 flex items-center gap-2 text-lg font-bold"><User className="h-5 w-5 text-brand" />Personal information</h2>
-        <p className="mb-4 text-xs text-ink-muted">Your email address is <b>{profile?.email}</b> and cannot be changed here. Contact support if it is wrong.</p>
+        <p className="mb-4 text-xs text-ink-muted">Your sign-in email is <b>{profile?.email}</b>. Use the Email address section below to change it.</p>
         <Form values={profile} action={save} onSubmit={(v) => save.mutate(v)} fields={[
           { name: "fullName", required: true, label: "Full name" },
           { name: "phone", type: "tel", label: "Phone (+2507XXXXXXXX)" },
@@ -207,6 +223,8 @@ function Profile({ profile, save, logout }) {
           { name: "marketingConsent", type: "checkbox", label: "Send me offers and promotions" },
         ]} />
       </section>
+
+      <ChangeEmail profile={profile} />
 
       <section className="card-flat">
         <h2 className="mb-1 flex items-center gap-2 text-lg font-bold"><Lock className="h-5 w-5 text-brand" />Password &amp; security</h2>

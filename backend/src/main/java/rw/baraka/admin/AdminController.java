@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,6 +26,9 @@ import rw.baraka.common.ApiException;
 import rw.baraka.common.ApiResponse;
 import rw.baraka.common.Audit;
 import rw.baraka.common.Db;
+import rw.baraka.common.Hashing;
+import rw.baraka.notify.EmailPolicy;
+import rw.baraka.notify.Notify;
 
 /** Users, roles, expense approval, settings and audit log. */
 @RestController
@@ -58,11 +62,28 @@ public class AdminController {
     private final Db db;
     private final Audit audit;
     private final PasswordEncoder encoder;
+    private final Notify notify;
+    private final EmailPolicy policy;
 
-    public AdminController(Db db, Audit audit, PasswordEncoder encoder) {
+    public AdminController(Db db, Audit audit, PasswordEncoder encoder, Notify notify, EmailPolicy policy) {
         this.db = db;
         this.audit = audit;
         this.encoder = encoder;
+        this.notify = notify;
+        this.policy = policy;
+    }
+
+    private String roleOf(long userId) {
+        List<String> codes = db.list("SELECT r.code FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=?", userId)
+                .stream().map(m -> String.valueOf(m.get("code"))).toList();
+        return codes.contains("SUPER_ADMIN") ? "SUPER_ADMIN" : codes.contains("ADMIN") ? "ADMIN" : "CUSTOMER";
+    }
+
+    private String newToken(long userId, String purpose) {
+        String token = Hashing.randomToken();
+        db.update("INSERT INTO user_tokens(token_hash,user_id,purpose,expires_at) VALUES(?,?,?,now()+interval '1 hour')",
+                Hashing.sha256(token), userId, purpose);
+        return token;
     }
 
     @GetMapping("/users")
@@ -102,10 +123,19 @@ public class AdminController {
         if (id == actor.id()) throw ApiException.bad("You cannot delete your own account");
         protect(id, actor);
         if (isSuperAdminUser(id)) ensureAnotherSuperAdmin(id);
-        Map<String, Object> before = db.one("SELECT id,email,status FROM users WHERE id=?", id);
+        Map<String, Object> before = db.one("SELECT id,email,status,full_name FROM users WHERE id=?", id);
         db.update("UPDATE users SET status='DEACTIVATED', token_version=token_version+1, updated_at=now() WHERE id=?", id);
         db.update("DELETE FROM refresh_tokens WHERE user_id=?", id);
         audit.log(actor.id(), "DELETE", "user", id, before, Map.of("status", "DEACTIVATED"));
+        String email = String.valueOf(before.get("email"));
+        Notify.Event e = notify.event("USER_DELETED", Notify.Actor.of(actor), "User deleted: " + email)
+                .status("DEACTIVATED").link("/admin/users").row("Account", email)
+                .oldNew("Status", before.get("status"), "DEACTIVATED");
+        notify.adminActor(e, "User deleted: " + email, "You deleted (deactivated) a user account.");
+        notify.user(notify.event("ACCOUNT_DEACTIVATED", Notify.Actor.of(actor), "Account deactivated by an administrator")
+                        .row("Account", email),
+                id, String.valueOf(before.get("fullName")), email, roleOf(id),
+                "Your BARAKA account was deactivated", "An administrator deactivated your account. You can no longer sign in.");
         return ApiResponse.done("User deleted. The account is deactivated and its history is kept.");
     }
 
@@ -117,10 +147,42 @@ public class AdminController {
         if (r.phone() != null && !r.phone().isBlank() && !r.phone().trim().matches("^\\+2507[0-9]{8}$")) {
             throw ApiException.bad("Phone must use the format +2507XXXXXXXX");
         }
+        String newEmail = policy.require(r.email());
         Map<String, Object> before = db.one("SELECT id,email,full_name,phone FROM users WHERE id=?", id);
-        db.update("UPDATE users SET full_name=?,email=lower(?),phone=?,updated_at=now() WHERE id=?", r.fullName().trim(), r.email().trim(),
-                r.phone() == null || r.phone().isBlank() ? null : r.phone().trim(), id);
-        audit.log(actor.id(), "UPDATE", "user", id, before, r);
+        String oldEmail = String.valueOf(before.get("email"));
+        boolean emailChanged = !newEmail.equalsIgnoreCase(oldEmail);
+        if (emailChanged) {
+            Long taken = db.value(Long.class, "SELECT count(*) FROM users WHERE id<>? AND (lower(email)=? OR lower(pending_email)=?)",
+                    id, newEmail, newEmail);
+            if (taken != null && taken > 0) throw ApiException.bad("An account with this email already exists");
+        }
+        db.update("UPDATE users SET full_name=?,email=?,phone=?,pending_email=NULL,"
+                + "email_verified=CASE WHEN lower(email)=? THEN email_verified ELSE false END,updated_at=now() WHERE id=?",
+                r.fullName().trim(), newEmail, r.phone() == null || r.phone().isBlank() ? null : r.phone().trim(), newEmail, id);
+        audit.log(actor.id(), "UPDATE", "user", id, before, Map.of("fullName", r.fullName().trim(), "email", newEmail));
+        String name = r.fullName().trim();
+        Notify.Event e = notify.event("USER_UPDATED", Notify.Actor.of(actor), "User updated: " + oldEmail)
+                .link("/admin/users").row("User", name).row("Email", newEmail)
+                .oldNew("Full name", before.get("fullName"), name)
+                .oldNew("Email", oldEmail, newEmail)
+                .oldNew("Phone", before.get("phone"), r.phone());
+        if (emailChanged) e.status("PENDING VERIFICATION");
+        notify.adminActor(e, "User updated: " + oldEmail, "You changed a user account.");
+        if (emailChanged) {
+            db.update("DELETE FROM refresh_tokens WHERE user_id=?", id);
+            db.update("UPDATE user_tokens SET used_at=now() WHERE user_id=? AND used_at IS NULL", id);
+            String token = newToken(id, "VERIFY");
+            Map<String, String> details = new LinkedHashMap<>();
+            details.put("Name", name);
+            details.put("New email", newEmail);
+            notify.sendSensitive("EMAIL_CHANGED_BY_ADMIN", id, newEmail, "Verify your new BARAKA email",
+                    "BARAKA changed the email on your account. Confirm this address to sign in again. This link works for one hour.",
+                    details, "/verify?token=" + token, "Verify my email");
+            notify.customer(e, id, name, oldEmail, "Your BARAKA sign-in email was changed",
+                    "An administrator changed the email on your account. The new address must be verified before you can sign in again.");
+        } else {
+            notify.customer(e, id, name, newEmail, "Your BARAKA profile was updated", "An administrator updated your account details.");
+        }
         return ApiResponse.done("User updated");
     }
 
@@ -133,8 +195,14 @@ public class AdminController {
                 encoder.encode(r.password()), id);
         if (n == 0) throw ApiException.notFound();
         db.update("DELETE FROM refresh_tokens WHERE user_id=?", id);
-        Map<String, Object> before = db.one("SELECT email FROM users WHERE id=?", id);
+        Map<String, Object> before = db.one("SELECT email,full_name FROM users WHERE id=?", id);
         audit.log(actor.id(), "PASSWORD_RESET_BY_ADMIN", "user", id, before, null);
+        String email = String.valueOf(before.get("email"));
+        Notify.Event e = notify.event("PASSWORD_RESET_BY_ADMIN", Notify.Actor.of(actor), "Password reset by an administrator for " + email)
+                .status("RESET").link("/admin/users").row("Account", email);
+        notify.adminActor(e, "Password reset for " + email, "You reset a user password.");
+        notify.user(e, id, String.valueOf(before.get("fullName")), email, roleOf(id), "Your BARAKA password was reset",
+                "An administrator set a new password for your account. Sign in with the new password you were given, then change it. Passwords are never sent by email.");
         return ApiResponse.done("Password reset. The user must sign in with the new password");
     }
 
@@ -142,8 +210,11 @@ public class AdminController {
     @PreAuthorize("hasAuthority('USER_MANAGE')")
     @Transactional
     public ApiResponse<Void> createUser(@Valid @RequestBody NewUser r, @AuthenticationPrincipal AuthUser actor) {
-        Long id = db.value(Long.class, "INSERT INTO users(email,password_hash,full_name,phone,email_verified) VALUES(?,?,?,?,true) RETURNING id",
-                r.email().trim().toLowerCase(), encoder.encode(r.password()), r.fullName(),
+        String email = policy.require(r.email());
+        Long exists = db.value(Long.class, "SELECT count(*) FROM users WHERE lower(email)=? OR lower(pending_email)=?", email, email);
+        if (exists != null && exists > 0) throw ApiException.bad("An account with this email already exists");
+        Long id = db.value(Long.class, "INSERT INTO users(email,password_hash,full_name,phone) VALUES(?,?,?,?) RETURNING id",
+                email, encoder.encode(r.password()), r.fullName().trim(),
                 r.phone() == null || r.phone().isBlank() ? null : r.phone());
         List<String> roles = r.roles() == null || r.roles().isEmpty() ? List.of("CUSTOMER") : r.roles();
         if (!roles.equals(List.of("CUSTOMER"))) {
@@ -151,8 +222,20 @@ public class AdminController {
             reauthenticate(actor, r.confirmPassword());
         }
         assign(id, roles, actor);
-        audit.log(actor.id(), "CREATE", "user", id, null, Map.of("email", r.email(), "roles", roles));
-        return ApiResponse.done("User created");
+        audit.log(actor.id(), "CREATE", "user", id, null, Map.of("email", email, "roles", roles));
+        String token = newToken(id, "VERIFY");
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("Name", r.fullName().trim());
+        details.put("Email", email);
+        details.put("Roles", String.join(", ", roles));
+        notify.sendSensitive("ACCOUNT_CREATED", id, email, "Activate your BARAKA account",
+                "BARAKA created an account for you. Confirm your email address to sign in. This link works for one hour.",
+                details, "/verify?token=" + token, "Verify my email");
+        Notify.Event e = notify.event("USER_CREATED", Notify.Actor.of(actor), "User created: " + email)
+                .status("PENDING VERIFICATION").link("/admin/users").row("User", r.fullName().trim())
+                .row("Email", email).row("Roles", String.join(", ", roles));
+        notify.adminActor(e, "User created: " + email, "You created a user. A verification link was sent to the new user.");
+        return ApiResponse.done("User created. A verification link was sent to the new user.");
     }
 
     @PutMapping("/users/{id}/status")
@@ -162,10 +245,19 @@ public class AdminController {
         if (id == actor.id()) throw ApiException.bad("You cannot change your own status");
         if (!"ACTIVE".equals(s.status()) && isSuperAdminUser(id)) ensureAnotherSuperAdmin(id);
         protect(id, actor);
-        Map<String, Object> before = db.one("SELECT status FROM users WHERE id=?", id);
+        Map<String, Object> before = db.one("SELECT status,email,full_name FROM users WHERE id=?", id);
         db.update("UPDATE users SET status=?, token_version=token_version+1, updated_at=now() WHERE id=?", s.status(), id);
         db.update("DELETE FROM refresh_tokens WHERE user_id=?", id);
         audit.log(actor.id(), "STATUS_CHANGE", "user", id, before, s);
+        String email = String.valueOf(before.get("email"));
+        Notify.Event e = notify.event("STATUS_CHANGE", Notify.Actor.of(actor), "Account status changed for " + email)
+                .status(s.status()).link("/admin/users").row("Account", email)
+                .oldNew("Status", before.get("status"), s.status());
+        notify.adminActor(e, "User status changed: " + email, "You changed an account status.");
+        notify.user(notify.event("STATUS_CHANGE", Notify.Actor.of(actor), "Account status changed by an administrator")
+                        .status(s.status()).row("Account", email).oldNew("Status", before.get("status"), s.status()),
+                id, String.valueOf(before.get("fullName")), email, roleOf(id),
+                "Your BARAKA account status changed", "Your account status is now " + s.status().replace('_', ' ') + ".");
         return ApiResponse.done("Status updated");
     }
 
@@ -183,6 +275,15 @@ public class AdminController {
         db.update("DELETE FROM user_roles WHERE user_id=?", id);
         assign(id, r.roles(), actor);
         audit.log(actor.id(), "ROLE_CHANGE", "user", id, before, r.roles());
+        Map<String, Object> target = db.one("SELECT email,full_name FROM users WHERE id=?", id);
+        String email = String.valueOf(target.get("email"));
+        Notify.Event e = notify.event("ROLE_CHANGE", Notify.Actor.of(actor), "Roles changed for " + email)
+                .link("/admin/users").row("Account", email).oldNew("Roles", before, newRoles);
+        notify.adminActor(e, "User roles changed: " + email, "You changed the roles of a user.");
+        notify.user(notify.event("ROLE_CHANGE", Notify.Actor.of(actor), "Account roles changed by an administrator")
+                        .link("/admin/users").row("Account", email).oldNew("Roles", before, newRoles),
+                id, String.valueOf(target.get("fullName")), email, roleOf(id),
+                "Your BARAKA roles changed", "Your account roles are now: " + String.join(", ", newRoles) + ".");
         return ApiResponse.done("Roles updated");
     }
 
@@ -211,6 +312,9 @@ public class AdminController {
         if (used != null && used > 0) throw ApiException.bad("This role is assigned to users. Remove it from them first");
         db.update("DELETE FROM roles WHERE id=?", id);
         audit.log(actor.id(), "DELETE", "role", id, role, null);
+        notify.adminActor(notify.event("ROLE_DELETE", Notify.Actor.of(actor), "Role deleted: " + role.get("code"))
+                        .status("DELETED").link("/admin/users").row("Role", String.valueOf(role.get("code"))),
+                "Role deleted: " + role.get("code"), "You deleted a role.");
         return ApiResponse.done("Role deleted");
     }
 
@@ -223,9 +327,16 @@ public class AdminController {
         if ("SUPER_ADMIN".equals(role.get("code"))) throw ApiException.bad("The Super Admin role cannot be edited");
         if (actor.roles().contains((String) role.get("code"))) throw ApiException.bad("You cannot edit your own role");
         if (!p.permissions().stream().allMatch(actor::can)) throw ApiException.forbidden();
+        List<Object> before = db.list("SELECT permission FROM role_permissions WHERE role_id=? ORDER BY permission", id)
+                .stream().map(m -> m.get("permission")).toList();
         db.update("DELETE FROM role_permissions WHERE role_id=?", id);
         p.permissions().forEach(x -> db.update("INSERT INTO role_permissions VALUES(?,?)", id, x));
-        audit.log(actor.id(), "PERMISSION_CHANGE", "role", id, null, p.permissions());
+        audit.log(actor.id(), "PERMISSION_CHANGE", "role", id, before, p.permissions());
+        notify.adminActor(notify.event("PERMISSION_CHANGE", Notify.Actor.of(actor),
+                        "Permissions changed for role " + role.get("code"))
+                        .link("/admin/users").row("Role", String.valueOf(role.get("code")))
+                        .oldNew("Permissions", before, p.permissions()),
+                "Permissions changed: " + role.get("code"), "You changed the permissions of a role.");
         return ApiResponse.done("Permissions updated");
     }
 
@@ -237,6 +348,17 @@ public class AdminController {
                 d.approve() ? "APPROVED" : "REJECTED", actor.id(), id, actor.id(), actor.isSuperAdmin());
         if (n == 0) throw ApiException.bad("Already decided, or you created this expense");
         audit.log(actor.id(), d.approve() ? "EXPENSE_APPROVED" : "EXPENSE_REJECTED", "expense", id, null, null);
+        Map<String, Object> exp = db.one("SELECT category,amount,created_by FROM expenses WHERE id=?", id);
+        String status = d.approve() ? "APPROVED" : "REJECTED";
+        Notify.Event e = notify.event(d.approve() ? "EXPENSE_APPROVED" : "EXPENSE_REJECTED", Notify.Actor.of(actor),
+                        "Expense " + status.toLowerCase() + ": " + exp.get("category"))
+                .status(status).link("/admin/manage/expenses").row("Expense", String.valueOf(exp.get("category")))
+                .row("Amount", "RWF " + exp.get("amount")).oldNew("Status", "PENDING", status);
+        notify.adminActor(e, "Expense " + status.toLowerCase(), "You decided on an expense.");
+        if (exp.get("createdBy") != null && ((Number) exp.get("createdBy")).longValue() != actor.id()) {
+            notify.byUserId(e, exp.get("createdBy"), "Your expense was " + status.toLowerCase(),
+                    "An expense you created was " + status.toLowerCase() + ".");
+        }
         return ApiResponse.done("Saved");
     }
 
@@ -251,6 +373,8 @@ public class AdminController {
     @Transactional
     public ApiResponse<Void> saveSettings(@RequestBody Map<String, String> values, @AuthenticationPrincipal AuthUser actor) {
         if (values == null) throw ApiException.bad("Nothing to save");
+        Map<String, String> oldValues = new LinkedHashMap<>();
+        Map<String, String> newValues = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : values.entrySet()) {
             String k = entry.getKey();
             String v = entry.getValue() == null ? "" : entry.getValue().trim();
@@ -272,6 +396,16 @@ public class AdminController {
             Map<String, Object> before = db.one("SELECT value FROM system_settings WHERE key=?", k);
             db.update("UPDATE system_settings SET value=? WHERE key=?", v, k);
             audit.log(actor.id(), "SETTING_CHANGE", "setting", k, before, v);
+            if (!v.equals(String.valueOf(before.get("value")))) {
+                oldValues.put(k, String.valueOf(before.get("value")));
+                newValues.put(k, v);
+            }
+        }
+        if (!oldValues.isEmpty()) {
+            Notify.Event e = notify.event("SETTING_CHANGE", Notify.Actor.of(actor), "System settings updated")
+                    .link("/admin/settings");
+            oldValues.forEach((k, oldV) -> e.oldNew(k, oldV, newValues.get(k)));
+            notify.adminActor(e, "System settings updated", "You changed system settings.");
         }
         return ApiResponse.done("Settings saved");
     }

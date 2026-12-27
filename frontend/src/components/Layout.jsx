@@ -364,7 +364,7 @@ function MainFooter() {
           <h2 className="mb-3 text-2xs font-bold uppercase tracking-wider text-ink">{t("footer.newsletter")}</h2>
           <form onSubmit={subscribe} className="space-y-2">
             <label className="sr-only" htmlFor="newsletter-email">Email address</label>
-            <input id="newsletter-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="input" />
+            <input id="newsletter-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gmail.com" className="input" />
             <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-brand" />I agree to receive offers. I can unsubscribe at any time.</label>
             <button type="submit" className="btn-primary btn-sm w-full">{t("footer.subscribe")}</button>
             {status && <p role="status" className="text-xs text-ink">{status}</p>}

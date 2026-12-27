@@ -20,6 +20,7 @@ import rw.baraka.common.ApiException;
 import rw.baraka.common.ApiResponse;
 import rw.baraka.common.Audit;
 import rw.baraka.common.Db;
+import rw.baraka.notify.Notify;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -41,10 +42,12 @@ public class SupportController {
 
     private final Db db;
     private final Audit audit;
+    private final Notify notify;
 
-    public SupportController(Db db, Audit audit) {
+    public SupportController(Db db, Audit audit, Notify notify) {
         this.db = db;
         this.audit = audit;
+        this.notify = notify;
     }
 
     @GetMapping("/tickets")
@@ -59,6 +62,11 @@ public class SupportController {
     public ApiResponse<Void> open(@Valid @RequestBody NewTicket t, @AuthenticationPrincipal AuthUser user) {
         Long id = db.value(Long.class, "INSERT INTO support_tickets(customer_id,subject,sla_due_at) VALUES(?,?,now()+interval '24 hours') RETURNING id", user.id(), t.subject());
         db.update("INSERT INTO ticket_messages(ticket_id,author_id,body) VALUES(?,?,?)", id, user.id(), t.body());
+        Notify.Event e = notify.event("TICKET_OPENED", Notify.Actor.of(user), "Support ticket opened")
+                .status("OPEN").link("/account?tab=support").row("Subject", t.subject()).row("Message", t.body());
+        notify.customer(e, user.id(), user.name(), user.email(), "Ticket received: " + t.subject(),
+                "We received your support ticket and will reply as soon as possible.");
+        notify.admins(e, "SUPPORT_HANDLE", "New support ticket: " + t.subject(), "A customer opened a new support ticket.");
         return ApiResponse.done("Ticket opened");
     }
 
@@ -74,10 +82,22 @@ public class SupportController {
     public ApiResponse<Void> reply(@PathVariable long id, @Valid @RequestBody Reply r, @AuthenticationPrincipal AuthUser user) {
         Map<String, Object> t = access(id, user);
         db.update("INSERT INTO ticket_messages(ticket_id,author_id,body) VALUES(?,?,?)", id, user.id(), r.body());
-        if (((Number) t.get("customerId")).longValue() != user.id()) {
+        long customerId = ((Number) t.get("customerId")).longValue();
+        boolean fromCustomer = customerId == user.id();
+        if (!fromCustomer) {
             db.call("SELECT notify_user(?, 'Support reply', ?)", t.get("customerId"), "We replied about: " + t.get("subject"));
         }
         if (user.can("SUPPORT_HANDLE")) audit.log(user.id(), "TICKET_REPLY", "support_ticket", id, null, null);
+        Notify.Event e = notify.event(fromCustomer ? "TICKET_CUSTOMER_REPLY" : "TICKET_REPLY", Notify.Actor.of(user),
+                        "New reply on ticket: " + t.get("subject"))
+                .link("/account?tab=support").row("Subject", String.valueOf(t.get("subject"))).row("Message", r.body());
+        if (fromCustomer) {
+            notify.admins(e, "SUPPORT_HANDLE", "New reply on ticket: " + t.get("subject"), "A customer replied to a support ticket.");
+        } else {
+            Map<String, Object> customer = db.one("SELECT id,email,full_name FROM users WHERE id=?", customerId);
+            notify.customer(e, customerId, String.valueOf(customer.get("fullName")), String.valueOf(customer.get("email")),
+                    "New reply on ticket: " + t.get("subject"), "BARAKA support replied to your ticket.");
+        }
         return ApiResponse.done("Sent");
     }
 
@@ -91,10 +111,20 @@ public class SupportController {
                     + "JOIN role_permissions rp ON rp.role_id=r.id AND rp.permission='SUPPORT_HANDLE' WHERE u.id=? AND u.status='ACTIVE'", m.assignedTo());
             if (ok == null || ok == 0) throw ApiException.bad("That user cannot handle support tickets");
         }
-        Map<String, Object> before = db.one("SELECT status,priority,assigned_to FROM support_tickets WHERE id=?", id);
+        Map<String, Object> before = db.one("SELECT status,priority,assigned_to,customer_id,subject FROM support_tickets WHERE id=?", id);
         if (db.update("UPDATE support_tickets SET status=coalesce(?,status), priority=coalesce(?,priority), assigned_to=coalesce(?,assigned_to) WHERE id=?",
                 m.status(), m.priority(), m.assignedTo(), id) == 0) throw ApiException.notFound();
         audit.log(user.id(), "TICKET_UPDATE", "support_ticket", id, before, m);
+        String subject = String.valueOf(before.get("subject"));
+        Notify.Event e = notify.event("TICKET_UPDATE", Notify.Actor.of(user), "Ticket updated: " + subject)
+                .link("/account?tab=support").row("Subject", subject)
+                .oldNew("Status", before.get("status"), m.status() == null ? before.get("status") : m.status())
+                .oldNew("Priority", before.get("priority"), m.priority() == null ? before.get("priority") : m.priority());
+        if (m.assignedTo() != null) e.row("Assigned to user id", String.valueOf(m.assignedTo()));
+        notify.adminActor(e, "Ticket updated: " + subject, "You updated a support ticket.");
+        Map<String, Object> customer = db.one("SELECT id,email,full_name FROM users WHERE id=?", before.get("customerId"));
+        notify.customer(e, ((Number) customer.get("id")).longValue(), String.valueOf(customer.get("fullName")),
+                String.valueOf(customer.get("email")), "Ticket updated: " + subject, "BARAKA support updated your ticket.");
         return ApiResponse.done("Updated");
     }
 

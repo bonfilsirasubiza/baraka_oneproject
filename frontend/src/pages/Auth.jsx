@@ -37,6 +37,19 @@ function Shell({ title, subtitle, children }) {
 const email = { name: "email", type: "email", required: true, wide: true, autoComplete: "email", floating: true };
 const password = { name: "password", type: "password", required: true, minLength: 8, wide: true, floating: true, reveal: true, strength: true };
 
+function ResendVerification({ defaultEmail = "" }) {
+  const m = useMutation({ mutationFn: (v) => api.post("/auth/resend-verification", v) });
+  const sentTo = m.variables?.email || defaultEmail;
+  return (
+    <div className="mt-5 rounded-card border border-line bg-elevated p-4">
+      <p className="text-sm font-bold">Did not get the verification email?</p>
+      <p className="mb-3 mt-1 text-xs text-ink-muted">Send a new verification link to your address. The link works for one hour.</p>
+      <Form action={m} submitLabel="Send new link" onSubmit={(v) => m.mutate(v)} values={{ email: defaultEmail }} className="sm:grid-cols-1" fields={[{ ...email, label: "Your email", floating: false }]} />
+      {m.isSuccess && <p role="status" className="mt-3 rounded-control bg-success/10 px-3 py-2 text-sm text-success">New link sent to {sentTo}. Check your inbox and spam folder.</p>}
+    </div>
+  );
+}
+
 export function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -45,6 +58,7 @@ export function Login() {
   return (
     <Shell title="Welcome back" subtitle="Sign in to manage orders, wishlist and service requests.">
       <Form action={m} submitLabel="Sign in" onSubmit={(v) => m.mutate(v)} className="sm:grid-cols-1" fields={[email, { ...password, minLength: undefined, strength: false, label: "Password" }]} />
+      {m.isError && <ResendVerification defaultEmail={m.variables?.email ?? ""} />}
       <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <Link className="link" to="/register">Create an account</Link>
         <Link className="link" to="/forgot">Forgot password?</Link>
@@ -98,11 +112,17 @@ export function Reset() {
 
 export function Verify() {
   const [p] = useSearchParams();
-  const m = useMutation({ mutationFn: () => api.post("/auth/verify-email", { token: p.get("token") }) });
+  const token = p.get("token");
+  const m = useMutation({ mutationFn: () => api.post("/auth/verify-email", { token }) });
   return (
     <Shell title="Verify email" subtitle="Confirm your email address to finish setting up your account.">
-      {m.isSuccess ? <div className="space-y-3"><p className="rounded-control bg-success/10 p-3 text-sm text-success">Email verified.</p><Link className="btn-primary" to="/login">Sign in</Link></div> : (
-        <Form action={m} submitLabel="Verify my email" onSubmit={() => m.mutate()} fields={[]} />
+      {m.isSuccess ? <div className="space-y-3"><p className="rounded-control bg-success/10 p-3 text-sm text-success">Email verified. You can sign in now.</p><Link className="btn-primary" to="/login">Sign in</Link></div> : (
+        <>
+          {token
+            ? <Form action={m} submitLabel="Verify my email" onSubmit={() => m.mutate()} fields={[]} />
+            : <p className="rounded-control bg-warning/15 p-3 text-sm">This link has no code. Ask for a new link below.</p>}
+          {(m.isError || !token) && <ResendVerification />}
+        </>
       )}
     </Shell>
   );

@@ -20,6 +20,7 @@ import rw.baraka.common.ApiException;
 import rw.baraka.common.ApiResponse;
 import rw.baraka.common.Audit;
 import rw.baraka.common.Db;
+import rw.baraka.notify.Notify;
 
 /** One permission-checked, audited CRUD implementation for all simple modules. */
 @RestController
@@ -27,10 +28,12 @@ import rw.baraka.common.Db;
 public class ResourceController {
     private final Db db;
     private final Audit audit;
+    private final Notify notify;
 
-    public ResourceController(Db db, Audit audit) {
+    public ResourceController(Db db, Audit audit, Notify notify) {
         this.db = db;
         this.audit = audit;
+        this.notify = notify;
     }
 
     @GetMapping
@@ -85,6 +88,10 @@ public class ResourceController {
         if (r.table().equals("products")) openingStock(body, id, user.id());
         Map<String, Object> saved = row(r, id);
         audit.log(user.id(), "CREATE", r.table(), id, null, saved);
+        Notify.Event e = notify.event(r.table().toUpperCase() + "_CREATE", Notify.Actor.of(user),
+                        words(r.table()) + " created: " + itemLabel(saved, id))
+                .status("CREATED").link("/admin/manage/" + name).row(words(r.table()), itemLabel(saved, id));
+        notify.adminActor(e, words(r.table()) + " created: " + itemLabel(saved, id), "You created a new record.");
         return ApiResponse.ok(saved);
     }
 
@@ -134,6 +141,28 @@ public class ResourceController {
                 + (r.table().equals("products") ? ",updated_at=now()" : "") + " WHERE id=?", args.toArray());
         Map<String, Object> after = row(r, id);
         audit.log(user.id(), "UPDATE", r.table(), id, before, after);
+        String item = itemLabel(after, id);
+        Notify.Event e = notify.event(r.table().toUpperCase() + "_UPDATE", Notify.Actor.of(user),
+                        words(r.table()) + " updated: " + item)
+                .link("/admin/manage/" + name).row(words(r.table()), item);
+        int changes = 0;
+        for (Map.Entry<String, Object> entry : after.entrySet()) {
+            String k = entry.getKey();
+            if (k.equals("updatedAt") || k.equals("createdAt") || !before.containsKey(k)) continue;
+            String oldV = before.get(k) == null ? "—" : String.valueOf(before.get(k));
+            String newV = entry.getValue() == null ? "—" : String.valueOf(entry.getValue());
+            if (!oldV.equals(newV) && changes++ < 20) e.oldNew(label(k), oldV, newV);
+        }
+        notify.adminActor(e, words(r.table()) + " updated: " + item, "You changed a record.");
+        if (r.table().equals("bookings") && after.get("status") != null && before.get("status") != null
+                && !String.valueOf(after.get("status")).equals(String.valueOf(before.get("status")))
+                && after.get("email") != null && !String.valueOf(after.get("email")).isBlank()) {
+            Object userId = after.get("userId");
+            notify.customer(e, userId == null ? null : ((Number) userId).longValue(),
+                    String.valueOf(after.getOrDefault("customerName", "Customer")), String.valueOf(after.get("email")),
+                    "Booking " + after.getOrDefault("reference", "") + " is now " + String.valueOf(after.get("status")).replace('_', ' '),
+                    "BARAKA updated your booking.");
+        }
         return ApiResponse.ok(after);
     }
 
@@ -146,8 +175,32 @@ public class ResourceController {
         Map<String, Object> before = row(r, id);
         String[] s = r.softDelete().split("=");
         db.update("UPDATE " + r.table() + " SET " + s[0] + "=? WHERE id=?", s[1], id);
-        audit.log(user.id(), "DEACTIVATE", r.table(), id, before, row(r, id));
+        Map<String, Object> after = row(r, id);
+        audit.log(user.id(), "DEACTIVATE", r.table(), id, before, after);
+        String item = itemLabel(before, id);
+        Notify.Event e = notify.event(r.table().toUpperCase() + "_DEACTIVATE", Notify.Actor.of(user),
+                        words(r.table()) + " deactivated: " + item)
+                .status("DEACTIVATED").link("/admin/manage/" + name).row(words(r.table()), item);
+        notify.adminActor(e, words(r.table()) + " deactivated: " + item, "You deactivated a record.");
         return ApiResponse.done("Deactivated");
+    }
+
+    private static String words(String table) {
+        String s = table.replace('_', ' ');
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private static String label(String key) {
+        String s = key.replaceAll("([a-z0-9])([A-Z])", "$1 $2").replace('_', ' ');
+        return s.isEmpty() ? key : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private static String itemLabel(Map<String, Object> row, long id) {
+        for (String key : new String[]{"name", "title", "number", "headline", "reference", "invoiceRef", "serialNumber"}) {
+            Object v = row.get(key);
+            if (v != null && !String.valueOf(v).isBlank()) return String.valueOf(v) + " (#" + id + ")";
+        }
+        return "#" + id;
     }
 
     /** Backend validation for the managed modules. Keeps bad input out before it reaches SQL constraints. */

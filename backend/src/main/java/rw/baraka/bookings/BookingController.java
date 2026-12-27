@@ -17,6 +17,7 @@ import rw.baraka.common.ApiException;
 import rw.baraka.common.ApiResponse;
 import rw.baraka.common.Audit;
 import rw.baraka.common.Db;
+import rw.baraka.notify.Notify;
 
 /** Customer bookings: any signed-in user books a service for themselves and sees only their own bookings. */
 @RestController
@@ -28,10 +29,12 @@ public class BookingController {
 
     private final Db db;
     private final Audit audit;
+    private final Notify notify;
 
-    public BookingController(Db db, Audit audit) {
+    public BookingController(Db db, Audit audit, Notify notify) {
         this.db = db;
         this.audit = audit;
+        this.notify = notify;
     }
 
     @PostMapping
@@ -66,6 +69,15 @@ public class BookingController {
                 user.id(), name, phone, text(me.get("email")), service.get("id"), service.get("name"), date, time, notes);
         Map<String, Object> saved = db.one("SELECT * FROM bookings WHERE id=?", id);
         audit.log(user.id(), "CREATE", "booking", id, null, saved);
+        String reference = String.valueOf(saved.get("reference"));
+        Notify.Event e = notify.event("BOOKING_CREATED", Notify.Actor.of(user), "Booking " + reference + " created")
+                .status("PENDING").link("/account?tab=bookings")
+                .row("Reference", reference).row("Service", String.valueOf(saved.get("serviceName")))
+                .row("Preferred date", String.valueOf(saved.get("preferredDate")))
+                .row("Preferred time", saved.get("preferredTime") == null ? null : String.valueOf(saved.get("preferredTime")));
+        notify.customer(e, user.id(), String.valueOf(saved.get("customerName")), user.email(), "Booking " + reference + " received",
+                "We received your booking and will contact you to confirm the date.");
+        notify.admins(e, "BOOKING_HANDLE", "New booking " + reference, "A customer booked a service.");
         return ApiResponse.ok(saved);
     }
 
@@ -83,6 +95,14 @@ public class BookingController {
         }
         db.update("UPDATE bookings SET status='CANCELLED', updated_at=now() WHERE id=? AND user_id=?", id, user.id());
         audit.log(user.id(), "CANCEL", "booking", id, before, null);
+        String reference = String.valueOf(before.get("reference"));
+        String email = before.get("email") == null ? user.email() : String.valueOf(before.get("email"));
+        Notify.Event e = notify.event("BOOKING_CANCELLED", Notify.Actor.of(user), "Booking " + reference + " cancelled")
+                .status("CANCELLED").link("/account?tab=bookings").row("Reference", reference)
+                .row("Service", String.valueOf(before.get("serviceName"))).oldNew("Status", before.get("status"), "CANCELLED");
+        notify.customer(e, user.id(), String.valueOf(before.get("customerName")), email, "Booking " + reference + " cancelled",
+                "Your booking was cancelled. You can book again at any time.");
+        notify.admins(e, "BOOKING_HANDLE", "Booking " + reference + " cancelled by the customer", "A customer cancelled a booking.");
         return ApiResponse.done("Booking cancelled");
     }
 

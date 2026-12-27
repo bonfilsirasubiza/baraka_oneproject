@@ -18,6 +18,7 @@ import rw.baraka.common.ApiException;
 import rw.baraka.common.ApiResponse;
 import rw.baraka.common.Audit;
 import rw.baraka.common.Db;
+import rw.baraka.notify.Notify;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -30,10 +31,12 @@ public class DeliveryController {
 
     private final Db db;
     private final Audit audit;
+    private final Notify notify;
 
-    public DeliveryController(Db db, Audit audit) {
+    public DeliveryController(Db db, Audit audit, Notify notify) {
         this.db = db;
         this.audit = audit;
+        this.notify = notify;
     }
 
     @GetMapping("/admin/deliveries")
@@ -42,15 +45,17 @@ public class DeliveryController {
         return ApiResponse.ok(Map.of(
                 "deliveries", db.list("SELECT d.id,o.id AS order_id,o.number,o.contact_name,o.address,z.name AS zone,d.status,o.status AS order_status,d.attempts,o.delivery_fee,u.full_name AS agent,d.proof_note,d.created_at "
                         + "FROM deliveries d JOIN orders o ON o.id=d.order_id JOIN delivery_zones z ON z.id=o.zone_id LEFT JOIN users u ON u.id=d.agent_id ORDER BY d.id DESC LIMIT 200"),
-                "agents", db.list("SELECT u.id,u.full_name FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id "
-                        + "WHERE r.code='DELIVERY_AGENT' AND u.status='ACTIVE' ORDER BY u.full_name")));
+                "agents", db.list("SELECT DISTINCT u.id,u.full_name FROM users u JOIN user_roles ur ON ur.user_id=u.id "
+                        + "JOIN role_permissions rp ON rp.role_id=ur.role_id AND rp.permission='DELIVERY_EXECUTE' "
+                        + "WHERE u.status='ACTIVE' AND u.email_verified ORDER BY u.full_name")));
     }
 
     @PostMapping("/admin/deliveries/{id}/assign")
     @PreAuthorize("hasAuthority('DELIVERY_ASSIGN')")
     @Transactional
     public ApiResponse<Void> assign(@PathVariable long id, @RequestBody Assign a, @AuthenticationPrincipal AuthUser user) {
-        Long agent = db.value(Long.class, "SELECT count(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.code='DELIVERY_AGENT'", a.agentId());
+        Long agent = db.value(Long.class, "SELECT count(*) FROM user_roles ur JOIN role_permissions rp ON rp.role_id=ur.role_id "
+                + "WHERE ur.user_id=? AND rp.permission='DELIVERY_EXECUTE'", a.agentId());
         if (agent == null || agent == 0) throw ApiException.bad("That user is not a delivery agent");
         if (db.update("UPDATE deliveries SET agent_id=?, status='ASSIGNED', assigned_at=now() WHERE id=? AND status IN('PENDING','ASSIGNED','FAILED')", a.agentId(), id) == 0) {
             throw ApiException.bad("This delivery cannot be reassigned now");
@@ -58,6 +63,12 @@ public class DeliveryController {
         db.update("INSERT INTO delivery_assignments(delivery_id,actor_id,action,note) VALUES(?,?,'ASSIGN',?)", id, user.id(), "agent " + a.agentId());
         db.call("SELECT notify_user(?, 'New delivery', 'A delivery has been assigned to you')", a.agentId());
         audit.log(user.id(), "DELIVERY_ASSIGN", "delivery", id, null, a);
+        Map<String, Object> d = db.one("SELECT o.number FROM deliveries d JOIN orders o ON o.id=d.order_id WHERE d.id=?", id);
+        String number = String.valueOf(d.get("number"));
+        Notify.Event e = notify.event("DELIVERY_ASSIGNED", Notify.Actor.of(user), "Delivery assigned for order " + number)
+                .status("ASSIGNED").link("/delivery/jobs").row("Order", number);
+        notify.byUserId(e, a.agentId(), "New delivery assigned: " + number, "A delivery was assigned to you.");
+        notify.adminActor(e, "Delivery assigned for order " + number, "You assigned this delivery to a staff member.");
         return ApiResponse.done("Assigned");
     }
 
@@ -77,8 +88,38 @@ public class DeliveryController {
     @PreAuthorize("hasAuthority('DELIVERY_EXECUTE')")
     @Transactional
     public ApiResponse<Void> act(@PathVariable long id, @Valid @RequestBody Action a, @AuthenticationPrincipal AuthUser user) {
+        Map<String, Object> before = db.one("SELECT d.status AS delivery_status,o.id AS order_id,o.number,o.customer_id,o.status AS order_status,"
+                + "o.total,o.payment_method,o.payment_status,u.full_name,u.email "
+                + "FROM deliveries d JOIN orders o ON o.id=d.order_id LEFT JOIN users u ON u.id=o.customer_id WHERE d.id=?", id);
         String status = db.value(String.class, "SELECT delivery_action(?,?,?,?,?)", id, user.id(), a.action(), a.note(), a.otp());
         audit.log(user.id(), "DELIVERY_" + a.action(), "delivery", id, null, Map.of("status", status));
+        Map<String, Object> after = db.one("SELECT o.status AS order_status FROM deliveries d JOIN orders o ON o.id=d.order_id WHERE d.id=?", id);
+        String number = String.valueOf(before.get("number"));
+        Notify.Event e = notify.event("DELIVERY_" + a.action(), Notify.Actor.of(user),
+                        "Delivery for order " + number + " is now " + status.replace('_', ' '))
+                .status(status).link("/orders/" + before.get("orderId")).row("Order", number)
+                .row("Order status", String.valueOf(after.get("orderStatus")))
+                .oldNew("Delivery status", before.get("deliveryStatus"), status);
+        if (before.get("customerId") != null && before.get("email") != null) {
+            notify.customer(e, ((Number) before.get("customerId")).longValue(), String.valueOf(before.get("fullName")),
+                    String.valueOf(before.get("email")), "Order " + number + ": " + status.replace('_', ' '),
+                    "The delivery status of your order changed.");
+        }
+        notify.adminActor(e, "Delivery " + number + " is now " + status.replace('_', ' '), "You updated a delivery.");
+        if ("DELIVERED".equals(status) && "COD".equals(before.get("paymentMethod"))
+                && !"PAID".equals(before.get("paymentStatus")) && before.get("customerId") != null 
+                && before.get("email") != null) {
+            Notify.Event pay = notify.event("PAYMENT_RECEIVED", Notify.Actor.of(user), "Payment received for order " + number)
+                    .status("PAID").link("/orders/" + before.get("orderId")).row("Order", number)
+                    .row("Amount", "RWF " + before.get("total")).row("Method", "Cash on delivery");
+            notify.customer(pay, ((Number) before.get("customerId")).longValue(), String.valueOf(before.get("fullName")),
+                    String.valueOf(before.get("email")), "Payment received for order " + number,
+                    "We received your cash payment on delivery. Thank you.");
+            notify.admins(pay, "ORDER_MANAGE", "Payment received for order " + number,
+                    "A cash-on-delivery payment was collected.");
+            notify.adminActor(pay, "Payment received for order " + number,
+                    "You delivered this order and collected the cash payment.");
+        }
         return ApiResponse.done("Delivery is now " + status);
     }
 }

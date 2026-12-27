@@ -16,7 +16,7 @@ function rule(f) {
   if (f.minLength) s = s.min(f.minLength, `At least ${f.minLength} characters`);
   const check = (test, message) => s.refine((v) => v === "" || test(v), message);
   if (f.type === "number") return check((v) => Number.isFinite(Number(v)) && Number(v) >= (f.min ?? 0), `Enter a number of at least ${f.min ?? 0}`);
-  if (f.type === "email") return check((v) => /^\S+@\S+\.\S+$/.test(v), "Enter a valid email, for example you@example.com");
+  if (f.type === "email") return check((v) => /^\S+@\S+\.\S+$/.test(v), "Enter a valid email, for example name@gmail.com");
   if (f.type === "tel") return check((v) => PHONE.test(v), "Use the format +2507XXXXXXXX");
   if (f.type === "url") return check((v) => /^https?:\/\/\S+$/.test(v), "Enter a full link starting with http:// or https://");
   return s;
