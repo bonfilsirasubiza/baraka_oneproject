@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, Bookmark, Check, Loader2, Package, ShieldCheck, ShoppingBag, Store, Trash2, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, Loader2, Package, ShieldCheck, ShoppingBag, Store, Trash2, Truck, Wallet } from "lucide-react";
 import { errorText, useApi, useAction } from "../lib/api";
 import { analytics } from "../lib/analytics";
 import { orderApi } from "../services";
@@ -113,6 +113,9 @@ export function Checkout() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const store = useApi("/public/store");
+  const walletQ = useApi("/wallet", null, { enabled: !!user });
+  const walletEnabled = walletQ.data?.enabled === true;
+  const walletBalance = Number(walletQ.data?.balance ?? 0);
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const key = useRef(crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
@@ -124,7 +127,9 @@ export function Checkout() {
     return { contactName: user?.fullName ?? "", contactPhone: user?.phone ?? "", zoneId: "", province: prov, district: prov ? d : "", sector: "", address: "", paymentMethod: "", coupon: "", terms: false };
   }, [user]);
 
-  const { register, watch, setValue, trigger, getValues, formState: { errors } } = useForm({ resolver: zodResolver(baseSchema), defaultValues: defaults, mode: "onTouched" });
+  const { register, watch, setValue, trigger, getValues, reset, formState: { errors } } = useForm({ resolver: zodResolver(baseSchema), defaultValues: defaults, mode: "onTouched" });
+  const DRAFT_KEY = "baraka.checkout.draft";
+  const goTopUp = () => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ values: getValues(), step: 2 })); } catch { /* storage not available */ } };
   const zoneId = watch("zoneId");
   const province = watch("province");
   const district = watch("district");
@@ -132,10 +137,25 @@ export function Checkout() {
   const zone = store.data?.zones?.find((z) => String(z.id) === zoneId);
   const isPickup = zoneId === "";
   const methods = useMemo(() => [
-    ...(isPickup ? [["CASH", "Cash at the store"], ["MTN_MOMO", "MTN Mobile Money"], ["AIRTEL_MONEY", "Airtel Money"], ["BANK_TRANSFER", "Bank transfer"]] : []),
-    ...(!isPickup ? [["MTN_MOMO", "MTN Mobile Money"], ["AIRTEL_MONEY", "Airtel Money"], ["BANK_TRANSFER", "Bank transfer"], ...(zone?.codAllowed ? [["COD", "Cash on delivery"]] : [])] : []),
-  ], [isPickup, zone]);
+    ...(walletEnabled ? [["TEST_WALLET", "Test Wallet (TEST MONEY)"]] : []),
+    ["MTN_MOMO", "MTN Mobile Money (sandbox)"],
+    ["AIRTEL_MONEY", "Airtel Money (sandbox)"],
+    ...(isPickup ? [["CASH", "Cash at the store"]] : (zone?.codAllowed ? [["COD", "Cash on delivery"]] : [])),
+  ], [isPickup, zone, walletEnabled]);
 
+  /* Return from the wallet top-up page: restore the checkout form and open the payment step. */
+  useEffect(() => {
+    if (!items.length) return;
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(DRAFT_KEY);
+      const draft = JSON.parse(raw);
+      if (draft?.values) reset({ ...defaults, ...draft.values });
+      setStep(2);
+    } catch { /* ignore a bad draft */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => { if (user) { setValue("contactName", getValues("contactName") || user.fullName || ""); setValue("contactPhone", getValues("contactPhone") || user.phone || ""); } }, [user, setValue, getValues]);
   useEffect(() => { if (step === 2 && !getValues("paymentMethod") && methods.length) setValue("paymentMethod", methods[0][0]); }, [step, methods, setValue, getValues]);
 
@@ -268,11 +288,21 @@ export function Checkout() {
                     <label key={value} className={cn("flex cursor-pointer items-center gap-3 rounded-card border p-3 text-sm transition", watch("paymentMethod") === value ? "border-brand bg-brand/5" : "border-line hover:border-brand/40")}>
                       <input type="radio" value={value} className="accent-brand" {...register("paymentMethod")} />
                       <span className="font-semibold">{label}</span>
+                      {value === "TEST_WALLET" && <span className="ml-auto text-2xs text-ink-muted">TEST MONEY only — no real value</span>}
                       {value === "COD" && <span className="ml-auto text-2xs text-ink-muted">Pay the rider on arrival</span>}
-                      {value === "BANK_TRANSFER" && <span className="ml-auto text-2xs text-ink-muted">Store confirms after payment</span>}
                     </label>
                   ))}
                 </div>
+                {watch("paymentMethod") === "TEST_WALLET" && (
+                  <div className="rounded-control bg-warning/15 px-3 py-2 text-xs">
+                    <p>Test wallet balance: <b>{money(walletBalance)}</b> of <b>TEST MONEY</b>. Order total is {money(total + deliveryFee)}. The server marks the order Paid only after it takes the money from your wallet.</p>
+                    <p className="mt-1">
+                      <Link to="/account?tab=wallet&return=checkout" onClick={goTopUp} className="link inline-flex items-center gap-1 font-bold"><Wallet className="h-3.5 w-3.5" />Top up your wallet</Link>
+                      {walletBalance < total + deliveryFee && <span className="ml-1 font-semibold text-danger">Your test balance is too low. Top up first, then you come back to this payment step.</span>}
+                    </p>
+                  </div>
+                )}
+                {["MTN_MOMO", "AIRTEL_MONEY"].includes(watch("paymentMethod")) && <p className="rounded-control bg-elevated px-3 py-2 text-xs text-ink-muted">Sandbox mode: no real money moves. After you place the order, open it and simulate the provider result. The order becomes Paid only after the server confirms the payment.</p>}
                 {fieldError(errors.paymentMethod)}
               </div>
             )}

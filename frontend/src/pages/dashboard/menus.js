@@ -1,7 +1,7 @@
 import {
   Activity, BarChart3, Bell, Boxes, CalendarCheck, ClipboardList, CreditCard, FileSearch, FileText, Heart,
   LayoutDashboard, Mail, MapPin, Megaphone, MessageSquare, Package, Palette, Receipt, RefreshCw, Settings, ShieldCheck,
-  ShoppingBag, Sparkles, Star, Store, Ticket, Truck, User, Users, Warehouse, Wrench,
+  ShoppingBag, Sparkles, Star, Store, Ticket, Truck, User, Users, Wallet, Warehouse, Wrench,
 } from "lucide-react";
 
 /**
@@ -47,6 +47,7 @@ export const STAFF_MENU = [
   ] },
   { label: "Reports", icon: BarChart3, children: [
     { to: "/admin/reports", label: "Reports", icon: BarChart3, perms: ["REPORT_EXPORT", "FINANCE_READ"] },
+    { to: "/admin/wallet-transactions", label: "Wallet transactions", icon: Wallet, perms: ["WALLET_VIEW"] },
     { to: "/admin/manage/expenses", label: "Expenses", icon: CreditCard, perms: ["EXPENSE_MANAGE"] },
   ] },
   { label: "Settings", icon: Settings, children: [
@@ -61,6 +62,7 @@ export const STAFF_MENU = [
 export const CUSTOMER_MENU = [
   { to: "/account", label: "Overview", icon: LayoutDashboard },
   { to: "/account?tab=orders", tab: "orders", label: "Orders", icon: Package },
+  { to: "/account?tab=wallet", tab: "wallet", label: "Wallet", icon: Wallet },
   { to: "/account?tab=bookings", tab: "bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/account?tab=requests", tab: "requests", label: "Service requests", icon: Sparkles },
   { to: "/account?tab=favorites", tab: "favorites", label: "Favorites", icon: Heart },

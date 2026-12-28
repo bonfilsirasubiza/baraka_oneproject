@@ -6,6 +6,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.transaction.annotation.Transactional;
 import rw.baraka.common.ApiException;
 import rw.baraka.common.ApiResponse;
 import rw.baraka.common.Audit;
@@ -52,6 +56,12 @@ public class AuthController {
     public record Reset(@NotBlank String token, @NotBlank @Size(min = 8, max = 72) String password) {
     }
 
+    public record VerifyCode(@NotBlank @Email String email, @NotBlank @Pattern(regexp = "[0-9]{6}", message = "must be the 6-digit code") String code) {
+    }
+
+    public record ResendCode(@NotBlank @Email String email) {
+    }
+
     private record Account(long id, String email, String name, String role) {
     }
 
@@ -64,6 +74,7 @@ public class AuthController {
     private final boolean secureCookie;
     private final String publicUrl;
     private final String dummyHash;
+    private final SecureRandom codes = new SecureRandom();
 
     public AuthController(Db db, PasswordEncoder encoder, JwtService jwt, Notify notify, EmailPolicy policy, Audit audit,
                           @Value("${app.cookie-secure}") boolean secureCookie, @Value("${app.public-url}") String publicUrl) {
@@ -90,18 +101,11 @@ public class AuthController {
                 email, encoder.encode(r.password()), name, r.phone(), r.marketingConsent());
         db.update("INSERT INTO user_roles SELECT ?, id FROM roles WHERE code='CUSTOMER'", id);
         db.update("INSERT INTO customer_profiles(user_id) VALUES(?)", id);
-        String token = newToken(id, "VERIFY");
-        Map<String, String> rows = new LinkedHashMap<>();
-        rows.put("Name", name);
-        rows.put("Email", email);
-        if (r.phone() != null) rows.put("Phone", r.phone());
-        notify.sendSensitive("REGISTER", id, email, "Verify your BARAKA account",
-                "Welcome to BARAKA RWANDA. Confirm your email address to activate your account. This link works for one hour.",
-                rows, "/verify?token=" + token, "Verify my email");
+        sendCode(id, email, name, "REGISTER");
         Notify.Event e = notify.event("REGISTER", Notify.Actor.of("CUSTOMER", id, name, email), "New customer account registered")
                 .status("PENDING VERIFICATION").link("/admin/users").row("Name", name).row("Email", email).row("Phone", r.phone());
-        notify.superAdmin(e, "New customer registered: " + name, "A new customer created an account and received a verification link.");
-        return ApiResponse.done("Account created. Check your email for the verification link.");
+        notify.superAdmin(e, "New customer registered: " + name, "A new customer created an account and received a 6-digit verification code.");
+        return ApiResponse.done("Account created. We sent a 6-digit code to " + email + ". Enter it on the verification page within 10 minutes.");
     }
 
     @PostMapping("/login")
@@ -138,10 +142,10 @@ public class AuthController {
         }
         if (!"ACTIVE".equals(u.get("status"))) throw ApiException.unauthorized("This account is not active");
         if (!Boolean.TRUE.equals(u.get("emailVerified"))) {
-            boolean sent = sendVerification(id, email, name, true);
+            boolean sent = sendCodeIfNoneRecent(id, email, name);
             throw new ApiException(HttpStatus.FORBIDDEN, sent
-                    ? "We sent a new verification link to " + email + ". Open that link to sign in."
-                    : "We already sent a verification link to " + email + ". Open that link, or ask for a new link below.");
+                    ? "Your email is not verified. We sent a 6-digit code to " + email + ". Enter it on the verification page."
+                    : "Your email is not verified. We already sent a 6-digit code to " + email + ". Enter it on the verification page, or ask for a new code.");
         }
         db.update("UPDATE users SET failed_logins=0, locked_until=NULL WHERE id=?", id);
         audit.log(id, "LOGIN", "user", id, null, null);
@@ -216,20 +220,79 @@ public class AuthController {
         return ApiResponse.done("Email verified");
     }
 
-    @PostMapping("/resend-verification")
-    public ApiResponse<Void> resend(@Valid @RequestBody EmailOnly r) {
+    /** Checks a 6-digit code from the registration email. It expires after 10 minutes and allows 5 tries. */
+    @PostMapping("/verify-email-code")
+    public ApiResponse<Void> verifyCode(@Valid @RequestBody VerifyCode r) {
         String email = policy.normalise(r.email());
+        if (email == null) throw ApiException.bad("Enter a valid email address");
+        List<Map<String, Object>> users = db.list("SELECT id,email,full_name,status,email_verified FROM users WHERE lower(email)=lower(?) FOR UPDATE", email);
+        if (users.isEmpty()) throw ApiException.bad("This code is invalid or has expired. Ask for a new code.");
+        Map<String, Object> u = users.get(0);
+        long userId = ((Number) u.get("id")).longValue();
+        String realEmail = String.valueOf(u.get("email"));
+        String name = String.valueOf(u.get("fullName"));
+        if (!"ACTIVE".equals(u.get("status"))) throw ApiException.unauthorized("This account is not active");
+        if (Boolean.TRUE.equals(u.get("emailVerified"))) return ApiResponse.done("Email already verified");
+        List<Map<String, Object>> found = db.list("SELECT code_hash,attempts,coalesce(expires_at>now(),false) AS valid "
+                + "FROM email_verification_codes WHERE user_id=? FOR UPDATE", userId);
+        if (found.isEmpty() || !Boolean.TRUE.equals(found.get(0).get("valid"))) {
+            throw ApiException.bad("This code has expired. Ask for a new code.");
+        }
+        Map<String, Object> row = found.get(0);
+        int attempts = ((Number) row.get("attempts")).intValue();
+        if (attempts >= 5) throw ApiException.bad("Too many wrong tries. Ask for a new code.");
+        String given = Hashing.sha256(r.code().trim());
+        String stored = String.valueOf(row.get("codeHash"));
+        if (!MessageDigest.isEqual(given.getBytes(StandardCharsets.UTF_8), stored.getBytes(StandardCharsets.UTF_8))) {
+            int used = attempts + 1;
+            // Saved directly (no surrounding transaction) so wrong tries are counted even when this request fails.
+            db.update("UPDATE email_verification_codes SET attempts=? WHERE user_id=?", used, userId);
+            int left = 5 - used;
+            throw ApiException.bad(left > 0 ? "Wrong code. " + left + " tries left." : "Too many wrong tries. Ask for a new code.");
+        }
+        if (db.update("DELETE FROM email_verification_codes WHERE user_id=? AND code_hash=?", userId, stored) != 1) {
+            throw ApiException.bad("This code is invalid or has expired. Ask for a new code.");
+        }
+        db.update("UPDATE users SET email_verified=true, updated_at=now() WHERE id=?", userId);
+        String role = roleOf(userId);
+        Notify.Event e = notify.event("EMAIL_VERIFIED", Notify.Actor.of(role, userId, name, realEmail), "Email address verified")
+                .status("VERIFIED").link("CUSTOMER".equals(role) ? "/account" : "/admin").row("Email", realEmail);
+        notify.user(e, userId, name, realEmail, role, "Your BARAKA email is verified",
+                "Your email address is confirmed. You can now sign in.");
+        return ApiResponse.done("Email verified. You can sign in now.");
+    }
+
+    /** Sends a new 6-digit code. It can be resent only 60 seconds after the last code. */
+    @PostMapping("/resend-code")
+    @Transactional
+    public ApiResponse<Void> resendCode(@Valid @RequestBody ResendCode r) {
+        String email = policy.normalise(r.email());
+        String shown = email == null ? r.email().trim() : email;
         if (email != null) {
-            List<Map<String, Object>> rows = db.list("SELECT id,full_name,status,email_verified FROM users WHERE lower(email)=?", email);
+            List<Map<String, Object>> rows = db.list("SELECT id,email,full_name,status,email_verified FROM users WHERE lower(email)=?", email);
             if (!rows.isEmpty()) {
                 Map<String, Object> u = rows.get(0);
                 long id = ((Number) u.get("id")).longValue();
+                String realEmail = String.valueOf(u.get("email"));
                 if ("ACTIVE".equals(u.get("status")) && !Boolean.TRUE.equals(u.get("emailVerified"))) {
-                    sendVerification(id, email, String.valueOf(u.get("fullName")), false);
+                    List<Map<String, Object>> recent = db.list("SELECT ceil(extract(epoch FROM (sent_at + interval '60 seconds' - now())))::int AS wait "
+                            + "FROM email_verification_codes WHERE user_id=? AND now() < sent_at + interval '60 seconds'", id);
+                    if (!recent.isEmpty()) {
+                        int wait = Math.max(1, ((Number) recent.get(0).get("wait")).intValue());
+                        throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Wait " + wait + " seconds before you ask for a new code.");
+                    }
+                    sendCode(id, realEmail, String.valueOf(u.get("fullName")), "VERIFY_RESENT");
+                    return ApiResponse.done("We sent a new 6-digit code to " + realEmail + ".");
                 }
             }
         }
-        return ApiResponse.done("If this account needs verification, a new link has been sent.");
+        return ApiResponse.done("If this account needs verification, a new 6-digit code has been sent to " + shown + ".");
+    }
+
+    /** Old link resend endpoint: sends a 6-digit code instead of a link. */
+    @PostMapping("/resend-verification")
+    public ApiResponse<Void> resend(@Valid @RequestBody EmailOnly r) {
+        return resendCode(new ResendCode(r.email()));
     }
 
     @PostMapping("/forgot-password")
@@ -270,25 +333,32 @@ public class AuthController {
         return ApiResponse.done("Password changed. Please sign in");
     }
 
-    /** Sends a fresh verification link. When onlyIfNoneRecent is true, an older link issued in the last minute is kept. */
-    private boolean sendVerification(long userId, String email, String name, boolean onlyIfNoneRecent) {
-        if (onlyIfNoneRecent) {
-            Long recent = db.value(Long.class, "SELECT count(*) FROM user_tokens WHERE user_id=? AND purpose='VERIFY' "
-                    + "AND used_at IS NULL AND expires_at > now() + interval '59 minutes'", userId);
-            if (recent != null && recent > 0) return false;
-        }
-        db.update("UPDATE user_tokens SET used_at=now() WHERE user_id=? AND purpose='VERIFY' AND used_at IS NULL", userId);
-        String token = newToken(userId, "VERIFY");
+    /** Sends a new 6-digit code unless one was sent in the last minute (login auto-resend). */
+    private boolean sendCodeIfNoneRecent(long userId, String email, String name) {
+        Long recent = db.value(Long.class, "SELECT count(*) FROM email_verification_codes "
+                + "WHERE user_id=? AND now() < sent_at + interval '60 seconds'", userId);
+        if (recent != null && recent > 0) return false;
+        sendCode(userId, email, name, "VERIFY_RESENT");
+        return true;
+    }
+
+    /** Creates a fresh 6-digit code (10 minute life, 0 tries) and emails it. The code is never copied to the Super Admin. */
+    private void sendCode(long userId, String email, String name, String action) {
+        String code = String.format("%06d", codes.nextInt(1_000_000));
+        db.update("INSERT INTO email_verification_codes(user_id,code_hash,expires_at,attempts,sent_at) VALUES(?,?,now()+interval '10 minutes',0,now()) "
+                + "ON CONFLICT(user_id) DO UPDATE SET code_hash=EXCLUDED.code_hash, expires_at=EXCLUDED.expires_at, attempts=0, sent_at=now()",
+                userId, Hashing.sha256(code));
         Map<String, String> details = new LinkedHashMap<>();
         details.put("Name", name);
         details.put("Email", email);
-        notify.sendSensitive("VERIFY_RESENT", userId, email, "Verify your BARAKA account",
-                "Here is a new verification link. It works for one hour and replaces the older link.",
-                details, "/verify?token=" + token, "Verify my email");
-        notify.superAdmin(notify.event("VERIFY_RESENT", Notify.Actor.system(), "Verification email resent")
-                        .link("/admin/users").row("Account", email),
-                "Verification email resent: " + email, "A new verification link was sent to this account.");
-        return true;
+        details.put("Verification code", code);
+        details.put("Expires", "10 minutes from now");
+        notify.sendSensitive(action, userId, email, "Your BARAKA verification code",
+                "Enter this 6-digit code to verify your email address. It expires in 10 minutes and can be tried 5 times. If you did not create this account, ignore this email.",
+                details, null, null);
+        notify.superAdmin(notify.event(action, Notify.Actor.system(), "Verification code sent")
+                        .link("/admin/users").row("Account", email).row("Validity", "10 minutes"),
+                "Verification code sent: " + email, "A 6-digit verification code was sent to this account. The code is not included in this copy.");
     }
 
     private long consume(String token, String purpose) {

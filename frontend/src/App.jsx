@@ -21,6 +21,7 @@ const Register = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Reg
 const Forgot = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Forgot })));
 const Reset = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Reset })));
 const Verify = lazy(() => import("./pages/Auth").then((m) => ({ default: m.Verify })));
+const VerifyEmail = lazy(() => import("./pages/Auth").then((m) => ({ default: m.VerifyEmail })));
 const Faq = lazy(() => import("./pages/Info").then((m) => ({ default: m.Faq })));
 const Returns = lazy(() => import("./pages/Info").then((m) => ({ default: m.Returns })));
 const Privacy = lazy(() => import("./pages/Info").then((m) => ({ default: m.Privacy })));
@@ -83,16 +84,18 @@ export default function App() {
             <Route path="privacy" element={<Privacy />} />
             <Route path="terms" element={<Terms />} />
             <Route path="contact" element={<Contact />} />
-            <Route path="login" element={<Login />} />
-            <Route path="register" element={<Register />} />
-            <Route path="forgot" element={<Forgot />} />
-            <Route path="reset" element={<Reset />} />
-            <Route path="verify" element={<Verify />} />
             <Route path="wishlist" element={guard(<Wishlist />)} />
             <Route path="orders/:id" element={guard(<OrderDetail />)} />
             <Route path="requests/:id" element={guard(<RequestDetail />)} />
             <Route path="*" element={<NotFound />} />
           </Route>
+          {/* Auth pages are full pages with no site header, footer or side panel. */}
+          <Route path="login" element={<Login />} />
+          <Route path="register" element={<Register />} />
+          <Route path="forgot" element={<Forgot />} />
+          <Route path="reset" element={<Reset />} />
+          <Route path="verify" element={<Verify />} />
+          <Route path="verify-email" element={<VerifyEmail />} />
           {/* Dashboard pages have their own frame: no landing page navbar or footer. */}
           <Route path="account" element={guard(<CustomerDashboard />)} />
           <Route path="admin/*" element={guard(<AdminLayout />, { staff: true })} />

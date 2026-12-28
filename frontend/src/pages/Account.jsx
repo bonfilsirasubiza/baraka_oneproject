@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Bell, CalendarCheck, CheckCheck, ClipboardList, Download, FileText, Heart, LayoutDashboard, Lock, Mail, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User } from "lucide-react";
+import { Bell, CalendarCheck, CheckCheck, ClipboardList, Download, FileText, Heart, LayoutDashboard, Lock, Mail, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User, Wallet } from "lucide-react";
 import { api, download, errorText, useApi, useAction } from "../lib/api";
 import { catalogApi, orderApi, paymentApi, serviceApi } from "../services";
 import { cart } from "../lib/cart";
@@ -18,7 +18,7 @@ import { AnimatedCounter, Stagger, StaggerItem } from "../components/Reveal";
 
 const TABS = [
   ["overview", "Overview", LayoutDashboard], ["orders", "My orders", Package], ["bookings", "Bookings", CalendarCheck],
-  ["requests", "Service requests", Sparkles], ["favorites", "Favorites", Heart],
+  ["requests", "Service requests", Sparkles], ["wallet", "Wallet", Wallet], ["favorites", "Favorites", Heart],
   ["notifications", "Notifications", Bell], ["support", "Support tickets", MessageSquare], ["profile", "Profile & privacy", User],
 ];
 
@@ -88,6 +88,69 @@ function RequestsTable({ requests, compact }) {
       { key: "status", label: "Status", render: (r) => <Badge value={r.status} /> },
       { key: "actions", label: "", render: (r) => <Link to={`/requests/${r.id}`} className="btn-outline btn-sm">View</Link> },
     ]} />
+  );
+}
+
+function WalletTab() {
+  const q = useApi("/wallet");
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const backToCheckout = params.get("return") === "checkout";
+  const [amount, setAmount] = useState("5000");
+  const key = useRef(crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
+  const topup = useAction((v) => api.post("/wallet/topup", { amount: Number(v.amount) }, { headers: { "Idempotency-Key": key.current } }), () => {
+    key.current = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+    toast.success("Test money added to your wallet");
+    /* Came from checkout: go back to the payment step with the checkout draft restored. */
+    if (backToCheckout) navigate("/checkout?step=2", { replace: true });
+  });
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h2 className="text-lg font-bold">Wallet</h2><p className="text-xs text-ink-muted">Top up with test RWF and pay for orders. Every amount is TEST MONEY and has no real value.</p></div>
+        <span className="rounded-full bg-warning/20 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-ink">TEST MONEY</span>
+      </div>
+      {backToCheckout && (
+        <div className="card-flat flex flex-wrap items-center justify-between gap-2 border-brand/40 bg-brand/5 text-sm">
+          <span>Top up your test wallet. After the top up, we send you back to the checkout payment step.</span>
+          <Link to="/checkout?step=2" className="btn-outline btn-sm">Back to checkout</Link>
+        </div>
+      )}
+      <Query q={q} skeleton={<Loading label="Loading wallet" />}>
+        {(w) => !w.enabled ? (
+          <p className="card-flat text-sm">The test wallet is disabled on the live site.</p>
+        ) : (
+          <>
+            <div className="card-flat flex flex-wrap items-end justify-between gap-3 border-warning/40 bg-warning/10">
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Test wallet balance (TEST MONEY)</p><p className="text-3xl font-extrabold tabular-nums">{money(w.balance)}</p></div>
+              <p className="text-2xs text-ink-muted">Test money only. It cannot be withdrawn or exchanged for real cash.</p>
+            </div>
+            <section className="card-flat">
+              <h3 className="mb-2 text-sm font-bold">Top up (test RWF)</h3>
+              {topup.isError && <p role="alert" className="mb-2 rounded-control bg-danger/10 px-3 py-2 text-sm text-danger">{errorText(topup.error)}</p>}
+              {topup.isSuccess && <p role="status" className="mb-2 rounded-control bg-success/10 px-3 py-2 text-sm text-success">Added test money. New balance: {money(topup.data?.data?.balance ?? w.balance)}</p>}
+              <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); const n = Number(amount); if (Number.isFinite(n) && n >= 100 && n <= 1000000) topup.mutate({ amount }); }}>
+                <div className="min-w-40 flex-1"><label htmlFor="wallet-amount" className="label">Amount in RWF (100 to 1,000,000)</label><input id="wallet-amount" type="number" min="100" max="1000000" step="100" className="input" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+                <button type="submit" className="btn-primary" disabled={topup.isPending}>{topup.isPending ? "Adding…" : "Top up TEST MONEY"}</button>
+              </form>
+            </section>
+            <section>
+              <h3 className="mb-2 text-sm font-bold">History</h3>
+              {!w.transactions?.length ? <Empty icon={Wallet} message="No test wallet transactions yet." /> : (
+                <Table rows={w.transactions} empty="No transactions." columns={[
+                  { key: "createdAt", label: "When", render: (r) => <span className="whitespace-nowrap text-xs">{when(r.createdAt)}</span> },
+                  { key: "type", label: "Type", render: (r) => <Badge value={r.type} /> },
+                  { key: "amount", label: "Amount (TEST MONEY)", render: (r) => <strong className={r.direction === "CREDIT" ? "text-success" : "text-danger"}>{r.direction === "CREDIT" ? "+" : "−"}{money(r.amount)}</strong> },
+                  { key: "balanceAfter", label: "Balance after", render: (r) => money(r.balanceAfter) },
+                  { key: "reference", label: "Reference" },
+                  { key: "note", label: "Note", render: (r) => <span className="text-xs text-ink-muted">{r.note || "—"}</span> },
+                ]} />
+              )}
+            </section>
+          </>
+        )}
+      </Query>
+    </section>
   );
 }
 
@@ -301,6 +364,7 @@ export function Account() {
             {tab === "orders" && <section><h2 className="mb-3 text-lg font-bold">My orders</h2><OrdersTable orders={orders.data} /></section>}
             {tab === "bookings" && <MyBookings />}
             {tab === "requests" && <section><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Digital service requests</h2><Link to="/services" className="btn-primary btn-sm">New request</Link></div><RequestsTable requests={requests.data} /></section>}
+            {tab === "wallet" && <WalletTab />}
             {tab === "favorites" && <section><Wishlist /></section>}
             {tab === "notifications" && <Notifications notes={notes.data} read={read} />}
             {tab === "support" && <section><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Support tickets</h2><Link to="/support" className="btn-primary btn-sm">Open support page</Link></div><Tickets /></section>}
@@ -381,7 +445,7 @@ export function OrderDetail() {
             {params.get("new") === "1" && (
               <div role="status" className="flex items-start gap-3 rounded-card border border-success/30 bg-success/10 p-4">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" />
-                <div><p className="font-bold text-success">Order placed successfully</p><p className="text-sm text-ink-muted">Your order number is <b>{o.number}</b>. {o.paymentMethod === "COD" ? "Pay in cash when your order arrives." : ["CASH"].includes(o.paymentMethod) ? "Pay at the store when you collect." : o.paymentStatus === "PAID" ? "We received your payment." : "Complete payment below to speed up processing."}</p></div>
+                <div><p className="font-bold text-success">Order placed successfully</p><p className="text-sm text-ink-muted">Your order number is <b>{o.number}</b>. {o.paymentMethod === "COD" ? "Pay in cash when your order arrives." : ["CASH"].includes(o.paymentMethod) ? "Pay at the store when you collect." : o.paymentMethod === "TEST_WALLET" && o.paymentStatus === "PAID" ? "Paid with Test Wallet (TEST MONEY)." : o.paymentStatus === "PAID" ? "We received your payment." : "Complete payment below to speed up processing."}</p></div>
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -743,6 +743,59 @@ export function AuditLog() {
   );
 }
 
+export function WalletTransactions() {
+  const [page, setPage] = useState(0);
+  const [filters, setFilters] = useState({ q: "", type: "" });
+  const q = useApi("/admin/wallet-transactions", { ...filters, page }, { placeholderData: (p) => p });
+  const setFilter = (key, value) => { setFilters((f) => ({ ...f, [key]: value })); setPage(0); };
+  const rows = q.data?.items ?? [];
+  const exportCsv = () => {
+    const head = ["createdAt", "userName", "email", "type", "direction", "amount", "balanceAfter", "reference", "orderNumber", "note"];
+    const csv = [head.join(","), ...rows.map((r) => [r.createdAt, r.fullName, r.email, r.type, r.direction, r.amount, r.balanceAfter, r.reference, r.orderNumber, r.note].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = "wallet-transactions.csv"; a.click(); URL.revokeObjectURL(url);
+    toast.success("Wallet transactions page exported");
+  };
+  return (
+    <>
+      <PageHeader eyebrow="Test wallet" title="Wallet transactions" subtitle="Customer test wallet history (TEST MONEY only). You see this page because your role allows wallet viewing.">
+        <button type="button" className="btn-outline btn-sm" onClick={exportCsv} disabled={!rows.length}><Download className="h-3.5 w-3.5" />Export CSV</button>
+      </PageHeader>
+      <div role="note" className="mb-3 rounded-control border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-ink">All wallet amounts are <b>TEST MONEY</b> and have no real value. The wallet is disabled on the live site.</div>
+      <div className="card-flat mb-3 flex flex-wrap items-end gap-2">
+        <div className="relative min-w-48 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+          <input className="input pl-9" placeholder="Search customer, email, reference or order" aria-label="Search wallet transactions" value={filters.q} onChange={(e) => setFilter("q", e.target.value)} />
+        </div>
+        <select className="input w-40" aria-label="Filter by type" value={filters.type} onChange={(e) => setFilter("type", e.target.value)}>
+          <option value="">All types</option>
+          <option value="TOPUP">Top up</option>
+          <option value="PAYMENT">Payment</option>
+          <option value="REFUND">Refund</option>
+        </select>
+        <button type="button" className="btn-ghost btn-sm" onClick={() => { setFilters({ q: "", type: "" }); setPage(0); }}>Clear</button>
+      </div>
+      <Query q={q} skeleton={<Loading />}>
+        {(d) => (
+          <>
+            <Table rows={d.items} empty="No wallet transactions match." columns={[
+              { key: "createdAt", label: "When", render: (r) => <span className="whitespace-nowrap text-xs">{when(r.createdAt)}</span> },
+              { key: "fullName", label: "Customer", render: (r) => <><span className="block font-semibold">{r.fullName}</span><span className="block text-2xs text-ink-muted">{r.email}</span></> },
+              { key: "type", label: "Type", render: (r) => <Badge value={r.type} /> },
+              { key: "amount", label: "Amount (TEST MONEY)", render: (r) => <strong className={r.direction === "CREDIT" ? "text-success" : "text-danger"}>{r.direction === "CREDIT" ? "+" : "−"}{money(r.amount)}</strong> },
+              { key: "balanceAfter", label: "Balance after", render: (r) => money(r.balanceAfter) },
+              { key: "reference", label: "Reference" },
+              { key: "orderNumber", label: "Order", render: (r) => r.orderNumber ?? "—" },
+              { key: "note", label: "Note", render: (r) => <span className="block max-w-48 truncate text-2xs text-ink-muted" title={r.note ?? ""}>{r.note ?? "—"}</span> },
+            ]} />
+            <Pager data={d} page={page} setPage={setPage} />
+          </>
+        )}
+      </Query>
+    </>
+  );
+}
+
 export function EmailLog() {
   const { isSuperAdmin } = useAuth();
   const [page, setPage] = useState(0);

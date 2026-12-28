@@ -6,7 +6,7 @@ import { Tickets } from "../Services";
 import { RequestQueue } from "./RequestQueue";
 import ResourcePage from "./ResourcePage";
 import { Deliveries, Inventory, Orders, Pos } from "./Operations";
-import { AuditLog, Dashboard, EmailLog, Refunds, Reports, Settings as SettingsPage, Users as UsersPage } from "./Management";
+import { AuditLog, Dashboard, EmailLog, Refunds, Reports, Settings as SettingsPage, Users as UsersPage, WalletTransactions } from "./Management";
 import { HealthCheck } from "./HealthCheck";
 import StyleGuide from "./StyleGuide";
 import Shell from "../dashboard/Shell";
@@ -29,6 +29,7 @@ const PAGES = [
   ["style-guide", null, null, StyleGuide],
   ["audit", ["ROLE_MANAGE", "AUDIT_LOG_READ"], "all", AuditLog],
   ["email-log", ["ROLE_MANAGE"], "any", EmailLog],
+  ["wallet-transactions", ["WALLET_VIEW"], "any", WalletTransactions],
 ];
 
 export default function AdminLayout() {

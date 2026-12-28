@@ -39,6 +39,7 @@ import rw.baraka.common.Audit;
 import rw.baraka.common.Db;
 import rw.baraka.common.Hashing;
 import rw.baraka.notify.Notify;
+import rw.baraka.wallet.WalletService;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -71,12 +72,14 @@ public class OrderController {
     private final Audit audit;
     private final ObjectMapper json;
     private final Notify notify;
+    private final WalletService wallet;
 
-    public OrderController(Db db, Audit audit, ObjectMapper json, Notify notify) {
+    public OrderController(Db db, Audit audit, ObjectMapper json, Notify notify, WalletService wallet) {
         this.db = db;
         this.audit = audit;
         this.json = json;
         this.notify = notify;
+        this.wallet = wallet;
     }
 
     @PostMapping("/orders/checkout")
@@ -86,19 +89,26 @@ public class OrderController {
         // Scope the key to the caller so one customer can never read another's order with it.
         Long id = db.value(Long.class, "SELECT place_order(?,?,?,?::jsonb,?,?,?,?,?)", user.id(), c.contactName(),
                 c.contactPhone(), write(c.items()), c.paymentMethod(), c.zoneId(), c.address(), c.coupon(), Hashing.sha256(user.id() + ":" + key));
-        Map<String, Object> created = db.one("SELECT o.number,o.total,o.payment_method,o.customer_id,u.full_name,u.email FROM orders o "
+        Map<String, Object> created = db.one("SELECT o.number,o.total,o.payment_method,o.payment_status,o.customer_id,u.full_name,u.email FROM orders o "
                 + "JOIN users u ON u.id=o.customer_id WHERE o.id=?", id);
         String number = String.valueOf(created.get("number"));
         String customerName = String.valueOf(created.get("fullName"));
         String customerEmail = String.valueOf(created.get("email"));
-        Notify.Event e = notify.event("ORDER_PLACED", Notify.Actor.of(user), "Order " + number + " placed")
-                .status("PENDING").link("/orders/" + id)
+        boolean paidNow = false;
+        if ("TEST_WALLET".equals(c.paymentMethod())) {
+            // Debits the wallet in the same transaction. The order is marked PAID by the server only after the debit succeeds.
+            paidNow = wallet.payOrder(user.id(), id, number);
+        }
+        Notify.Event e = notify.event(paidNow ? "PAYMENT_RECEIVED" : "ORDER_PLACED", Notify.Actor.of(user), "Order " + number + " placed")
+                .status(paidNow ? "PAID" : "PENDING").link("/orders/" + id)
                 .row("Order", number).row("Total", "RWF " + money(created.get("total")))
                 .row("Payment method", String.valueOf(created.get("paymentMethod")))
                 .row("Delivery address", c.address());
-        notify.customer(e, user.id(), customerName, customerEmail, "Order " + number + " received",
-                "Thank you. We received your order and will contact you about payment and delivery.");
-        notify.admins(e, "ORDER_MANAGE", "New order " + number, "A customer placed a new order. Review it and continue the process.");
+        notify.customer(e, user.id(), customerName, customerEmail, "Order " + number + (paidNow ? " paid and received" : " received"),
+                paidNow ? "We received your TEST WALLET payment and your order is confirmed. TEST MONEY has no real value."
+                        : "Thank you. We received your order and will contact you about payment and delivery.");
+        notify.admins(e, "ORDER_MANAGE", "New order " + number, paidNow ? "A customer placed and paid for a new order with the test wallet (TEST MONEY)."
+                : "A customer placed a new order. Review it and continue the process.");
         return ApiResponse.ok(detail(id));
     }
 

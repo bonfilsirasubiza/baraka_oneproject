@@ -45,6 +45,9 @@ app:
   payments:
     mode: ${PAYMENTS_MODE:disabled}   # sandbox | disabled
     webhook-secret: ${PAYMENTS_WEBHOOK_SECRET:}
+  wallet:
+    # Test wallet (TEST MONEY). Off by default; the live site must keep it off.
+    test-enabled: ${TEST_WALLET_ENABLED:false}
   bootstrap:
     email: ${BOOTSTRAP_ADMIN_EMAIL:}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
@@ -55,3 +58,6 @@ spring:
 app:
   # Development default: the Vite dev server ports. Override with CORS_ORIGINS when needed.
   cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
+  wallet:
+    # The test wallet is available on the development site only.
+    test-enabled: ${TEST_WALLET_ENABLED:true}
