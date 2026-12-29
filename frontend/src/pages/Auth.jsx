@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { api, errorText } from "../lib/api";
 import { dashboardPath, useAuth } from "../lib/auth";
 import { Form } from "../components/Form";
@@ -14,6 +14,9 @@ function Shell({ title, subtitle, children }) {
       <Seo title={`${title} — BARAKA RWANDA`} description={subtitle || `${title} — BARAKA RWANDA account`} />
       <main className="w-full max-w-md">
         <div className="rounded-modal border border-line bg-card p-6 shadow-e2 sm:p-8">
+          <Link to="/" aria-label="Back to home" title="Back to home" className="-ml-2 mb-2 inline-flex items-center gap-1.5 rounded-control px-2 py-1.5 text-sm font-semibold text-ink-muted transition hover:bg-elevated hover:text-ink">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to home
+          </Link>
           <h1 className="h1 text-center text-3xl sm:text-4xl">{title}</h1>
           {subtitle && <p className="mt-2 text-center text-base text-ink-muted">{subtitle}</p>}
           <div className="mt-6">{children}</div>

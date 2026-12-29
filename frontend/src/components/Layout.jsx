@@ -19,11 +19,11 @@ import RippleLayer from "./Ripple";
 
 /** Baraka logo: the B mark (icon.svg), with the name when there is room. On small phones only the B mark shows. */
 export const Logo = ({ light = false, compact = false, alwaysText = false }) => (
-  <Link to="/" className="group flex shrink-0 items-center gap-2.5 font-display font-extrabold tracking-tight" aria-label="BARAKA RWANDA home">
+  <Link to="/" className="group flex shrink-0 items-center gap-2 font-display font-extrabold tracking-tight xs:gap-2.5" aria-label="BARAKA RWANDA home">
     <img src="/icon.svg" alt="" width="36" height="36" className="h-9 w-9 rounded-xl ring-1 ring-line transition duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none" />
     {!compact && (
-      <span className={cn("text-[15px] leading-none tracking-wide sm:text-base", alwaysText ? "inline" : "hidden xs:inline", light ? "text-on-brand" : "text-ink")}>
-        BARAKA <span className="hidden text-brand sm:inline">RWANDA</span>
+      <span className={cn("text-[13px] leading-none tracking-wide xs:text-[15px] sm:text-base", light ? "text-on-brand" : "text-ink")}>
+        BARAKA <span className="text-brand">RWANDA</span>
       </span>
     )}
   </Link>
@@ -231,7 +231,7 @@ function Header() {
       {/* One single navbar row on desktop: logo, menu links, cart and account. */}
       <div className={cn("page-wrap relative flex items-center gap-2 transition-all duration-200 sm:gap-3", scrolled ? "py-2" : "py-3")}>
         <button type="button" className="btn-icon text-ink lg:hidden" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></button>
-        <Logo compact={scrolled} />
+        <Logo />
         <nav aria-label="Main" className="mx-auto hidden shrink-0 items-center gap-0.5 lg:flex">
           <NavItem to="/shop" end>{t("nav.shop")}</NavItem>
           <MegaMenu />
