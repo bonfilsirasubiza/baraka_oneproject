@@ -166,7 +166,7 @@ function MegaMenu() {
                   {(store?.categories ?? []).map((c) => (
                     <button key={c.id} type="button" onClick={() => go(`/shop?category=${c.id}`)}
                       className="group flex items-center gap-3 rounded-control border border-transparent p-2 text-left transition hover:border-line hover:bg-elevated">
-                      <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-control bg-white ring-1 ring-line" aria-hidden="true">
+                      <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-control" aria-hidden="true">
                         {(() => {
                           const img = categoryImage(c.name);
                           const Icon = CATEGORY_ICON[c.name] ?? PlugZap;

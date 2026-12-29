@@ -104,8 +104,6 @@ function DeviceStage({ slide, calm }) {
       role="img"
       aria-label={alt}
     >
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/10 blur-3xl sm:h-[30rem] sm:w-[30rem]" />
-
       <motion.div
         className="relative aspect-[5/4] w-full max-w-[36rem] [transform-style:preserve-3d]"
         style={calm ? undefined : { rotateX, rotateY, transformPerspective: 1200 }}
@@ -125,9 +123,6 @@ function DeviceStage({ slide, calm }) {
           className="absolute left-[2%] top-[4%] z-20 h-[86%] [transform:translateZ(30px)]"
         />
 
-        {/* Floor shadows */}
-        <div aria-hidden="true" className="absolute bottom-[14%] left-[8%] h-4 w-32 rounded-full bg-black/15 blur-xl" />
-        <div aria-hidden="true" className="absolute bottom-[6%] right-[10%] h-5 w-40 rounded-full bg-black/15 blur-xl" />
       </motion.div>
     </div>
   );
