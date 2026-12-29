@@ -133,3 +133,10 @@ Status: `[x]` done, `[~]` partly done, `[ ]` not done. Updated after each phase.
 - Real browser (signed-in preview, real Spring Boot + PostgreSQL): home headings and hero colours correct; horizontal overflow at 320, 390, 768, 1024, 1440, 1920 px = none (scrollWidth − innerWidth = −15 scrollbar); search suggestions work ("power" → Oraimo power bank); `/about` and `/login` render, Back to home link present; customer sign-in works; Payments and Addresses tabs render; `/delivery` blocks a customer; checkout step 2 shows cell, village, landmark and save checkbox.
 - Browser console: no page errors. Expected noise: `401` from the guest session refresh, `403` on `manifest.webmanifest` from the preview proxy (the same file returns 200 from the local server on port 3000).
 - Not tested: Playwright e2e (no Chromium in VM), delivery rider flow with a real rider account, checkout order submit after the address change, Lighthouse/LCP/INP/CLS, screen reader, virtual keyboard on a real phone.
+
+## i18n: Kinyarwanda and French for public pages (Dec 2026)
+- Added `useTranslation` / `t()` to home, shop, product, cart, checkout, account (incl. order and request detail), services, support/tickets and info pages, plus Layout chrome, SearchBox, CompareTray, CartDrawer, FlashSale, ProductCard, HomeSections, ui Pager and `lib/format.js` (`words`, `stockLabel`, `promoText`).
+- New namespaces in `en.json`, `rw.json`, `fr.json`: common, search, compare, cart, flash, stock, promo, testimonials, faq, home, words, chrome, ui, shop, product, co, info, acct, svc. English text is unchanged.
+- Tools: `scripts/i18n-merge.mjs` (merge JSON into the three locales) and `scripts/check-i18n-keys.mjs` (checks 780 used keys exist in all locales; 0 missing).
+- Not translated yet: admin screens, staff dashboard, rider page (`pages/delivery/DeliveryDashboard.jsx`), and data from the database (product names, category names, settings).
+- rw/fr text is machine-assisted and needs human review (see `_review` note in each locale file).

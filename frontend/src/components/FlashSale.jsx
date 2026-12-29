@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowRight, Zap } from "lucide-react";
 import { promoText } from "../lib/format";
 import { cn } from "../lib/cn";
@@ -18,6 +19,7 @@ function useRemaining(to) {
 
 /** Live countdown for a real promotion end date. Renders nothing when there is no future end date. */
 export function Countdown({ to, onDark = false, className }) {
+  const { t } = useTranslation();
   const left = useRemaining(to);
   if (left <= 0) return null;
   const total = Math.floor(left / 1000);
@@ -28,12 +30,12 @@ export function Countdown({ to, onDark = false, className }) {
     [total % 60, "sec"],
   ];
   return (
-    <span role="timer" aria-label={`Offer ends in ${parts[0][0]} days ${parts[1][0]} hours ${parts[2][0]} minutes`}
+    <span role="timer" aria-label={t("flash.endsAria", { d: parts[0][0], h: parts[1][0], m: parts[2][0] })}
       className={cn("inline-flex items-center gap-1.5", className)}>
       {parts.map(([value, label]) => (
         <span key={label} className={cn("flex min-w-[2.6rem] flex-col items-center rounded-control px-1.5 py-1 leading-none", onDark ? "bg-white/15 text-white" : "bg-ink text-surface")}>
           <b className="text-sm font-extrabold tabular-nums">{String(value).padStart(2, "0")}</b>
-          <small className="mt-0.5 text-[9px] font-bold uppercase tracking-wide opacity-70">{label}</small>
+          <small className="mt-0.5 text-[9px] font-bold uppercase tracking-wide opacity-70">{t(`flash.unit.${label}`)}</small>
         </span>
       ))}
     </span>
@@ -53,25 +55,26 @@ export function timedPromotions(campaigns) {
 
 /* Calm limited-time offer strip (white/gray). Hidden when no timed offer is live. */
 export function FlashSaleStrip({ campaigns, className }) {
+  const { t } = useTranslation();
   const timed = timedPromotions(campaigns);
   if (timed.length === 0) return null;
   const [first, ...rest] = timed;
   return (
-    <section aria-label="Limited-time offers" className={cn("rounded-modal border border-line bg-elevated p-5 shadow-e1 sm:p-6", className)}>
+    <section aria-label={t("flash.aria")} className={cn("rounded-modal border border-line bg-elevated p-5 shadow-e1 sm:p-6", className)}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-2xs font-bold uppercase tracking-wider text-ink-muted">
-            <Zap className="h-3.5 w-3.5" aria-hidden="true" />Limited-time offer
+            <Zap className="h-3.5 w-3.5" aria-hidden="true" />{t("flash.badge")}
           </p>
           <h2 className="mt-2 text-xl font-extrabold leading-tight sm:text-2xl">{first.name}</h2>
-          <p className="mt-1 max-w-xl text-sm text-ink-muted">{promoText(first)}. It is applied automatically at checkout while the offer lasts.</p>
+          <p className="mt-1 max-w-xl text-sm text-ink-muted">{t("flash.applied", { promo: promoText(first) })}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div>
-            <p className="mb-1.5 text-2xs font-bold uppercase tracking-wider text-ink-muted">Ends in</p>
+            <p className="mb-1.5 text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("flash.endsIn")}</p>
             <Countdown to={first.endsAt} />
           </div>
-          <Link to="/promotions" className="btn-primary">Shop the sale <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+          <Link to="/promotions" className="btn-primary">{t("flash.shopSale")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
       </div>
       {rest.length > 0 && (

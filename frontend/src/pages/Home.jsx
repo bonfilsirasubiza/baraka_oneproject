@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Building2, Cog, FileText, Flashlight, Landmark, Lightbulb, MessageCircle, Phone,
   PlugZap, BatteryCharging, Radio, Receipt, ShieldCheck, ShoppingBag, SlidersHorizontal, Smartphone, Truck, Wallet, Zap } from "lucide-react";
@@ -19,7 +20,7 @@ import SmartImage from "../components/SmartImage";
 import Seo from "../components/Seo";
 import ScrambleText from "../components/effects/ScrambleText";
 import { CATEGORY_IMAGES } from "../data/images";
-import { money } from "../lib/format";
+import { money, words } from "../lib/format";
 
 /* Kept electronics only — icons and labels for the category chips. */
 const CATEGORY_META = {
@@ -34,17 +35,18 @@ const CATEGORY_META = {
 
 /* The eight services. Kept in sync with the database; easy to extend. */
 const SERVICES = [
-  { key: "irembo", name: "Irembo", title: "Irembo", desc: "Online applications help.", icon: FileText },
-  { key: "rra", name: "RRA", title: "RRA", desc: "Declaration and payment.", icon: Receipt },
-  { key: "rdb", name: "RDB", title: "RDB", desc: "Business registration and more.", icon: Building2 },
-  { key: "rssb", name: "RSSB", title: "RSSB", desc: "Social security help.", icon: ShieldCheck },
-  { key: "rura", name: "RURA", title: "RURA", desc: "Motorcycle authorisation and more.", icon: Cog },
-  { key: "bank", name: "Bank Agent", title: "Bank Agent", desc: "BK, BPR, Equity, I&M and others.", icon: Landmark },
-  { key: "momo", name: "Mobile Money", title: "Mobile Money", desc: "Mobile Money help.", icon: Wallet },
-  { key: "utility", name: "Utility bills", title: "Utility bills", desc: "REG electricity and WASAC water bills.", icon: Zap },
+  { key: "irembo", title: "Irembo", icon: FileText },
+  { key: "rra", title: "RRA", icon: Receipt },
+  { key: "rdb", title: "RDB", icon: Building2 },
+  { key: "rssb", title: "RSSB", icon: ShieldCheck },
+  { key: "rura", title: "RURA", icon: Cog },
+  { key: "bank", title: "Bank Agent", icon: Landmark },
+  { key: "momo", title: "Mobile Money", icon: Wallet },
+  { key: "utility", title: "Utility bills", icon: Zap },
 ];
 
 export default function Home() {
+  const { t } = useTranslation();
   const storeQ = useApi("/public/store");
   const store = storeQ.data || {};
   const settings = useMemo(() => Object.fromEntries((store.settings || []).map((s) => [s.key, s.value])), [store.settings]);
@@ -117,8 +119,8 @@ export default function Home() {
       {/* Categories */}
       <section className="section" aria-labelledby="categories-heading">
         <Reveal>
-          <Eyebrow>Shop by category</Eyebrow>
-          <h2 id="categories-heading" className="h2"><ScrambleText text="Find what you need" /></h2>
+          <Eyebrow>{t("home.categoriesEyebrow")}</Eyebrow>
+          <h2 id="categories-heading" className="h2"><ScrambleText text={t("home.findNeed")} /></h2>
         </Reveal>
         {storeQ.isPending ? (
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton h-32 rounded-card" />)}</div>
@@ -146,7 +148,7 @@ export default function Home() {
             })}
           </Stagger>
         ) : (
-          <Empty className="mt-5" icon={ShoppingBag} message="Categories will appear here when products are published." action={<Link to="/shop" className="btn-primary btn-sm">Browse shop</Link>} />
+          <Empty className="mt-5" icon={ShoppingBag} message={t("home.categoriesEmpty")} action={<Link to="/shop" className="btn-primary btn-sm">{t("home.browseShop")}</Link>} />
         )}
       </section>
 
@@ -154,13 +156,13 @@ export default function Home() {
       <section id="featured" className="section" aria-labelledby="featured-heading">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><Eyebrow>Shop</Eyebrow><h2 id="featured-heading" className="h2"><ScrambleText text="Featured products" /></h2><p className="text-sm text-ink-muted">A short selection. Use the chips to filter quickly.</p></div>
-            <Link to="/shop" className="btn-outline btn-sm">View all products <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+            <div><Eyebrow>{t("home.shopEyebrow")}</Eyebrow><h2 id="featured-heading" className="h2"><ScrambleText text={t("home.featured")} /></h2><p className="text-sm text-ink-muted">{t("home.featuredSub")}</p></div>
+            <Link to="/shop" className="btn-outline btn-sm">{t("home.viewAll")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
           </div>
-          <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter featured products by category">
+          <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t("home.filterGroup")}>
             {chips.map((slug) => {
               const meta = CATEGORY_META[slug]; const Icon = meta?.icon;
-              const label = slug === "All" ? "All" : (meta?.label || categories.find((c) => c.slug === slug)?.name || slug);
+              const label = slug === "All" ? t("home.all") : (meta?.label || categories.find((c) => c.slug === slug)?.name || slug);
               return (
                 <button key={slug} type="button" onClick={() => setChip(slug)} aria-pressed={chip === slug}
                   className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition active:scale-95", chip === slug ? "border-brand bg-brand text-on-brand" : "border-line bg-card hover:border-brand")}>
@@ -172,7 +174,7 @@ export default function Home() {
         </Reveal>
 
         {storeQ.isLoading && (
-          <div className="mt-6 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4" role="status" aria-label="Loading featured products">
+          <div className="mt-6 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4" role="status" aria-label={t("home.loadingFeatured")}>
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="card-flat overflow-hidden p-0"><div className="skeleton aspect-square w-full rounded-none" /><div className="space-y-2 p-3"><div className="skeleton h-4 w-2/3" /><div className="skeleton h-4 w-1/3" /><div className="skeleton h-9 w-full" /></div></div>
             ))}
@@ -180,9 +182,9 @@ export default function Home() {
         )}
         {storeQ.isError && !featured.length && (
           <div className="mt-6 rounded-card border border-line bg-elevated p-5 text-sm" role="alert">
-            <p className="font-semibold">We could not load the featured products.</p>
-            <p className="mt-1 text-ink-muted">Check your connection and try again.</p>
-            <button type="button" className="btn-outline btn-sm mt-3" onClick={() => storeQ.refetch()}>Try again</button>
+            <p className="font-semibold">{t("home.featuredError")}</p>
+            <p className="mt-1 text-ink-muted">{t("home.checkConn")}</p>
+            <button type="button" className="btn-outline btn-sm mt-3" onClick={() => storeQ.refetch()}>{t("common.tryAgain")}</button>
           </div>
         )}
         {shownFeatured.length > 0 && !storeQ.isLoading ? (
@@ -196,7 +198,7 @@ export default function Home() {
             </AnimatePresence>
           </div>
         ) : !storeQ.isLoading && !storeQ.isError && (
-          <Empty className="mt-6" icon={ShoppingBag} message="No products have been published yet. Check back soon." />
+          <Empty className="mt-6" icon={ShoppingBag} message={t("home.noProducts")} />
         )}
       </section>
 
@@ -209,8 +211,8 @@ export default function Home() {
         <section className="section" aria-labelledby="new-arrivals-heading">
           <Reveal>
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><Eyebrow>Just in</Eyebrow><h2 id="new-arrivals-heading" className="h2"><ScrambleText text="New arrivals" /></h2></div>
-              <Link to="/shop?sort=new" className="btn-outline btn-sm">See all <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+              <div><Eyebrow>{t("home.justIn")}</Eyebrow><h2 id="new-arrivals-heading" className="h2"><ScrambleText text={t("home.newArrivals")} /></h2></div>
+              <Link to="/shop?sort=new" className="btn-outline btn-sm">{t("home.seeAll")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             </div>
           </Reveal>
           <Carousel3D items={latest} ariaLabel="New arrivals carousel" className="mt-4" renderItem={(p) => <ProductCard p={p} />} />
@@ -222,8 +224,8 @@ export default function Home() {
         <section className="section" aria-labelledby="best-sellers-heading">
           <Reveal>
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><Eyebrow>Popular</Eyebrow><h2 id="best-sellers-heading" className="h2"><ScrambleText text="Best sellers" /></h2></div>
-              <Link to="/shop?sort=popular" className="btn-outline btn-sm">Shop best sellers <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+              <div><Eyebrow>{t("home.popular")}</Eyebrow><h2 id="best-sellers-heading" className="h2"><ScrambleText text={t("home.bestSellers")} /></h2></div>
+              <Link to="/shop?sort=popular" className="btn-outline btn-sm">{t("home.shopBest")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             </div>
           </Reveal>
           <div className="mt-5 grid grid-cols-1 items-stretch gap-3 min-[480px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -237,11 +239,11 @@ export default function Home() {
         <ImageTrail images={showcaseImages} className="rounded-modal border border-line bg-elevated shadow-e1">
           <div className="relative z-10 flex flex-col items-start gap-4 p-6 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <Eyebrow>In the shop</Eyebrow>
-              <h2 id="showcase-heading" className="h2 mb-0">Phones, lights, power and more.</h2>
-              <p className="mt-2 max-w-lg text-sm text-ink-muted">Run your pointer over this panel to see real product photos. On a phone, tap the panel.</p>
+              <Eyebrow>{t("home.inShop")}</Eyebrow>
+              <h2 id="showcase-heading" className="h2 mb-0">{t("home.showcaseTitle")}</h2>
+              <p className="mt-2 max-w-lg text-sm text-ink-muted">{t("home.showcaseSub")}</p>
             </div>
-            <Link to="/shop" className="btn-primary">Browse the shop <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+            <Link to="/shop" className="btn-primary">{t("home.browseTheShop")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
           </div>
         </ImageTrail>
       </section>
@@ -250,8 +252,8 @@ export default function Home() {
       {brands.length > 0 && (
         <section className="section" aria-labelledby="brands-heading">
           <Reveal>
-            <Eyebrow>Brands</Eyebrow>
-            <h2 id="brands-heading" className="h2"><ScrambleText text="Brands we sell" /></h2>
+            <Eyebrow>{t("home.brandsEyebrow")}</Eyebrow>
+            <h2 id="brands-heading" className="h2"><ScrambleText text={t("home.brandsTitle")} /></h2>
           </Reveal>
           <div className="mt-4 flex flex-wrap gap-2">
             {brands.map((b) => <Link key={b.id} to={`/shop?brand=${b.id}`} className="chip min-h-11 px-4 text-sm">{b.name}</Link>)}
@@ -265,36 +267,36 @@ export default function Home() {
       {/* Delivery and payment information */}
       <section className="section" aria-labelledby="delivery-heading">
         <Reveal>
-          <Eyebrow>Delivery and payment</Eyebrow>
-          <h2 id="delivery-heading" className="h2"><ScrambleText text="Delivered to your door" /></h2>
+          <Eyebrow>{t("home.deliveryEyebrow")}</Eyebrow>
+          <h2 id="delivery-heading" className="h2"><ScrambleText text={t("home.deliveredTitle")} /></h2>
         </Reveal>
         <Stagger className="mt-2 grid gap-4 md:grid-cols-3">
           <StaggerItem className="h-full">
             <div className="card-flat h-full shadow-depth1">
               <span className="grid h-11 w-11 place-items-center rounded-full bg-brand/10 text-brand"><Truck className="h-5 w-5" aria-hidden="true" /></span>
-              <h3 className="mt-3 font-display text-base font-bold">Delivery across Rwanda</h3>
+              <h3 className="mt-3 font-display text-base font-bold">{t("home.deliveryAcross")}</h3>
               <p className="mt-1 text-sm text-ink-muted">
-                {minFee != null ? `Fees from ${money(minFee)}${minEta != null ? ` · about ${minEta} day(s)` : ""}. ` : ""}The fee and time for your area are shown at checkout before you pay.
+                {minFee != null ? t("home.deliveryFees", { fee: money(minFee), eta: minEta != null ? ` · ${t("home.aboutDays", { n: minEta })}` : "" }) : t("home.deliveryDefault")}
               </p>
-              <Link to="/support#delivery" className="link mt-3 inline-block text-xs">Delivery details</Link>
+              <Link to="/support#delivery" className="link mt-3 inline-block text-xs">{t("home.deliveryDetails")}</Link>
             </div>
           </StaggerItem>
           <StaggerItem className="h-full">
             <div className="card-flat h-full shadow-depth1">
               <span className="grid h-11 w-11 place-items-center rounded-full bg-accent/20 text-ink"><Wallet className="h-5 w-5" aria-hidden="true" /></span>
-              <h3 className="mt-3 font-display text-base font-bold">Pay your way</h3>
+              <h3 className="mt-3 font-display text-base font-bold">{t("home.payYourWay")}</h3>
               <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
-                {["MTN Mobile Money", "Airtel Money", "Bank transfer", ...(codAvailable ? ["Cash on delivery"] : [])].map((m) => <span key={m} className="rounded-control bg-elevated px-2.5 py-1.5">{m}</span>)}
+                {["MTN_MOMO", "AIRTEL_MONEY", "BANK_TRANSFER", ...(codAvailable ? ["COD"] : [])].map((m) => <span key={m} className="rounded-control bg-elevated px-2.5 py-1.5">{words(m)}</span>)}
               </div>
-              <p className="mt-2 text-xs text-ink-muted">Payments are confirmed on our server. You can also pay cash when you pick up at the store.</p>
+              <p className="mt-2 text-xs text-ink-muted">{t("home.payNote")}</p>
             </div>
           </StaggerItem>
           <StaggerItem className="h-full">
             <div className="card-flat h-full shadow-depth1">
               <span className="grid h-11 w-11 place-items-center rounded-full bg-brand/10 text-brand"><ShieldCheck className="h-5 w-5" aria-hidden="true" /></span>
-              <h3 className="mt-3 font-display text-base font-bold">Track every order</h3>
-              <p className="mt-1 text-sm text-ink-muted">See the status in your account, a delivery code for the rider, an invoice, and easy reorder or return requests.</p>
-              <Link to="/account?tab=orders" className="link mt-3 inline-block text-xs">My orders</Link>
+              <h3 className="mt-3 font-display text-base font-bold">{t("home.trackTitle")}</h3>
+              <p className="mt-1 text-sm text-ink-muted">{t("home.trackText")}</p>
+              <Link to="/account?tab=orders" className="link mt-3 inline-block text-xs">{t("home.myOrders")}</Link>
             </div>
           </StaggerItem>
         </Stagger>
@@ -303,13 +305,13 @@ export default function Home() {
       {/* Services */}
       <section id="services" className="section scroll-mt-28" aria-labelledby="services-heading">
         <Reveal>
-          <Eyebrow>Services</Eyebrow>
-          <h2 id="services-heading" className="h2">Help with the paperwork, without fixed prices</h2>
-          <p className="max-w-xl text-sm text-ink-muted">Price depends on the service you need. Send a request and we confirm the price before any work starts.</p>
+          <Eyebrow>{t("home.servicesEyebrow")}</Eyebrow>
+          <h2 id="services-heading" className="h2">{t("home.servicesTitle")}</h2>
+          <p className="max-w-xl text-sm text-ink-muted">{t("home.servicesSub")}</p>
         </Reveal>
         <Scroll3D className="mt-6">
           <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {SERVICES.map((s) => <StaggerItem key={s.key} className="h-full"><ServiceCard service={s} /></StaggerItem>)}
+            {SERVICES.map((s) => <StaggerItem key={s.key} className="h-full"><ServiceCard service={{ ...s, desc: t(`home.svc.${s.key}`) }} /></StaggerItem>)}
           </Stagger>
         </Scroll3D>
       </section>
@@ -319,14 +321,14 @@ export default function Home() {
       {/* Contact */}
       <section className="section pb-4" aria-labelledby="contact-heading">
         <Reveal className="card bg-elevated p-6 md:p-8">
-          <Eyebrow>Contact</Eyebrow>
-          <h2 id="contact-heading" className="h2">Talk to us</h2>
-          <p className="max-w-xl text-sm">Questions about a product or a service? Call us, or send a message and we will reply.</p>
+          <Eyebrow>{t("home.contactEyebrow")}</Eyebrow>
+          <h2 id="contact-heading" className="h2">{t("home.contactTitle")}</h2>
+          <p className="max-w-xl text-sm">{t("home.contactText")}</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            {phone && <a href={`tel:${phone.replace(/\s/g, "")}`} className="btn-primary"><Phone className="h-4 w-4" aria-hidden="true" /> Call {phone}</a>}
+            {phone && <a href={`tel:${phone.replace(/\s/g, "")}`} className="btn-primary"><Phone className="h-4 w-4" aria-hidden="true" /> {t("home.callUs", { phone })}</a>}
             {phone && <a href={waLink} target="_blank" rel="noreferrer" className="btn-outline"><MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp</a>}
-            <Link to="/contact" className="btn-outline">Contact page</Link>
-            <Link to="/services" className="btn-ghost">Request a service</Link>
+            <Link to="/contact" className="btn-outline">{t("home.contactPage")}</Link>
+            <Link to="/services" className="btn-ghost">{t("home.requestService")}</Link>
           </div>
           {settings.business_address && <p className="mt-4 text-sm text-ink-muted">{settings.business_address}</p>}
         </Reveal>
@@ -348,6 +350,7 @@ export default function Home() {
 
 /** Service card: icon, title, short description, price note and button. No photos. */
 function ServiceCard({ service }) {
+  const { t } = useTranslation();
   const Icon = service.icon;
   return (
     <TiltCard max={8} className="rounded-card h-full">
@@ -355,9 +358,9 @@ function ServiceCard({ service }) {
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand transition-transform duration-300 group-hover:-translate-y-0.5"><Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" /></div>
         <h3 className="mt-4 font-display text-base font-bold">{service.title}</h3>
         <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">{service.desc}</p>
-        <p className="mt-3 text-sm font-bold text-ink">Price confirmed before work</p>
-        <p className="mt-0.5 text-xs font-medium text-ink-muted">Tell us what you need. We agree the price first.</p>
-        <Link to="/services" className="btn-primary btn-sm mt-4 self-start">Book a service</Link>
+        <p className="mt-3 text-sm font-bold text-ink">{t("home.servicePrice")}</p>
+        <p className="mt-0.5 text-xs font-medium text-ink-muted">{t("home.servicePriceSub")}</p>
+        <Link to="/services" className="btn-primary btn-sm mt-4 self-start">{t("home.serviceBook")}</Link>
       </article>
     </TiltCard>
   );

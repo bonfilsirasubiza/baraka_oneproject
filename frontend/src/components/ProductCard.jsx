@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
+import i18n from "../i18n";
 import { Bell, Eye, Minus, Plus, ShieldCheck, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 import { cart, cartDrawer } from "../lib/cart";
@@ -23,16 +25,17 @@ const CONDITION_TONE = { NEW: "blue", USED: "amber", REFURBISHED: "cyan" };
 export function addToCart(product, quantity = 1) {
   if (cart.add(product, quantity)) {
     analytics.cartAdd(product.id, quantity, Number(product.discountPrice ?? product.price) * quantity);
-    toast.success(`${product.name} added to cart`, { description: money(product.discountPrice ?? product.price) });
+    toast.success(i18n.t("common.addedTitle", { name: product.name }), { description: money(product.discountPrice ?? product.price) });
     cartDrawer.open();
     return true;
   }
-  toast.error("This item is out of stock");
+  toast.error(i18n.t("common.outOfStockToast"));
   return false;
 }
 
 /** Premium card used across the shop, homepage, wishlist, compare and quick view. */
 export default function ProductCard({ p, product, variant = "grid", priority = false }) {
+  const { t } = useTranslation();
   const item = product ?? p;
   const { toggle, isWished } = useWishlistToggle();
   const { has, toggle: toggleCompare, ids } = useCompare();
@@ -43,7 +46,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
   const wished = isWished(item.id);
 
   const wishBtn = (
-    <button type="button" aria-label={wished ? `Remove ${item.name} from wishlist` : `Add ${item.name} to wishlist`} aria-pressed={wished}
+    <button type="button" aria-label={wished ? t("common.removeWishlist", { name: item.name }) : t("common.addWishlist", { name: item.name })} aria-pressed={wished}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggle(item); }}
       className={cn("z-10 grid h-11 w-11 place-items-center rounded-full border border-line/80 bg-card/95 shadow-e1 backdrop-blur transition hover:scale-105", wished ? "text-danger" : "text-ink-muted hover:text-danger")}>
       <GlassHeart active={wished} size={18} />
@@ -62,8 +65,8 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
   const compareBox = (
     <label className="flex cursor-pointer items-center gap-1.5 text-2xs font-semibold text-ink-muted" onClick={(e) => e.stopPropagation()}>
       <input type="checkbox" className="h-4 w-4 accent-brand" checked={has(item.id)} disabled={!has(item.id) && ids.length >= 4}
-        onChange={() => { if (!has(item.id) && ids.length >= 4) { toast.info("You can compare up to 4 products"); return; } toggleCompare(item.id); }} />
-      Compare
+        onChange={() => { if (!has(item.id) && ids.length >= 4) { toast.info(t("common.compareMax")); return; } toggleCompare(item.id); }} />
+      {t("common.compare")}
     </label>
   );
 
@@ -82,7 +85,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
             {!stock.inStock && <Badge value="OUT OF STOCK" />}
           </div>
           <div className="mt-auto flex items-center gap-2 pt-1">
-            <button type="button" className="btn-primary btn-sm" disabled={!stock.inStock} onClick={(e) => { fly(e, item); addToCart(item); }}><ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />Add</button>
+            <button type="button" className="btn-primary btn-sm" disabled={!stock.inStock} onClick={(e) => { fly(e, item); addToCart(item); }}><ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />{t("common.add")}</button>
             {wishBtn}
           </div>
         </div>
@@ -99,7 +102,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
         <TiltCard max={8}>
         <div className="relative flex h-full flex-col overflow-hidden rounded-card border border-line/80 bg-card shadow-depth1 transition-shadow duration-300 [transform-style:preserve-3d] hover:shadow-depth3">
         <div className="relative m-1.5 aspect-square overflow-hidden rounded-[1.15rem] bg-elevated">
-          <HoverPreview preview={previewNode} onTap={() => setQuick(true)} label={`Preview ${item.name}`} className="h-full w-full">
+          <HoverPreview preview={previewNode} onTap={() => setQuick(true)} label={t("common.preview", { name: item.name })} className="h-full w-full">
             <Link to={`/product/${item.id}`} aria-label={item.name} className="block h-full w-full">
               <FloatImage className="h-full">
                 <ProductImage product={item} priority={priority} className="h-full transition duration-500 ease-out group-hover:scale-[1.06]" />
@@ -112,7 +115,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
           </div>
           <div className="absolute right-2.5 top-2.5">{wishBtn}</div>
           <div className="absolute inset-x-2 bottom-2 flex translate-y-0 items-center justify-between gap-1.5 opacity-100 transition duration-200">
-            <button type="button" className="btn-secondary btn-sm min-w-0 grow justify-center gap-1 rounded-full border-line/70 bg-card/95 px-1.5 text-2xs font-bold shadow-e2 backdrop-blur" onClick={() => setQuick(true)}><Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Quick view</button>
+            <button type="button" className="btn-secondary btn-sm min-w-0 grow justify-center gap-1 rounded-full border-line/70 bg-card/95 px-1.5 text-2xs font-bold shadow-e2 backdrop-blur" onClick={() => setQuick(true)}><Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t("common.quickView")}</button>
             <span className="shrink-0 rounded-full border border-line/70 bg-card/95 px-2 py-1.5 shadow-e2 backdrop-blur">{compareBox}</span>
           </div>
         </div>
@@ -121,7 +124,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
           <p className="truncate text-2xs font-semibold uppercase tracking-wide text-ink-muted">{item.brand || item.category}</p>
           <Link to={`/product/${item.id}`} className="line-clamp-2 font-display text-base font-extrabold leading-snug hover:text-brand">{item.name}</Link>
           <div className="flex items-center justify-between gap-1">
-            {item.rating != null ? <RatingStars value={item.rating} /> : <span className="whitespace-nowrap text-2xs text-ink-muted">No reviews yet</span>}
+            {item.rating != null ? <RatingStars value={item.rating} /> : <span className="whitespace-nowrap text-2xs text-ink-muted">{t("common.noReviews")}</span>}
             <span className={cn("whitespace-nowrap text-2xs font-semibold", stock.tone === "danger" ? "text-danger" : stock.tone === "warning" ? "text-warning" : "text-success")}>{stock.inStock ? "●" : "○"} {stock.text}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
@@ -129,13 +132,13 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
             {item.discountPrice != null && <s className="text-xs text-ink-muted">{money(item.price)}</s>}
           </div>
           {item.warrantyMonths > 0 && (
-            <p className="flex items-center gap-1 text-2xs text-ink-muted"><ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden="true" />{item.warrantyMonths}-month warranty</p>
+            <p className="flex items-center gap-1 text-2xs text-ink-muted"><ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden="true" />{t("common.warrantyMonths", { n: item.warrantyMonths })}</p>
           )}
           <div className="mt-auto pt-2">
             {stock.inStock ? (
-              <button type="button" className="btn-primary btn-sm w-full" onClick={(e) => { fly(e, item); addToCart(item); }}><ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />Add to cart</button>
+              <button type="button" className="btn-primary btn-sm w-full" onClick={(e) => { fly(e, item); addToCart(item); }}><ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />{t("common.addToCart")}</button>
             ) : (
-              <Link to="/support" className="btn-outline btn-sm w-full"><Bell className="h-3.5 w-3.5" aria-hidden="true" />Notify me</Link>
+              <Link to="/support" className="btn-outline btn-sm w-full"><Bell className="h-3.5 w-3.5" aria-hidden="true" />{t("common.notifyMe")}</Link>
             )}
           </div>
         </div>
@@ -156,12 +159,13 @@ export const ProductGrid = ({ products, variant = "grid" }) => (
 
 /** Modal with live product data, quantity selector and add-to-cart. */
 export function QuickView({ id, fallback, onClose }) {
+  const { t } = useTranslation();
   const q = useApi(`/products/${id}`);
   const [qty, setQty] = useState(1);
   const { toggle, isWished } = useWishlistToggle();
   const { fly, layer } = useFlyToCart();
   return (
-    <Modal title="Quick view" onClose={onClose} size="lg">
+    <Modal title={t("common.quickView")} onClose={onClose} size="lg">
       <Query q={q} skeleton={<div className="space-y-3"><div className="skeleton h-48 w-full" /><div className="skeleton h-4 w-2/3" /></div>}>
         {(p) => {
           const product = { ...fallback, ...p };
@@ -178,15 +182,15 @@ export function QuickView({ id, fallback, onClose }) {
                 {product.description && <p className="line-clamp-3 text-sm text-ink-muted">{product.description}</p>}
                 <div className="mt-2 flex items-center gap-2">
                   <div className="flex items-center rounded-control border border-line">
-                    <button type="button" className="btn-icon h-11 w-11" aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}><Minus className="h-4 w-4" aria-hidden="true" /></button>
+                    <button type="button" className="btn-icon h-11 w-11" aria-label={t("common.decreaseQty")} onClick={() => setQty((n) => Math.max(1, n - 1))}><Minus className="h-4 w-4" aria-hidden="true" /></button>
                     <span className="w-8 text-center text-sm font-bold" aria-live="polite">{qty}</span>
-                    <button type="button" className="btn-icon h-11 w-11" aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(stock.inStock ? (Number(product.available) || 99) : 1, n + 1))}><Plus className="h-4 w-4" aria-hidden="true" /></button>
+                    <button type="button" className="btn-icon h-11 w-11" aria-label={t("common.increaseQty")} onClick={() => setQty((n) => Math.min(stock.inStock ? (Number(product.available) || 99) : 1, n + 1))}><Plus className="h-4 w-4" aria-hidden="true" /></button>
                   </div>
-                  <button type="button" className={cn("btn-icon h-11 w-11 border border-line", wished && "text-danger")} aria-label={wished ? "Remove from wishlist" : "Add to wishlist"} aria-pressed={wished} onClick={() => toggle(product)}><GlassHeart active={wished} size={18} /></button>
+                  <button type="button" className={cn("btn-icon h-11 w-11 border border-line", wished && "text-danger")} aria-label={wished ? t("common.removeWishlist", { name: product.name }) : t("common.addWishlist", { name: product.name })} aria-pressed={wished} onClick={() => toggle(product)}><GlassHeart active={wished} size={18} /></button>
                 </div>
                 <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                  <button type="button" className="btn-primary flex-1" disabled={!stock.inStock} onClick={(e) => { if (addToCart(product, qty)) { fly(e, product); onClose(); } }}><ShoppingCart className="h-4 w-4" aria-hidden="true" />Add to cart</button>
-                  <Link to={`/product/${product.id}`} className="btn-outline" onClick={onClose}>Full details</Link>
+                  <button type="button" className="btn-primary flex-1" disabled={!stock.inStock} onClick={(e) => { if (addToCart(product, qty)) { fly(e, product); onClose(); } }}><ShoppingCart className="h-4 w-4" aria-hidden="true" />{t("common.addToCart")}</button>
+                  <Link to={`/product/${product.id}`} className="btn-outline" onClick={onClose}>{t("common.fullDetails")}</Link>
                 </div>
               </div>
             </div>

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, ChevronRight, Maximize2, Minus, Plus, Share2, ShieldCheck, ShoppingCart, Truck, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { useApi, useAction } from "../lib/api";
 import { catalogApi } from "../services";
-import { money, percentOff, promoText, stockLabel, when } from "../lib/format";
+import { money, percentOff, promoText, stockLabel, when, words } from "../lib/format";
 import { analytics } from "../lib/analytics";
 import { Countdown, livePromotions } from "../components/FlashSale";
 import { cart } from "../lib/cart";
@@ -26,6 +27,7 @@ import { useFlyToCart } from "../components/FlyToCart";
 const CONDITION_TONE = { NEW: "blue", USED: "amber", REFURBISHED: "cyan" };
 
 function Gallery({ product, images, index, setIndex, onZoom }) {
+  const { t } = useTranslation();
   const [zoom, setZoom] = useState({ on: false, x: 50, y: 50 });
   const [fine, setFine] = useState(false);
   const current = images[index] ?? null;
@@ -51,19 +53,19 @@ function Gallery({ product, images, index, setIndex, onZoom }) {
           </FloatImage>
         ) : <FloatImage className="h-full"><ProductImage product={product} priority /></FloatImage>}
         <span aria-hidden="true" className={cn("pointer-events-none absolute bottom-3 left-3 rounded-full bg-card/90 px-2.5 py-1 text-2xs font-semibold text-ink shadow-e1 backdrop-blur transition", zoom.on ? "opacity-100" : "opacity-0 lg:opacity-100")}>
-          {fine ? "Move over the photo to zoom" : zoom.on ? "Tap to zoom out" : "Tap the photo to zoom"}
+          {fine ? t("product.zoomFine") : zoom.on ? t("product.zoomOut") : t("product.zoomIn")}
         </span>
-        <button type="button" onClick={(e) => { e.stopPropagation(); onZoom(); }} aria-label="Open full-screen image viewer" className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-card/90 text-ink shadow-e1 backdrop-blur transition hover:scale-105">
+        <button type="button" onClick={(e) => { e.stopPropagation(); onZoom(); }} aria-label={t("product.openViewer")} className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-card/90 text-ink shadow-e1 backdrop-blur transition hover:scale-105">
           <Maximize2 className="h-4 w-4" aria-hidden="true" />
         </button>
         {percentOff(product.price, product.discountPrice) > 0 && (
-          <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">Save {percentOff(product.price, product.discountPrice)}%</span>
+          <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">{t("product.save", { n: percentOff(product.price, product.discountPrice) })}</span>
         )}
       </div>
       {images.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product images">
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t("product.imagesAria")}>
           {images.map((u, i) => (
-            <button key={u} type="button" role="tab" aria-selected={i === index} aria-label={`Show image ${i + 1}`} onClick={() => setIndex(i)}
+            <button key={u} type="button" role="tab" aria-selected={i === index} aria-label={t("product.showImage", { n: i + 1 })} onClick={() => setIndex(i)}
               className={cn("relative h-16 w-16 shrink-0 overflow-hidden rounded-control border-2 bg-elevated transition", i === index ? "border-brand" : "border-transparent opacity-70 hover:opacity-100")}>
               <img src={u} alt="" className="h-full w-full object-cover" />
               {i === index && <motion.span layoutId="gallery-active-thumb" className="pointer-events-none absolute inset-0 rounded-[0.5rem] ring-2 ring-inset ring-brand" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
@@ -76,6 +78,7 @@ function Gallery({ product, images, index, setIndex, onZoom }) {
 }
 
 function Viewer({ product, images, start, onClose }) {
+  const { t } = useTranslation();
   const [i, setI] = useState(start);
   useEffect(() => {
     const onKey = (e) => {
@@ -91,12 +94,12 @@ function Viewer({ product, images, start, onClose }) {
         {images[i] ? <img src={images[i]} alt={`${product.name} enlarged view ${i + 1}`} className="h-full w-full object-contain" /> : <ProductImage product={product} />}
         {images.length > 1 && (
           <>
-            <button type="button" aria-label="Previous image" onClick={() => setI((n) => (n - 1 + images.length) % images.length)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-card/90 shadow-e1"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button>
-            <button type="button" aria-label="Next image" onClick={() => setI((n) => (n + 1) % images.length)} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-card/90 shadow-e1"><ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
+            <button type="button" aria-label={t("product.prevImage")} onClick={() => setI((n) => (n - 1 + images.length) % images.length)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-card/90 shadow-e1"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button>
+            <button type="button" aria-label={t("product.nextImage")} onClick={() => setI((n) => (n + 1) % images.length)} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-card/90 shadow-e1"><ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
           </>
         )}
       </div>
-      <p className="mt-2 text-center text-xs text-ink-muted">Image {i + 1} of {Math.max(1, images.length)} · Use arrow keys to browse</p>
+      <p className="mt-2 text-center text-xs text-ink-muted">{t("product.viewerInfo", { n: i + 1, total: Math.max(1, images.length) })}</p>
     </Modal>
   );
 }
@@ -128,6 +131,7 @@ function Specs({ text }) {
 }
 
 export default function Product() {
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -187,7 +191,7 @@ export default function Product() {
   if (q.isPending) return <div className="space-y-4 py-4"><div className="skeleton h-8 w-1/3" /><div className="grid gap-6 lg:grid-cols-2"><div className="skeleton aspect-square rounded-card" /><div className="space-y-3"><div className="skeleton h-6 w-2/3" /><div className="skeleton h-10 w-1/2" /><div className="skeleton h-24 w-full" /></div></div></div>;
   if (q.isError) {
     const notFound = q.error?.response?.status === 404;
-    return <ErrorState message={notFound ? "This product is no longer available." : "We could not load this product."} retry={notFound ? undefined : q.refetch} />;
+    return <ErrorState message={notFound ? t("product.notFound") : t("product.loadError")} retry={notFound ? undefined : q.refetch} />;
   }
 
   const stock = stockLabel(p.available);
@@ -205,12 +209,12 @@ export default function Product() {
     const url = window.location.href;
     try {
       if (navigator.share) await navigator.share({ title: p.name, url });
-      else { await navigator.clipboard.writeText(url); toast.success("Link copied to clipboard"); }
+      else { await navigator.clipboard.writeText(url); toast.success(t("product.linkCopied")); }
     } catch { /* user cancelled */ }
   };
 
   const add = (e) => { if (addToCart(p, qty)) fly(e, p); };
-  const buyNow = () => { if (cart.add(p, qty)) navigate("/checkout"); else toast.error("This item is out of stock"); };
+  const buyNow = () => { if (cart.add(p, qty)) navigate("/checkout"); else toast.error(t("common.outOfStockToast")); };
 
   return (
     <div className="pb-28 lg:pb-24">
@@ -222,7 +226,7 @@ export default function Product() {
         type="product"
         jsonLd={jsonLd}
       />
-      <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Shop", to: "/shop" }, ...(p.category ? [{ label: p.category, to: `/shop?q=${encodeURIComponent(p.category)}` }] : []), { label: p.name }]} />
+      <Breadcrumbs items={[{ label: t("nav.home"), to: "/" }, { label: t("nav.shop"), to: "/shop" }, ...(p.category ? [{ label: p.category, to: `/shop?q=${encodeURIComponent(p.category)}` }] : []), { label: p.name }]} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-10">
         <div className="lg:sticky lg:top-32 lg:self-start">
@@ -233,57 +237,57 @@ export default function Product() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge value={p.condition} tone={CONDITION_TONE[p.condition] ?? "grey"} />
             {p.brand && <span className="chip">{p.brand}</span>}
-            {off > 0 && <span className="chip border-danger/30 text-danger">-{off}% offer</span>}
+            {off > 0 && <span className="chip border-danger/30 text-danger">{t("product.offerBadge", { n: off })}</span>}
           </div>
           <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight md:text-3xl">{p.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            {p.rating != null && reviews.length > 0 ? <RatingStars value={p.rating} count={reviews.length} size="md" /> : <a href="#reviews" className="text-xs font-semibold text-brand hover:underline">Be the first to review</a>}
-            <a href="#reviews" className="text-xs text-ink-muted hover:underline">{reviews.length} review{reviews.length === 1 ? "" : "s"}</a>
+            {p.rating != null && reviews.length > 0 ? <RatingStars value={p.rating} count={reviews.length} size="md" /> : <a href="#reviews" className="text-xs font-semibold text-brand hover:underline">{t("product.firstReview")}</a>}
+            <a href="#reviews" className="text-xs text-ink-muted hover:underline">{t("product.reviewsCount", { count: reviews.length })}</a>
             <span className={cn("text-xs font-bold", stock.tone === "danger" ? "text-danger" : stock.tone === "warning" ? "text-warning" : "text-success")}>{stock.text}</span>
           </div>
 
           <div className="mt-4 flex flex-wrap items-end gap-3">
-            <span className="text-3xl font-extrabold tabular-nums tracking-tight md:text-4xl" aria-label={`Price ${money(p.discountPrice ?? p.price)}`}>{priceText.text}</span>
-            {p.discountPrice != null && <span className="pb-1"><s className="text-base text-ink-muted">{money(p.price)}</s><span className="ml-2 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-bold text-danger">You save {money(p.price - p.discountPrice)}</span></span>}
+            <span className="text-3xl font-extrabold tabular-nums tracking-tight md:text-4xl" aria-label={t("product.priceAria", { price: money(p.discountPrice ?? p.price) })}>{priceText.text}</span>
+            {p.discountPrice != null && <span className="pb-1"><s className="text-base text-ink-muted">{money(p.price)}</s><span className="ml-2 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-bold text-danger">{t("product.youSave", { amount: money(p.price - p.discountPrice) })}</span></span>}
           </div>
-          <p className="mt-1 text-xs text-ink-muted">VAT included where applicable · SKU {p.sku}</p>
+          <p className="mt-1 text-xs text-ink-muted">{t("product.vatSku", { sku: p.sku })}</p>
 
           <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-            <li className="flex items-center gap-2 rounded-control bg-elevated px-3 py-2"><ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />{p.warrantyMonths > 0 ? `${p.warrantyMonths}-month warranty` : "No warranty on this item"}</li>
-            <li className="flex items-center gap-2 rounded-control bg-elevated px-3 py-2"><Truck className="h-4 w-4 text-brand" aria-hidden="true" />{minFee != null ? `Delivery from ${money(minFee)}${minEta != null ? ` · ${minEta}–${minEta + 1} days` : ""}` : "Delivery or store pickup"}</li>
+            <li className="flex items-center gap-2 rounded-control bg-elevated px-3 py-2"><ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />{p.warrantyMonths > 0 ? t("common.warrantyMonths", { n: p.warrantyMonths }) : t("product.noWarranty")}</li>
+            <li className="flex items-center gap-2 rounded-control bg-elevated px-3 py-2"><Truck className="h-4 w-4 text-brand" aria-hidden="true" />{minFee != null ? t("product.deliveryFrom", { fee: money(minFee) }) + (minEta != null ? t("product.deliveryDays", { from: minEta, to: minEta + 1 }) : "") : t("product.deliveryOrPickup")}</li>
           </ul>
 
           {timedOffer && (
             <div className="mt-4 rounded-card border border-accent/40 bg-accent/10 p-3">
               <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink"><Zap className="h-4 w-4 text-brand" aria-hidden="true" />{timedOffer.name}</p>
-              <p className="mt-0.5 text-xs text-ink-muted">{promoText(timedOffer)}. Applied automatically at checkout.</p>
+              <p className="mt-0.5 text-xs text-ink-muted">{t("shop.promoApplied", { promo: promoText(timedOffer) })}</p>
               <Countdown to={timedOffer.endsAt} className="mt-2" />
             </div>
           )}
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <div className="flex items-center rounded-control border border-line bg-card">
-              <button type="button" className="btn-icon h-11 w-11" aria-label="Decrease quantity" disabled={!stock.inStock} onClick={() => setQty((n) => Math.max(1, n - 1))}><Minus className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" className="btn-icon h-11 w-11" aria-label={t("common.decreaseQty")} disabled={!stock.inStock} onClick={() => setQty((n) => Math.max(1, n - 1))}><Minus className="h-4 w-4" aria-hidden="true" /></button>
               <span className="w-10 text-center text-sm font-bold" aria-live="polite">{qty}</span>
-              <button type="button" className="btn-icon h-11 w-11" aria-label="Increase quantity" disabled={!stock.inStock} onClick={() => setQty((n) => Math.min(Number(p.available) || 99, n + 1))}><Plus className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" className="btn-icon h-11 w-11" aria-label={t("common.increaseQty")} disabled={!stock.inStock} onClick={() => setQty((n) => Math.min(Number(p.available) || 99, n + 1))}><Plus className="h-4 w-4" aria-hidden="true" /></button>
             </div>
-            <button ref={addBtn} type="button" className="btn-primary h-11 flex-1" disabled={!stock.inStock} onClick={add}><ShoppingCart className="h-4 w-4" aria-hidden="true" />{stock.inStock ? "Add to cart" : "Out of stock"}</button>
-            <button type="button" className={cn("btn-icon h-11 w-11 border border-line", wished && "text-danger")} aria-label={wished ? "Remove from wishlist" : "Add to wishlist"} aria-pressed={wished} onClick={() => toggle(p)}>
+            <button ref={addBtn} type="button" className="btn-primary h-11 flex-1" disabled={!stock.inStock} onClick={add}><ShoppingCart className="h-4 w-4" aria-hidden="true" />{stock.inStock ? t("common.addToCart") : t("stock.out")}</button>
+            <button type="button" className={cn("btn-icon h-11 w-11 border border-line", wished && "text-danger")} aria-label={wished ? t("product.wishRemove") : t("product.wishAdd")} aria-pressed={wished} onClick={() => toggle(p)}>
               <GlassHeart active={wished} size={18} />
             </button>
-            <button type="button" className="btn-icon h-11 w-11 border border-line" aria-label="Share this product" onClick={share}><Share2 className="h-[18px] w-[18px]" aria-hidden="true" /></button>
+            <button type="button" className="btn-icon h-11 w-11 border border-line" aria-label={t("product.share")} onClick={share}><Share2 className="h-[18px] w-[18px]" aria-hidden="true" /></button>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-2.5">
-            <button type="button" className="btn-accent h-11 flex-1" disabled={!stock.inStock} onClick={buyNow}>Buy now</button>
-            {!stock.inStock && <Link to="/support" className="btn-outline h-11 flex-1">Notify me when available</Link>}
+            <button type="button" className="btn-accent h-11 flex-1" disabled={!stock.inStock} onClick={buyNow}>{t("product.buyNow")}</button>
+            {!stock.inStock && <Link to="/support" className="btn-outline h-11 flex-1">{t("product.notifyWhen")}</Link>}
           </div>
 
           <div className="mt-5 rounded-card border border-line/80 bg-card p-4">
-            <p className="text-2xs font-bold uppercase tracking-wide text-ink-muted">Payment options</p>
+            <p className="text-2xs font-bold uppercase tracking-wide text-ink-muted">{t("product.paymentOptions")}</p>
             <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
-              {["MTN Mobile Money", "Airtel Money", "Bank transfer", ...(codAvailable ? ["Cash on delivery"] : [])].map((m) => <span key={m} className="rounded-control bg-elevated px-2.5 py-1.5">{m}</span>)}
+              {["MTN_MOMO", "AIRTEL_MONEY", "BANK_TRANSFER", ...(codAvailable ? ["COD"] : [])].map((m) => <span key={m} className="rounded-control bg-elevated px-2.5 py-1.5">{words(m)}</span>)}
             </div>
-            <p className="mt-2 text-2xs text-ink-muted">Available methods depend on your delivery zone. Cash at the store is always possible on pickup.</p>
+            <p className="mt-2 text-2xs text-ink-muted">{t("product.paymentNote")}</p>
           </div>
         </div>
       </div>
@@ -291,22 +295,22 @@ export default function Product() {
       <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-8">
           <section>
-            <h2 className="h2">Description</h2>
-            <div className="card whitespace-pre-line text-sm leading-relaxed text-ink-muted">{p.description || "No description provided for this product yet."}</div>
+            <h2 className="h2">{t("product.description")}</h2>
+            <div className="card whitespace-pre-line text-sm leading-relaxed text-ink-muted">{p.description || t("product.noDescription")}</div>
           </section>
           {p.specifications && (
             <section>
-              <h2 className="h2">Technical specifications</h2>
+              <h2 className="h2">{t("product.specs")}</h2>
               <Specs text={p.specifications} />
             </section>
           )}
           <section id="reviews" className="scroll-mt-36">
-            <h2 className="h2">Customer reviews</h2>
+            <h2 className="h2">{t("product.customerReviews")}</h2>
             <div className="grid gap-4 md:grid-cols-[15rem_1fr]">
               <div className="card-flat h-fit text-center">
                 <p className="text-4xl font-extrabold">{p.rating != null && reviews.length > 0 ? Number(p.rating).toFixed(1) : "—"}</p>
                 <RatingStars value={p.rating ?? 0} size="md" className="mt-1 justify-center" />
-                <p className="mt-1 text-xs text-ink-muted">{reviews.length} review{reviews.length === 1 ? "" : "s"}</p>
+                <p className="mt-1 text-xs text-ink-muted">{t("product.reviewsCount", { count: reviews.length })}</p>
                 <div className="mt-3 space-y-1.5 text-left">
                   {breakdown.map(({ star, count }) => (
                     <div key={star} className="flex items-center gap-2 text-2xs">
@@ -318,13 +322,13 @@ export default function Product() {
                 </div>
               </div>
               <div className="space-y-3">
-                {reviews.length === 0 ? <Empty message="No reviews yet. Reviews come from customers who received this product." /> : (
+                {reviews.length === 0 ? <Empty message={t("product.noReviews")} /> : (
                   <ul className="space-y-2.5">
                     {reviews.map((r, i) => (
                       <li key={i} className="card-flat text-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="flex items-center gap-2 font-bold"><span className="grid h-7 w-7 place-items-center rounded-full bg-brand/10 text-xs text-brand">{r.author?.[0] ?? "C"}</span>{r.author}</span>
-                          <span className="flex items-center gap-2"><RatingStars value={r.rating} /><span className="text-2xs text-ink-muted">{when(r.createdAt)}</span></span>
+                          <span className="flex items-center gap-2"><RatingStars value={r.rating} /><span className="text-2xs text-ink-muted">{when(r.createdAt, i18n.language)}</span></span>
                         </div>
                         {r.comment && <p className="mt-2 text-ink-muted">{r.comment}</p>}
                       </li>
@@ -333,14 +337,14 @@ export default function Product() {
                 )}
                 {user ? (
                   <div className="card-flat">
-                    <p className="mb-3 text-sm font-bold">Write a review</p>
-                    <p className="mb-3 text-xs text-ink-muted">You can review a product after it has been delivered to you. The store checks your delivered order.</p>
-                    <Form action={review} submitLabel="Post review" onSubmit={(v) => review.mutate(v)} fields={[
-                      { name: "rating", type: "select", numeric: true, required: true, wide: true, label: "Your rating", options: ["5", "4", "3", "2", "1"].map((v) => ({ value: v, label: `${v} star${v === "1" ? "" : "s"}` })) },
-                      { name: "comment", type: "textarea", label: "Your review" },
+                    <p className="mb-3 text-sm font-bold">{t("product.writeReview")}</p>
+                    <p className="mb-3 text-xs text-ink-muted">{t("product.reviewNote")}</p>
+                    <Form action={review} submitLabel={t("product.postReview")} onSubmit={(v) => review.mutate(v)} fields={[
+                      { name: "rating", type: "select", numeric: true, required: true, wide: true, label: t("product.yourRating"), options: ["5", "4", "3", "2", "1"].map((v) => ({ value: v, label: t("product.stars", { n: v }) })) },
+                      { name: "comment", type: "textarea", label: t("product.yourReview") },
                     ]} />
                   </div>
-                ) : <p className="text-sm"><Link to="/login" className="link">Sign in</Link> to write a review.</p>}
+                ) : <p className="text-sm">{t("product.signInReview")} <Link to="/login" className="link">{t("nav.signIn")}</Link></p>}
               </div>
             </div>
           </section>
@@ -348,21 +352,21 @@ export default function Product() {
 
         <aside className="space-y-3 lg:sticky lg:top-32 lg:h-fit">
           <div className="card-flat text-sm">
-            <h3 className="flex items-center gap-2 font-bold"><ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />Warranty</h3>
-            <p className="mt-1 text-ink-muted">{p.warrantyMonths > 0 ? `This product includes a ${p.warrantyMonths}-month warranty. Keep your receipt or invoice.` : "This product is sold without a warranty. Ask support about repair options."}</p>
-            <Link to="/support" className="link mt-2 inline-block text-xs">Check warranty status</Link>
+            <h3 className="flex items-center gap-2 font-bold"><ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />{t("product.warranty")}</h3>
+            <p className="mt-1 text-ink-muted">{p.warrantyMonths > 0 ? t("product.warrantyYes", { n: p.warrantyMonths }) : t("product.warrantyNo")}</p>
+            <Link to="/support" className="link mt-2 inline-block text-xs">{t("product.checkWarranty")}</Link>
           </div>
           <div className="card-flat text-sm">
-            <h3 className="flex items-center gap-2 font-bold"><Truck className="h-4 w-4 text-brand" aria-hidden="true" />Delivery</h3>
-            <p className="mt-1 text-ink-muted">{minFee != null ? `Delivery starts at ${money(minFee)}. ${codAvailable ? "Cash on delivery is available in some zones." : "Pickup or prepayment at checkout."}` : "Delivery options are shown at checkout."}</p>
-            <Link to="/support#delivery" className="link mt-2 inline-block text-xs">Delivery details</Link>
+            <h3 className="flex items-center gap-2 font-bold"><Truck className="h-4 w-4 text-brand" aria-hidden="true" />{t("product.delivery")}</h3>
+            <p className="mt-1 text-ink-muted">{minFee != null ? t("product.deliveryText", { fee: money(minFee), cod: codAvailable ? t("product.codSome") : t("product.prepay") }) : t("product.deliveryShown")}</p>
+            <Link to="/support#delivery" className="link mt-2 inline-block text-xs">{t("home.deliveryDetails")}</Link>
           </div>
           <div className="card-flat text-sm">
-            <h3 className="flex items-center gap-2 font-bold"><Check className="h-4 w-4 text-brand" aria-hidden="true" />Buy with confidence</h3>
+            <h3 className="flex items-center gap-2 font-bold"><Check className="h-4 w-4 text-brand" aria-hidden="true" />{t("product.confidence")}</h3>
             <ul className="mt-2 space-y-1.5 text-ink-muted">
-              <li>• Stock availability shown is real</li>
-              <li>• Order tracking and delivery code</li>
-              <li>• After-sales help and repairs</li>
+              <li>• {t("product.confidence1")}</li>
+              <li>• {t("product.confidence2")}</li>
+              <li>• {t("product.confidence3")}</li>
             </ul>
           </div>
         </aside>
@@ -370,14 +374,14 @@ export default function Product() {
 
       {related.length > 0 && (
         <section className="section">
-          <h2 className="mb-3 text-xl font-extrabold tracking-tight md:text-2xl">Related products</h2>
+          <h2 className="mb-3 text-xl font-extrabold tracking-tight md:text-2xl">{t("product.related")}</h2>
           <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </section>
       )}
 
       {recentList.filter((x) => x.id !== p.id).length > 0 && (
         <section className="section">
-          <h2 className="mb-3 text-xl font-extrabold tracking-tight md:text-2xl">Recently viewed</h2>
+          <h2 className="mb-3 text-xl font-extrabold tracking-tight md:text-2xl">{t("product.recentlyViewed")}</h2>
           <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">{recentList.filter((x) => x.id !== p.id).slice(0, 4).map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </section>
       )}
@@ -393,9 +397,9 @@ export default function Product() {
             <p className="text-base font-extrabold leading-tight tabular-nums">{money(p.discountPrice ?? p.price)} <span className={cn("ml-1 text-2xs font-bold", stock.tone === "danger" ? "text-danger" : stock.tone === "warning" ? "text-warning" : "text-success")}>{stock.text}</span></p>
           </div>
           <button ref={barAddBtn} type="button" className="btn-primary btn-sm sm:btn" disabled={!stock.inStock} onClick={add}>
-            <ShoppingCart className="h-4 w-4" aria-hidden="true" /><span className="hidden xs:inline">{stock.inStock ? "Add to cart" : "Out of stock"}</span><span className="xs:hidden">{stock.inStock ? "Add" : "Sold out"}</span>
+            <ShoppingCart className="h-4 w-4" aria-hidden="true" /><span className="hidden xs:inline">{stock.inStock ? t("common.addToCart") : t("stock.out")}</span><span className="xs:hidden">{stock.inStock ? t("common.add") : t("product.soldOut")}</span>
           </button>
-          <button type="button" className="btn-accent btn-sm sm:btn" disabled={!stock.inStock} onClick={buyNow}>Buy now</button>
+          <button type="button" className="btn-accent btn-sm sm:btn" disabled={!stock.inStock} onClick={buyNow}>{t("product.buyNow")}</button>
         </div>
       </div>
 

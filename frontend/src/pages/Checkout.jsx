@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -20,38 +21,39 @@ import TiltCard from "../components/TiltCard";
 import { AnimatedCounter } from "../components/Reveal";
 
 export function Cart() {
+  const { t } = useTranslation();
   const { items, saved, total, count } = useCart();
   const reduce = useReducedMotion();
   if (!items.length && !saved.length) {
-    return <><Empty icon={ShoppingBag} message="Your cart is empty. Find something you like in the shop." action={<Link className="btn-primary btn-sm" to="/shop">Browse products</Link>} /></>;
+    return <><Empty icon={ShoppingBag} message={t("cart.empty")} action={<Link className="btn-primary btn-sm" to="/shop">{t("common.browseProducts")}</Link>} /></>;
   }
   return (
     <>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-        <div><h1 className="h1">Your cart</h1><p className="mt-1 text-sm text-ink-muted">{count} item{count === 1 ? "" : "s"} in your cart</p></div>
-        <Link to="/shop" className="btn-outline btn-sm"><ArrowLeft className="h-4 w-4" />Continue shopping</Link>
+        <div><h1 className="h1">{t("cart.yourCart")}</h1><p className="mt-1 text-sm text-ink-muted">{t("cart.inCart", { count })}</p></div>
+        <Link to="/shop" className="btn-outline btn-sm"><ArrowLeft className="h-4 w-4" />{t("cart.continue")}</Link>
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-3">
-          {items.length === 0 ? <Empty message="Your cart is empty." /> : <AnimatePresence initial={false}>{items.map((i) => (
+          {items.length === 0 ? <Empty message={t("cart.emptyShort")} /> : <AnimatePresence initial={false}>{items.map((i) => (
             <motion.article layout key={i.productId} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, height: 0, marginBottom: 0 }} transition={{ type: "spring", stiffness: 320, damping: 28 }} className="card-flat flex gap-4 p-3.5 hover:shadow-depth2">
               <Link to={`/product/${i.productId}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-control bg-elevated"><ProductImage product={{ name: i.name, category: i.category, imageUrl: i.image }} /></Link>
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link to={`/product/${i.productId}`} className="line-clamp-2 text-sm font-bold hover:text-brand">{i.name}</Link>
-                    <p className="mt-0.5 text-xs text-ink-muted">{money(i.price)} each{i.max ? ` · ${i.max} available` : ""}</p>
+                    <p className="mt-0.5 text-xs text-ink-muted">{t("common.each", { price: money(i.price) })}{i.max ? ` · ${t("cart.available", { n: i.max })}` : ""}</p>
                   </div>
                   <strong className="shrink-0 text-sm tabular-nums">{money(i.price * i.quantity)}</strong>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <div className="flex items-center rounded-control border border-line">
-                    <button type="button" className="btn-icon h-8 w-8" aria-label={`Decrease quantity for ${i.name}`} onClick={() => cart.setQuantity(i.productId, i.quantity - 1)}>−</button>
+                    <button type="button" className="btn-icon h-8 w-8" aria-label={t("cart.decreaseFor", { name: i.name })} onClick={() => cart.setQuantity(i.productId, i.quantity - 1)}>−</button>
                     <span className="w-8 text-center text-sm font-bold tabular-nums" aria-live="polite"><motion.span key={i.quantity} initial={reduce ? false : { y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block">{i.quantity}</motion.span></span>
-                    <button type="button" className="btn-icon h-8 w-8" aria-label={`Increase quantity for ${i.name}`} onClick={() => { const changed = i.quantity >= i.max; cart.setQuantity(i.productId, i.quantity + 1); if (changed) return; }} disabled={i.quantity >= i.max}>+</button>
+                    <button type="button" className="btn-icon h-8 w-8" aria-label={t("cart.increaseFor", { name: i.name })} onClick={() => { const changed = i.quantity >= i.max; cart.setQuantity(i.productId, i.quantity + 1); if (changed) return; }} disabled={i.quantity >= i.max}>+</button>
                   </div>
-                  <button type="button" className="flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-brand" onClick={() => cart.moveToSaved(i.productId)}><Bookmark className="h-3.5 w-3.5" />Save for later</button>
-                  <button type="button" className="flex items-center gap-1 text-xs font-semibold text-danger hover:underline" onClick={() => cart.remove(i.productId)}><Trash2 className="h-3.5 w-3.5" />Remove</button>
+                  <button type="button" className="flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-brand" onClick={() => cart.moveToSaved(i.productId)}><Bookmark className="h-3.5 w-3.5" />{t("cart.saveForLater")}</button>
+                  <button type="button" className="flex items-center gap-1 text-xs font-semibold text-danger hover:underline" onClick={() => cart.remove(i.productId)}><Trash2 className="h-3.5 w-3.5" />{t("common.remove")}</button>
                 </div>
               </div>
             </motion.article>
@@ -66,8 +68,8 @@ export function Cart() {
                     <span className="h-12 w-12 shrink-0 overflow-hidden rounded-control bg-elevated"><ProductImage product={{ name: i.name, category: i.category, imageUrl: i.image }} /></span>
                     <span className="min-w-0 flex-1 truncate font-semibold">{i.name}</span>
                     <span className="text-xs font-bold">{money(i.price)}</span>
-                    <button type="button" className="btn-outline btn-sm" onClick={() => cart.restore(i.productId)}>Move to cart</button>
-                    <button type="button" className="btn-icon h-8 w-8 text-danger" aria-label={`Remove ${i.name} from saved`} onClick={() => cart.removeSaved(i.productId)}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button type="button" className="btn-outline btn-sm" onClick={() => cart.restore(i.productId)}>{t("cart.moveToCart")}</button>
+                    <button type="button" className="btn-icon h-8 w-8 text-danger" aria-label={t("cart.removeSaved", { name: i.name })} onClick={() => cart.removeSaved(i.productId)}><Trash2 className="h-3.5 w-3.5" /></button>
                   </li>
                 ))}
               </ul>
@@ -77,16 +79,16 @@ export function Cart() {
 
         <TiltCard max={4} className="rounded-card lg:sticky lg:top-36">
         <aside className="card-flat h-fit shadow-depth1">
-          <h2 className="mb-3 text-base font-bold">Order summary</h2>
+          <h2 className="mb-3 text-base font-bold">{t("cart.summary")}</h2>
           <dl className="space-y-2 text-sm">
-            <div className="flex justify-between"><dt className="text-ink-muted">Items subtotal</dt><dd className="font-semibold">{money(total)}</dd></div>
-            <div className="flex justify-between"><dt className="text-ink-muted">Delivery</dt><dd className="text-ink-muted">At checkout</dd></div>
-            <div className="flex justify-between"><dt className="text-ink-muted">Discounts</dt><dd className="text-ink-muted">At checkout</dd></div>
-            <div className="flex justify-between border-t border-line pt-2 text-base"><dt className="font-bold">Estimated total</dt><dd className="font-extrabold tabular-nums"><AnimatedCounter value={total} format={money} duration={500} /></dd></div>
+            <div className="flex justify-between"><dt className="text-ink-muted">{t("cart.itemsSubtotal")}</dt><dd className="font-semibold">{money(total)}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-muted">{t("cart.delivery")}</dt><dd className="text-ink-muted">{t("cart.atCheckout")}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-muted">{t("cart.discounts")}</dt><dd className="text-ink-muted">{t("cart.atCheckout")}</dd></div>
+            <div className="flex justify-between border-t border-line pt-2 text-base"><dt className="font-bold">{t("cart.estimatedTotal")}</dt><dd className="font-extrabold tabular-nums"><AnimatedCounter value={total} format={money} duration={500} /></dd></div>
           </dl>
-          <p className="mt-2 text-2xs text-ink-muted">Final prices, discounts, delivery fees and tax are calculated by the store when you place the order.</p>
-          <Link to="/checkout" className={cn("btn-primary mt-4 w-full", !items.length && "pointer-events-none opacity-50")}>Proceed to checkout <ArrowRight className="h-4 w-4" /></Link>
-          <Link to="/shop" className="btn-ghost btn-sm mt-2 w-full">Continue shopping</Link>
+          <p className="mt-2 text-2xs text-ink-muted">{t("cart.finalNote")}</p>
+          <Link to="/checkout" className={cn("btn-primary mt-4 w-full", !items.length && "pointer-events-none opacity-50")}>{t("cart.proceed")} <ArrowRight className="h-4 w-4" /></Link>
+          <Link to="/shop" className="btn-ghost btn-sm mt-2 w-full">{t("cart.continue")}</Link>
         </aside>
         </TiltCard>
       </div>
@@ -110,9 +112,15 @@ const baseSchema = z.object({
   terms: z.boolean().refine((v) => v === true, "Please accept the terms and conditions"),
 });
 
-const fieldError = (err) => err && <p role="alert" className="mt-1 text-xs font-medium text-danger">{err.message}</p>;
-
 export function Checkout() {
+  const { t } = useTranslation();
+  const schema = useMemo(() => baseSchema.extend({
+    contactName: z.string().trim().min(2, t("co.errName")),
+    contactPhone: z.string().trim().regex(PHONE, t("co.errPhone")),
+    paymentMethod: z.string().min(1, t("co.errPayment")),
+    terms: z.boolean().refine((v) => v === true, t("co.errTerms")),
+  }), [t]);
+  const fieldError = (err) => err && <p role="alert" className="mt-1 text-xs font-medium text-danger">{err.message}</p>;
   const { items, total } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -124,7 +132,7 @@ export function Checkout() {
   const [dir, setDir] = useState(1);
   const [saveAddr, setSaveAddr] = useState(false);
   const key = useRef(crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
-  const steps = ["Contact", "Delivery", "Payment", "Review"];
+  const steps = [t("co.stepContact"), t("co.stepDelivery"), t("co.stepPayment"), t("co.stepReview")];
 
   const defaults = useMemo(() => {
     const d = user?.district ?? "";
@@ -132,7 +140,7 @@ export function Checkout() {
     return { contactName: user?.fullName ?? "", contactPhone: user?.phone ?? "", zoneId: "", province: prov, district: prov ? d : "", sector: "", cell: "", village: "", landmark: "", address: "", paymentMethod: "", coupon: "", terms: false };
   }, [user]);
 
-  const { register, watch, setValue, trigger, getValues, reset, formState: { errors } } = useForm({ resolver: zodResolver(baseSchema), defaultValues: defaults, mode: "onTouched" });
+  const { register, watch, setValue, trigger, getValues, reset, formState: { errors } } = useForm({ resolver: zodResolver(schema), defaultValues: defaults, mode: "onTouched" });
   const DRAFT_KEY = "baraka.checkout.draft";
   const goTopUp = () => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ values: getValues(), step: 2 })); } catch { /* storage not available */ } };
   const zoneId = watch("zoneId");
@@ -142,11 +150,11 @@ export function Checkout() {
   const zone = store.data?.zones?.find((z) => String(z.id) === zoneId);
   const isPickup = zoneId === "";
   const methods = useMemo(() => [
-    ...(walletEnabled ? [["TEST_WALLET", "Test Wallet (TEST MONEY)"]] : []),
-    ["MTN_MOMO", "MTN Mobile Money (sandbox)"],
-    ["AIRTEL_MONEY", "Airtel Money (sandbox)"],
-    ...(isPickup ? [["CASH", "Cash at the store"]] : (zone?.codAllowed ? [["COD", "Cash on delivery"]] : [])),
-  ], [isPickup, zone, walletEnabled]);
+    ...(walletEnabled ? [["TEST_WALLET", t("co.mWallet")]] : []),
+    ["MTN_MOMO", t("co.mMomo")],
+    ["AIRTEL_MONEY", t("co.mAirtel")],
+    ...(isPickup ? [["CASH", t("co.mCash")]] : (zone?.codAllowed ? [["COD", t("co.mCod")]] : [])),
+  ], [isPickup, zone, walletEnabled, t]);
 
   /* Return from the wallet top-up page: restore the checkout form and open the payment step. */
   useEffect(() => {
@@ -178,12 +186,12 @@ export function Checkout() {
 
   useEffect(() => { analytics.checkoutStart(); }, []);
 
-  if (!store.isPending && store.isError) return <div className="card mx-auto max-w-md text-center text-sm"><p className="mb-3">{errorText(store.error)}</p><button type="button" className="btn-outline btn-sm" onClick={store.refetch}>Try again</button></div>;
+  if (!store.isPending && store.isError) return <div className="card mx-auto max-w-md text-center text-sm"><p className="mb-3">{errorText(store.error)}</p><button type="button" className="btn-outline btn-sm" onClick={store.refetch}>{t("common.tryAgain")}</button></div>;
 
   if (!items.length) {
     return (
       <>
-        <Empty icon={ShoppingBag} message="There is nothing to check out." action={<Link className="btn-primary btn-sm" to="/shop">Browse products</Link>} />
+        <Empty icon={ShoppingBag} message={t("co.empty")} action={<Link className="btn-primary btn-sm" to="/shop">{t("common.browseProducts")}</Link>} />
       </>
     );
   }
@@ -216,8 +224,8 @@ export function Checkout() {
   return (
     <>
       <div className="mb-5">
-        <h1 className="h1">Checkout</h1>
-        <p className="mt-1 text-sm text-ink-muted">Secure order. Stock and prices are confirmed when you submit.</p>
+        <h1 className="h1">{t("cart.checkout")}</h1>
+        <p className="mt-1 text-sm text-ink-muted">{t("co.subtitle")}</p>
       </div>
       <div className="mb-5"><Stepper steps={steps} current={step} /></div>
 
@@ -225,129 +233,129 @@ export function Checkout() {
         <div className="card-flat">
           <form onSubmit={(e) => e.preventDefault()} noValidate>
             <AnimatePresence mode="wait" initial={false} custom={dir}>
-              <motion.div key={step} role="tabpanel" aria-label={`${steps[step]} step`} initial={{ opacity: 0, x: dir * 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -16 }} transition={{ duration: 0.25, ease: "easeOut" }}>
+              <motion.div key={step} role="tabpanel" aria-label={t("co.stepAria", { step: steps[step] })} initial={{ opacity: 0, x: dir * 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -16 }} transition={{ duration: 0.25, ease: "easeOut" }}>
             {step === 0 && (
               <div className="space-y-4">
-                <h2 className="h2">1. Contact information</h2>
+                <h2 className="h2">{t("co.contactTitle")}</h2>
                 <div>
-                  <label htmlFor="contactName" className="label">Full name <span className="text-danger">*</span></label>
+                  <label htmlFor="contactName" className="label">{t("co.fullName")} <span className="text-danger">*</span></label>
                   <input id="contactName" autoComplete="name" className={cn("input", errors.contactName && "border-danger")} {...register("contactName")} />
                   {fieldError(errors.contactName)}
                 </div>
                 <div>
-                  <label htmlFor="contactPhone" className="label">Phone number <span className="text-danger">*</span></label>
+                  <label htmlFor="contactPhone" className="label">{t("co.phone")} <span className="text-danger">*</span></label>
                   <input id="contactPhone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+2507XXXXXXXX" className={cn("input", errors.contactPhone && "border-danger")} {...register("contactPhone")} />
                   {fieldError(errors.contactPhone)}
-                  <p className="mt-1 text-xs text-ink-muted">We use this number to coordinate delivery.</p>
+                  <p className="mt-1 text-xs text-ink-muted">{t("co.phoneHint")}</p>
                 </div>
               </div>
             )}
 
             {step === 1 && (
               <div className="space-y-4">
-                <h2 className="h2">2. Delivery</h2>
+                <h2 className="h2">{t("co.stepDelivery")}</h2>
                 <div>
-                  <label htmlFor="zoneId" className="label">How do you want to receive your order?</label>
+                  <label htmlFor="zoneId" className="label">{t("co.receiveQ")}</label>
                   <select id="zoneId" className="input" {...register("zoneId")}>
-                    <option value="">Pick up at the store (free)</option>
-                    {(store.data?.zones ?? []).map((z) => <option key={z.id} value={String(z.id)}>{z.name} — {money(z.fee)}{z.freeOver != null ? ` · free over ${money(z.freeOver)}` : ""} · {z.etaDays} day(s)</option>)}
+                    <option value="">{t("co.pickupFree")}</option>
+                    {(store.data?.zones ?? []).map((z) => <option key={z.id} value={String(z.id)}>{z.name} — {money(z.fee)}{z.freeOver != null ? ` · ${t("co.freeOver", { amount: money(z.freeOver) })}` : ""} · {t("co.days", { n: z.etaDays })}</option>)}
                   </select>
                 </div>
                 {!isPickup && (
                   <>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>
-                        <label htmlFor="province" className="label">Province <span className="text-danger">*</span></label>
+                        <label htmlFor="province" className="label">{t("co.province")} <span className="text-danger">*</span></label>
                         <select id="province" className="input" {...register("province")} onChange={(e) => { setValue("province", e.target.value); setValue("district", ""); setValue("sector", ""); }}>
-                          <option value="">Choose…</option>
+                          <option value="">{t("co.choose")}</option>
                           {provinces.map((p) => <option key={p} value={p}>{p}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label htmlFor="district" className="label">District <span className="text-danger">*</span></label>
+                        <label htmlFor="district" className="label">{t("co.district")} <span className="text-danger">*</span></label>
                         <select id="district" className="input" disabled={!province} {...register("district")} onChange={(e) => { setValue("district", e.target.value); setValue("sector", ""); }}>
-                          <option value="">{province ? "Choose…" : "Pick a province first"}</option>
+                          <option value="">{province ? t("co.choose") : t("co.pickProvince")}</option>
                           {districtsOf(province).map((d) => <option key={d} value={d}>{d}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label htmlFor="sector" className="label">Sector <span className="text-danger">*</span></label>
+                        <label htmlFor="sector" className="label">{t("co.sector")} <span className="text-danger">*</span></label>
                         <select id="sector" className="input" disabled={!district} {...register("sector")}>
-                          <option value="">{district ? "Choose…" : "Pick a district first"}</option>
+                          <option value="">{district ? t("co.choose") : t("co.pickDistrict")}</option>
                           {sectorsOf(province, district).map((s) => <option key={s} value={s}>{s}</option>)}
                         </select>
                       </div>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>
-                        <label htmlFor="cell" className="label">Cell</label>
+                        <label htmlFor="cell" className="label">{t("co.cell")}</label>
                         <input id="cell" className="input" autoComplete="address-level4" {...register("cell")} />
                       </div>
                       <div>
-                        <label htmlFor="village" className="label">Village</label>
+                        <label htmlFor="village" className="label">{t("co.village")}</label>
                         <input id="village" className="input" {...register("village")} />
                       </div>
                       <div>
-                        <label htmlFor="landmark" className="label">Nearby landmark</label>
-                        <input id="landmark" className="input" placeholder="Example: market, church, bus stop" {...register("landmark")} />
+                        <label htmlFor="landmark" className="label">{t("co.landmark")}</label>
+                        <input id="landmark" className="input" placeholder={t("co.landmarkPh")} {...register("landmark")} />
                       </div>
                     </div>
                     <div>
-                      <label htmlFor="address" className="label">Street, house number and other details <span className="text-danger">*</span></label>
-                      <textarea id="address" rows={2} className={cn("input", errors.address && "border-danger")} placeholder="Example: KG 11 Ave, house 14" {...register("address")} />
+                      <label htmlFor="address" className="label">{t("co.address")} <span className="text-danger">*</span></label>
+                      <textarea id="address" rows={2} className={cn("input", errors.address && "border-danger")} placeholder={t("co.addressPh")} {...register("address")} />
                       {fieldError(errors.address)}
                     </div>
                     <label className="flex items-start gap-2 text-sm">
                       <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={saveAddr} onChange={(e) => setSaveAddr(e.target.checked)} />
-                      <span>Save this address in my account for next time. It stays in this browser only.</span>
+                      <span>{t("co.saveAddr")}</span>
                     </label>
-                    {missingAddress && <p role="alert" className="text-xs font-medium text-danger">Choose your province, district, sector and enter your address details.</p>}
+                    {missingAddress && <p role="alert" className="text-xs font-medium text-danger">{t("co.missingAddr")}</p>}
                     {zone && (
                       <p className="flex items-start gap-2 rounded-control bg-elevated px-3 py-2 text-xs text-ink-muted">
-                        <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />Delivery to {zone.name} costs {money(zone.fee)}{zone.freeOver != null && total >= zone.freeOver ? " (free for this order)" : ""}. Estimated time: about {zone.etaDays} day(s).{zone.codAllowed ? " Cash on delivery is available." : ""}
+                        <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />{t("co.zoneInfo", { zone: zone.name, fee: money(zone.fee) })}{zone.freeOver != null && total >= zone.freeOver ? t("co.zoneFree") : ""}{t("co.zoneEta", { n: zone.etaDays })}{zone.codAllowed ? t("co.codAvail") : ""}
                       </p>
                     )}
                   </>
                 )}
-                {isPickup && <p className="flex items-start gap-2 rounded-control bg-elevated px-3 py-2 text-xs text-ink-muted"><Store className="mt-0.5 h-4 w-4 shrink-0 text-brand" />Pick up at our store. We will tell you when the order is ready.</p>}
+                {isPickup && <p className="flex items-start gap-2 rounded-control bg-elevated px-3 py-2 text-xs text-ink-muted"><Store className="mt-0.5 h-4 w-4 shrink-0 text-brand" />{t("co.pickupNote")}</p>}
               </div>
             )}
 
             {step === 2 && (
               <div className="space-y-3">
-                <h2 className="h2">3. Payment method</h2>
-                <p className="text-xs text-ink-muted">Supported methods depend on your delivery choice.</p>
+                <h2 className="h2">{t("co.payTitle")}</h2>
+                <p className="text-xs text-ink-muted">{t("co.payHint")}</p>
                 <div className="grid gap-2">
                   {methods.map(([value, label]) => (
                     <label key={value} className={cn("flex cursor-pointer items-center gap-3 rounded-card border p-3 text-sm transition", watch("paymentMethod") === value ? "border-brand bg-brand/5" : "border-line hover:border-brand/40")}>
                       <input type="radio" value={value} className="accent-brand" {...register("paymentMethod")} />
                       <span className="font-semibold">{label}</span>
-                      {value === "TEST_WALLET" && <span className="ml-auto text-2xs text-ink-muted">TEST MONEY only — no real value</span>}
-                      {value === "COD" && <span className="ml-auto text-2xs text-ink-muted">Pay the rider on arrival</span>}
+                      {value === "TEST_WALLET" && <span className="ml-auto text-2xs text-ink-muted">{t("co.testMoney")}</span>}
+                      {value === "COD" && <span className="ml-auto text-2xs text-ink-muted">{t("co.payRider")}</span>}
                     </label>
                   ))}
                 </div>
                 {watch("paymentMethod") === "TEST_WALLET" && (
                   <div className="rounded-control bg-warning/15 px-3 py-2 text-xs">
-                    <p>Test wallet balance: <b>{money(walletBalance)}</b> of <b>TEST MONEY</b>. Order total is {money(total + deliveryFee)}. The server marks the order Paid only after it takes the money from your wallet.</p>
+                    <p>{t("co.testBalPre")} <b>{money(walletBalance)}</b> {t("co.testOf")} <b>{t("co.testMoneyShort")}</b>. {t("co.orderTotal", { amount: money(total + deliveryFee) })}</p>
                     <p className="mt-1">
-                      <Link to="/account?tab=wallet&return=checkout" onClick={goTopUp} className="link inline-flex items-center gap-1 font-bold"><Wallet className="h-3.5 w-3.5" />Top up your wallet</Link>
-                      {walletBalance < total + deliveryFee && <span className="ml-1 font-semibold text-danger">Your test balance is too low. Top up first, then you come back to this payment step.</span>}
+                      <Link to="/account?tab=wallet&return=checkout" onClick={goTopUp} className="link inline-flex items-center gap-1 font-bold"><Wallet className="h-3.5 w-3.5" />{t("co.topUp")}</Link>
+                      {walletBalance < total + deliveryFee && <span className="ml-1 font-semibold text-danger">{t("co.tooLow")}</span>}
                     </p>
                   </div>
                 )}
-                {["MTN_MOMO", "AIRTEL_MONEY"].includes(watch("paymentMethod")) && <p className="rounded-control bg-elevated px-3 py-2 text-xs text-ink-muted">Sandbox mode: no real money moves. After you place the order, open it and simulate the provider result. The order becomes Paid only after the server confirms the payment.</p>}
+                {["MTN_MOMO", "AIRTEL_MONEY"].includes(watch("paymentMethod")) && <p className="rounded-control bg-elevated px-3 py-2 text-xs text-ink-muted">{t("co.sandbox")}</p>}
                 {fieldError(errors.paymentMethod)}
               </div>
             )}
 
             {step === 3 && (
               <div className="space-y-4">
-                <h2 className="h2">4. Review and confirm</h2>
+                <h2 className="h2">{t("co.reviewTitle")}</h2>
                 <dl className="grid gap-2 rounded-card bg-elevated p-3 text-sm sm:grid-cols-2">
-                  <div><dt className="text-xs text-ink-muted">Contact</dt><dd className="font-semibold">{watch("contactName")} · {watch("contactPhone")}</dd></div>
-                  <div><dt className="text-xs text-ink-muted">Payment</dt><dd className="font-semibold">{words(watch("paymentMethod"))}</dd></div>
-                  <div className="sm:col-span-2"><dt className="text-xs text-ink-muted">Delivery</dt><dd className="font-semibold">{zone ? [watch("address"), watch("cell") && `Cell ${watch("cell")}`, watch("village") && `Village ${watch("village")}`, watch("landmark") && `Near ${watch("landmark")}`, `${watch("sector")} sector`, `${watch("district")} district`, `${watch("province")} province`, `(${zone.name})`].filter(Boolean).join(", ") : "Pick up at the store"}</dd></div>
+                  <div><dt className="text-xs text-ink-muted">{t("co.contact")}</dt><dd className="font-semibold">{watch("contactName")} · {watch("contactPhone")}</dd></div>
+                  <div><dt className="text-xs text-ink-muted">{t("co.payment")}</dt><dd className="font-semibold">{words(watch("paymentMethod"))}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-xs text-ink-muted">{t("co.stepDelivery")}</dt><dd className="font-semibold">{zone ? [watch("address"), watch("cell") && t("co.partCell", { v: watch("cell") }), watch("village") && t("co.partVillage", { v: watch("village") }), watch("landmark") && t("co.partNear", { v: watch("landmark") }), t("co.partSector", { v: watch("sector") }), t("co.partDistrict", { v: watch("district") }), t("co.partProvince", { v: watch("province") }), `(${zone.name})`].filter(Boolean).join(", ") : t("co.pickupStore")}</dd></div>
                 </dl>
                 <ul className="divide-y divide-line rounded-card border border-line">
                   {items.map((i) => (
@@ -359,29 +367,29 @@ export function Checkout() {
                   ))}
                 </ul>
                 <div>
-                  <label htmlFor="coupon" className="label">Coupon code (optional)</label>
-                  <input id="coupon" className="input" placeholder="Enter code" {...register("coupon")} />
-                  <p className="mt-1 text-2xs text-ink-muted">The store checks the code and recalculates your total when you submit.</p>
+                  <label htmlFor="coupon" className="label">{t("co.coupon")}</label>
+                  <input id="coupon" className="input" placeholder={t("co.couponPh")} {...register("coupon")} />
+                  <p className="mt-1 text-2xs text-ink-muted">{t("co.couponHint")}</p>
                 </div>
                 <label className="flex items-start gap-2 text-sm">
                   <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" {...register("terms")} />
-                  <span>I confirm my contact and delivery details and accept the <Link to="/support#terms" className="link">terms and conditions</Link>.</span>
+                  <span>{t("co.termsPre")} <Link to="/support#terms" className="link">{t("co.termsLink")}</Link>.</span>
                 </label>
                 {fieldError(errors.terms)}
                 {place.isError && <p role="alert" className="rounded-control bg-danger/10 px-3 py-2 text-sm text-danger">{errorText(place.error)}</p>}
-                <p className="text-2xs text-ink-muted">If a price or stock changed since you added an item, the store will report it here and you can review again before retrying.</p>
+                <p className="text-2xs text-ink-muted">{t("co.submitNote")}</p>
               </div>
             )}
 
               </motion.div>
             </AnimatePresence>
             <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4">
-              {step > 0 ? <button type="button" className="btn-outline" onClick={() => { setDir(-1); setStep(step - 1); }}><ArrowLeft className="h-4 w-4" />Back</button> : <Link to="/cart" className="btn-ghost btn-sm"><ArrowLeft className="h-4 w-4" />Back to cart</Link>}
+              {step > 0 ? <button type="button" className="btn-outline" onClick={() => { setDir(-1); setStep(step - 1); }}><ArrowLeft className="h-4 w-4" />{t("co.back")}</button> : <Link to="/cart" className="btn-ghost btn-sm"><ArrowLeft className="h-4 w-4" />{t("co.backToCart")}</Link>}
               {step < 3 ? (
-                <button type="button" className="btn-primary" onClick={next}>Continue <ArrowRight className="h-4 w-4" /></button>
+                <button type="button" className="btn-primary" onClick={next}>{t("co.continue")} <ArrowRight className="h-4 w-4" /></button>
               ) : (
                 <button type="button" className="btn-primary" disabled={place.isPending} onClick={submit}>
-                  {place.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{place.isPending ? "Placing order…" : `Place order · ${money(total + deliveryFee)}`}
+                  {place.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{place.isPending ? t("co.placing") : t("co.placeOrder", { amount: money(total + deliveryFee) })}
                 </button>
               )}
             </div>
@@ -389,16 +397,16 @@ export function Checkout() {
         </div>
 
         <aside className="card-flat h-fit lg:sticky lg:top-36">
-          <h2 className="mb-3 flex items-center gap-2 text-base font-bold"><Package className="h-4 w-4 text-brand" />Order summary</h2>
+          <h2 className="mb-3 flex items-center gap-2 text-base font-bold"><Package className="h-4 w-4 text-brand" />{t("cart.summary")}</h2>
           <ul className="max-h-64 space-y-2 overflow-y-auto text-sm">
             {items.map((i) => <li key={i.productId} className="flex justify-between gap-2"><span className="min-w-0 truncate text-ink-muted">{i.quantity} × {i.name}</span><span className="shrink-0 font-semibold">{money(i.price * i.quantity)}</span></li>)}
           </ul>
           <dl className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
-            <div className="flex justify-between"><dt className="text-ink-muted">Subtotal</dt><dd>{money(total)}</dd></div>
-            <div className="flex justify-between"><dt className="text-ink-muted">Delivery{zone ? ` (${zone.name})` : ""}</dt><dd>{zone ? money(deliveryFee) : "Free pickup"}</dd></div>
-            <div className="flex justify-between text-base font-extrabold"><dt>Estimated total</dt><dd>{money(total + deliveryFee)}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-muted">{t("cart.subtotal")}</dt><dd>{money(total)}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-muted">{t("cart.delivery")}{zone ? ` (${zone.name})` : ""}</dt><dd>{zone ? money(deliveryFee) : t("co.freePickup")}</dd></div>
+            <div className="flex justify-between text-base font-extrabold"><dt>{t("cart.estimatedTotal")}</dt><dd>{money(total + deliveryFee)}</dd></div>
           </dl>
-          <p className="mt-2 flex items-start gap-1.5 text-2xs text-ink-muted"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />Amounts are recalculated by the store at submission, including any coupon.</p>
+          <p className="mt-2 flex items-start gap-1.5 text-2xs text-ink-muted"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />{t("co.recalc")}</p>
         </aside>
       </div>
     </>

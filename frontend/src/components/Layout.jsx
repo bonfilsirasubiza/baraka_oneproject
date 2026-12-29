@@ -10,7 +10,7 @@ import { useTheme } from "../lib/theme";
 import { analytics } from "../lib/analytics";
 import { cn } from "../lib/cn";
 import { catalogApi } from "../services";
-import { when } from "../lib/format";
+import { when, words } from "../lib/format";
 import { Avatar, Drawer, Dropdown, Empty } from "./ui";
 import SearchBox from "./SearchBox";
 import CartDrawer from "./CartDrawer";
@@ -70,25 +70,26 @@ function NavItem({ to, children, end }) {
 }
 
 function NotificationsMenu() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const q = useApi("/account/notifications", null, { enabled: !!user, staleTime: 30_000 });
   const list = q.data ?? [];
   const unread = list.filter((n) => !n.read).length;
   return (
     <Dropdown trigger={({ toggle, open, id }) => (
-      <button type="button" id={id} aria-expanded={open} aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} onClick={toggle} className="relative rounded-control p-2 text-ink-muted transition hover:bg-elevated hover:text-ink">
+      <button type="button" id={id} aria-expanded={open} aria-label={unread ? t("chrome.notifAriaUnread", { n: unread }) : t("chrome.notifAria")} onClick={toggle} className="relative rounded-control p-2 text-ink-muted transition hover:bg-elevated hover:text-ink">
         <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
         {unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-extrabold text-on-brand">{unread}</span>}
       </button>
     )} panelClass="w-80 p-0">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <p className="text-sm font-bold">Notifications</p>
-        <Link to="/account?tab=notifications" className="text-xs font-semibold text-brand">View all</Link>
+        <p className="text-sm font-bold">{t("chrome.notifications")}</p>
+        <Link to="/account?tab=notifications" className="text-xs font-semibold text-brand">{t("chrome.viewAll")}</Link>
       </div>
       <div className="max-h-80 overflow-y-auto">
-        {q.isLoading && <p className="p-4 text-sm text-ink-muted">Loading…</p>}
-        {q.isError && <p role="alert" className="p-4 text-sm text-danger">Could not load notifications.</p>}
-        {q.isSuccess && list.length === 0 && <div className="p-2"><Empty message="No notifications yet." icon={Bell} /></div>}
+        {q.isLoading && <p className="p-4 text-sm text-ink-muted">{t("chrome.loading")}</p>}
+        {q.isError && <p role="alert" className="p-4 text-sm text-danger">{t("chrome.notifError")}</p>}
+        {q.isSuccess && list.length === 0 && <div className="p-2"><Empty message={t("chrome.notifEmpty")} icon={Bell} /></div>}
         {(list ?? []).slice(0, 6).map((n) => (
           <div key={n.id} className={cn("border-b border-line/60 px-4 py-2.5 text-sm last:border-0", !n.read && "bg-brand/5")}>
             <p className="font-semibold">{n.title}</p>
@@ -102,18 +103,19 @@ function NotificationsMenu() {
 }
 
 function AccountMenu() {
+  const { t } = useTranslation();
   const { user, isStaff, logout } = useAuth();
   const navigate = useNavigate();
   if (!user) {
     return (
       <div className="hidden items-center gap-1 sm:flex">
-        <Link to="/login" className="btn-outline btn-sm">Sign in</Link>
+        <Link to="/login" className="btn-outline btn-sm">{t("nav.signIn")}</Link>
       </div>
     );
   }
   return (
     <Dropdown trigger={({ toggle, open, id }) => (
-      <button type="button" id={id} aria-expanded={open} aria-label="Account menu" onClick={toggle} className="flex items-center gap-2 rounded-control p-1 pr-2 text-ink transition hover:bg-elevated">
+      <button type="button" id={id} aria-expanded={open} aria-label={t("chrome.accountMenu")} onClick={toggle} className="flex items-center gap-2 rounded-control p-1 pr-2 text-ink transition hover:bg-elevated">
         <Avatar name={user.fullName} size="sm" className="bg-brand/10 text-brand" />
         <span className="hidden max-w-28 truncate text-xs font-semibold xl:block">{user.fullName?.split(" ")[0]}</span>
         <ChevronDown className="hidden h-3.5 w-3.5 text-ink-muted sm:block" aria-hidden="true" />
@@ -123,16 +125,17 @@ function AccountMenu() {
         <p className="truncate text-sm font-bold">{user.fullName}</p>
         <p className="truncate text-xs text-ink-muted">{user.email}</p>
       </div>
-      <Link to="/account" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><User className="h-4 w-4 text-ink-muted" aria-hidden="true" />My account</Link>
-      <Link to="/account?tab=orders" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><Package className="h-4 w-4 text-ink-muted" aria-hidden="true" />My orders</Link>
-      <Link to="/wishlist" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><Heart className="h-4 w-4 text-ink-muted" aria-hidden="true" />Wishlist</Link>
-      {isStaff && <Link to="/admin" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><LayoutDashboard className="h-4 w-4 text-ink-muted" aria-hidden="true" />Staff dashboard</Link>}
-      <button type="button" onClick={() => logout().then(() => navigate("/"))} className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger/10"><LogOut className="h-4 w-4" aria-hidden="true" />Sign out</button>
+      <Link to="/account" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><User className="h-4 w-4 text-ink-muted" aria-hidden="true" />{t("nav.account")}</Link>
+      <Link to="/account?tab=orders" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><Package className="h-4 w-4 text-ink-muted" aria-hidden="true" />{t("chrome.myOrders")}</Link>
+      <Link to="/wishlist" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><Heart className="h-4 w-4 text-ink-muted" aria-hidden="true" />{t("nav.wishlist")}</Link>
+      {isStaff && <Link to="/admin" className="flex items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-elevated"><LayoutDashboard className="h-4 w-4 text-ink-muted" aria-hidden="true" />{t("chrome.staffDashboard")}</Link>}
+      <button type="button" onClick={() => logout().then(() => navigate("/"))} className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-sm text-danger hover:bg-danger/10"><LogOut className="h-4 w-4" aria-hidden="true" />{t("nav.signOut")}</button>
     </Dropdown>
   );
 }
 
 function MegaMenu() {
+  const { t } = useTranslation();
   const store = useApi("/public/store", null, { staleTime: 300_000 }).data;
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
@@ -143,14 +146,14 @@ function MegaMenu() {
       onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-1 px-1.5 py-2 text-sm font-semibold text-ink-muted transition hover:text-ink xl:px-2.5 2xl:px-3">
-        Categories <ChevronDown className={cn("h-3.5 w-3.5 transition", open && "rotate-180")} aria-hidden="true" />
+        {t("nav.categories")} <ChevronDown className={cn("h-3.5 w-3.5 transition", open && "rotate-180")} aria-hidden="true" />
       </button>
       {open && (
         <div className="absolute left-0 top-full z-dropdown w-[min(64rem,calc(100vw-2rem))] pt-2 animate-pop">
           <div className="rounded-card border border-line bg-card p-5 text-ink shadow-e3">
             <div className="grid gap-5 lg:grid-cols-[1fr_15rem]">
               <div>
-                <p className="mb-3 text-2xs font-bold uppercase tracking-wider text-ink-muted">Shop by category</p>
+                <p className="mb-3 text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("chrome.shopByCategory")}</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
                   {(store?.categories ?? []).map((c) => (
                     <button key={c.id} type="button" onClick={() => go(`/shop?category=${c.id}`)}
@@ -158,7 +161,7 @@ function MegaMenu() {
                       <span className="grid h-10 w-10 place-items-center rounded-control bg-brand/10 text-brand" aria-hidden="true">{(() => { const Icon = CATEGORY_ICON[c.name] ?? PlugZap; return <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />; })()}</span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold group-hover:underline">{c.name}</span>
-                        <span className="block text-2xs text-ink-muted">View products</span>
+                        <span className="block text-2xs text-ink-muted">{t("chrome.viewProducts")}</span>
                       </span>
                     </button>
                   ))}
@@ -166,13 +169,13 @@ function MegaMenu() {
               </div>
               <aside className="rounded-card border border-line bg-elevated p-4 text-ink">
                 <Sparkles className="mb-2 h-5 w-5 text-accent" aria-hidden="true" />
-                <p className="font-bold">Featured picks</p>
-                <p className="mt-1 text-xs text-ink-muted">Hand-picked electronics with warranties.</p>
+                <p className="font-bold">{t("chrome.featuredPicks")}</p>
+                <p className="mt-1 text-xs text-ink-muted">{t("chrome.featuredPicksSub")}</p>
                 <div className="mt-3 flex flex-col gap-1.5 text-sm font-semibold">
-                  <Link to="/shop?sort=price_asc" onClick={close} className="hover:underline">Affordable electronics →</Link>
-                  <Link to="/promotions" onClick={close} className="hover:underline">Special offers →</Link>
-                  <Link to="/shop?sort=new" onClick={close} className="hover:underline">New arrivals →</Link>
-                  <Link to="/services" onClick={close} className="hover:underline">Digital services →</Link>
+                  <Link to="/shop?sort=price_asc" onClick={close} className="hover:underline">{t("chrome.affordable")} →</Link>
+                  <Link to="/promotions" onClick={close} className="hover:underline">{t("chrome.specialOffers")} →</Link>
+                  <Link to="/shop?sort=new" onClick={close} className="hover:underline">{t("chrome.newArrivals")} →</Link>
+                  <Link to="/services" onClick={close} className="hover:underline">{t("chrome.digitalServices")} →</Link>
                 </div>
               </aside>
             </div>
@@ -183,9 +186,10 @@ function MegaMenu() {
   );
 }
 
-const QUICK = [["Featured", "featured"], ["Affordable", "price_asc"], ["Top rated", "rating"], ["New", "new"]];
+const QUICK = [["chrome.quickFeatured", "featured"], ["chrome.quickAffordable", "price_asc"], ["chrome.quickTopRated", "rating"], ["chrome.quickNew", "new"]];
 
 function CartButton({ count, onClick }) {
+  const { t } = useTranslation();
   const [bounce, setBounce] = useState(false);
   const previous = useRef(count);
   useEffect(() => {
@@ -199,7 +203,7 @@ function CartButton({ count, onClick }) {
     return undefined;
   }, [count]);
   return (
-    <button type="button" data-cart-target="true" onClick={onClick} className="relative flex items-center gap-2 rounded-control px-2 py-1.5 transition hover:bg-elevated" aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
+    <button type="button" data-cart-target="true" onClick={onClick} className="relative flex items-center gap-2 rounded-control px-2 py-1.5 transition hover:bg-elevated" aria-label={count === 1 ? t("chrome.cartOne", { count }) : t("chrome.cartMany", { count })}>
       <span className={cn("relative inline-flex", bounce && "cart-bounce")}>
         <ShoppingCart className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
         {count > 0 && <span data-cart-badge className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-extrabold text-on-brand shadow" aria-live="polite">{count}</span>}
@@ -231,9 +235,9 @@ function Header() {
     <header className={cn("glass-dark safe-top isolate sticky top-0 z-header border-b border-line text-ink transition-shadow duration-300", scrolled ? "shadow-e2" : "")}>
       {/* One single navbar row on desktop: logo, menu links, cart and account. */}
       <div className={cn("page-wrap relative flex items-center gap-2 transition-all duration-200 sm:gap-3", scrolled ? "py-2" : "py-3")}>
-        <button type="button" className="btn-icon text-ink lg:hidden" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></button>
+        <button type="button" className="btn-icon text-ink lg:hidden" aria-label={t("nav.menu")} onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></button>
         <Logo />
-        <nav aria-label="Main" className="mx-auto hidden shrink-0 items-center gap-0.5 lg:flex">
+        <nav aria-label={t("chrome.mainNav")} className="mx-auto hidden shrink-0 items-center gap-0.5 lg:flex">
           <NavItem to="/shop" end>{t("nav.shop")}</NavItem>
           <MegaMenu />
           <NavItem to="/services">{t("nav.services")}</NavItem>
@@ -277,14 +281,14 @@ function Header() {
           <Link to="/contact" className={mobileLink}>{t("footer.contact")}</Link>
         </div>
         <div className="mt-4 border-t border-line pt-4">
-          <p className="mb-2 text-2xs font-bold uppercase tracking-wide text-ink-muted">Categories</p>
+          <p className="mb-2 text-2xs font-bold uppercase tracking-wide text-ink-muted">{t("nav.categories")}</p>
           <MobileCategories />
         </div>
         <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-          {QUICK.map(([label, sort]) => <Link key={sort} to={`/shop?sort=${sort}`} className="chip" onClick={() => setMobileOpen(false)}>{label}</Link>)}
+          {QUICK.map(([label, sort]) => <Link key={sort} to={`/shop?sort=${sort}`} className="chip" onClick={() => setMobileOpen(false)}>{t(label)}</Link>)}
         </div>
         <div className="mt-4 flex items-center justify-between gap-2 rounded-control bg-elevated p-2">
-          <span className="pl-1 text-xs font-semibold text-ink-muted">Language and theme</span>
+          <span className="pl-1 text-xs font-semibold text-ink-muted">{t("chrome.languageAndTheme")}</span>
           <span className="flex items-center gap-1"><LanguageSwitcher /><ThemeToggle /></span>
         </div>
       </Drawer>
@@ -319,11 +323,11 @@ function MainFooter() {
   const [status, setStatus] = useState("");
   const subscribe = async (e) => {
     e.preventDefault();
-    if (!email || !consent) { setStatus("Enter your email and tick consent."); return; }
+    if (!email || !consent) { setStatus(t("chrome.footerNeedEmail")); return; }
     try {
       await catalogApi.newsletter({ email, consent });
-      setStatus("Thank you. You are subscribed."); setEmail("");
-    } catch { setStatus("Could not subscribe now. Try again later."); }
+      setStatus(t("chrome.footerSubscribed")); setEmail("");
+    } catch { setStatus(t("chrome.footerFailed")); }
   };
   return (
     <footer className="mt-16 border-t border-line bg-card text-ink-muted">
@@ -368,14 +372,14 @@ function MainFooter() {
           <form onSubmit={subscribe} className="space-y-2">
             <label className="sr-only" htmlFor="newsletter-email">Email address</label>
             <input id="newsletter-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gmail.com" className="input" />
-            <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-brand" />I agree to receive offers. I can unsubscribe at any time.</label>
+            <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-brand" />{t("chrome.footerConsent")}</label>
             <button type="submit" className="btn-primary btn-sm w-full">{t("footer.subscribe")}</button>
             {status && <p role="status" className="text-xs text-ink">{status}</p>}
           </form>
           <div className="mt-4">
-            <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-ink">Payments accepted</p>
+            <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-ink">{t("chrome.footerPayments")}</p>
             <div className="flex flex-wrap gap-1.5 text-2xs">
-              {["MTN MoMo", "Airtel Money", "Bank transfer", "Cash on delivery"].map((p) => <span key={p} className="rounded-control border border-line px-2 py-1">{p}</span>)}
+              {["MTN_MOMO", "AIRTEL_MONEY", "BANK_TRANSFER", "COD"].map((p) => <span key={p} className="rounded-control border border-line px-2 py-1">{words(p)}</span>)}
             </div>
           </div>
         </div>
@@ -391,7 +395,7 @@ function MainFooter() {
           </div>
         </div>
         <p className="page-wrap pb-6 text-xs leading-relaxed text-ink-muted">
-          BARAKA is a private business. It is not an official government platform and is not an official representative of Irembo, RRA, RSSB, RDB, RURA or any government institution.
+          {t("chrome.footerDisclaimer")}
         </p>
       </div>
     </footer>
@@ -399,6 +403,7 @@ function MainFooter() {
 }
 
 function BackToTop() {
+  const { t } = useTranslation();
   const [show, setShow] = useState(false);
   useEffect(() => {
     const onScroll = () => setShow(window.scrollY > 700);
@@ -408,7 +413,7 @@ function BackToTop() {
   }, []);
   if (!show) return null;
   return (
-    <button type="button" aria-label="Back to top"
+    <button type="button" aria-label={t("chrome.backToTop")}
       onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
       className="float-contact fixed bottom-24 left-5 z-dropdown flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-ink shadow-e3 transition hover:bg-elevated active:scale-95 lg:bottom-6">
       <ArrowUp className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
@@ -417,32 +422,34 @@ function BackToTop() {
 }
 
 function MobileBottomNav() {
+  const { t } = useTranslation();
   const { count } = useCart();
   const { user } = useAuth();
   const item = ({ isActive }) => cn("relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold", isActive ? "text-brand" : "text-ink-muted");
   return (
     <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-header border-t border-line bg-card/95 backdrop-blur lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="flex">
-        <NavLink to="/" end className={item}><HomeIcon className="h-5 w-5" aria-hidden="true" />Home</NavLink>
-        <NavLink to="/shop" className={item}><ShoppingBag className="h-5 w-5" aria-hidden="true" />Shop</NavLink>
-        <NavLink to="/services" className={item}><Sparkles className="h-5 w-5" aria-hidden="true" />Services</NavLink>
+        <NavLink to="/" end className={item}><HomeIcon className="h-5 w-5" aria-hidden="true" />{t("nav.home")}</NavLink>
+        <NavLink to="/shop" className={item}><ShoppingBag className="h-5 w-5" aria-hidden="true" />{t("nav.shop")}</NavLink>
+        <NavLink to="/services" className={item}><Sparkles className="h-5 w-5" aria-hidden="true" />{t("nav.services")}</NavLink>
         <NavLink to="/cart" data-cart-target="true" className={item}>
-          <span className="relative"><ShoppingCart className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />{count > 0 && <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[9px] font-bold text-on-brand">{count}</span>}</span>Cart
+          <span className="relative"><ShoppingCart className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />{count > 0 && <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[9px] font-bold text-on-brand">{count}</span>}</span>{t("nav.cart")}
         </NavLink>
-        <NavLink to={user ? "/account" : "/login"} className={item}><User className="h-5 w-5" aria-hidden="true" />{user ? "Account" : "Sign in"}</NavLink>
+        <NavLink to={user ? "/account" : "/login"} className={item}><User className="h-5 w-5" aria-hidden="true" />{user ? t("nav.account") : t("nav.signIn")}</NavLink>
       </div>
     </nav>
   );
 }
 
 export default function Layout() {
+  const { t } = useTranslation();
   const location = useLocation();
   useEffect(() => {
     analytics.pageView(location.pathname + location.search);
   }, [location.pathname, location.search]);
   return (
     <div className="flex min-h-screen flex-col">
-      <a href="#main" className="sr-only z-toast rounded-control bg-card px-4 py-2 font-semibold text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
+      <a href="#main" className="sr-only z-toast rounded-control bg-card px-4 py-2 font-semibold text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t("chrome.skip")}</a>
       <ScrollProgress />
       <RippleLayer />
       <Header />

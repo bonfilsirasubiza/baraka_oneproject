@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle, ArrowLeft, ArrowRight, Building2, CalendarCheck, CheckCircle2, Cog, FileText, Landmark,
   Loader2, MessageCircle, MessageSquare, Phone, Receipt, Send, ShieldCheck, Wallet, Wrench, Zap,
 } from "lucide-react";
 import { api, useApi, useAction } from "../lib/api";
 import { serviceApi } from "../services";
-import { money, when } from "../lib/format";
+import { money, when, words } from "../lib/format";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
 import { Badge, Empty, ErrorState, Eyebrow, Loading, Modal, PageHeader, Query, Stepper, Table } from "../components/ui";
@@ -21,19 +22,20 @@ import Seo from "../components/Seo";
    The list is easy to extend: add one service in the database and one line here.
    No fixed prices: the shop confirms the price after the request. */
 const SERVICE_META = [
-  { name: "Irembo", icon: FileText, desc: "Online applications help." },
-  { name: "RRA", icon: Receipt, desc: "Declaration and payment." },
-  { name: "RDB", icon: Building2, desc: "Business registration and more." },
-  { name: "RSSB", icon: ShieldCheck, desc: "Social security help." },
-  { name: "RURA", icon: Cog, desc: "Motorcycle authorisation and more." },
-  { name: "Bank Agent", icon: Landmark, desc: "BK, BPR, Equity, I&M and others." },
-  { name: "Mobile Money", icon: Wallet, desc: "Mobile Money help." },
-  { name: "Utility bills", icon: Zap, desc: "REG electricity and WASAC water bills." },
+  { name: "Irembo", icon: FileText, key: "irembo" },
+  { name: "RRA", icon: Receipt, key: "rra" },
+  { name: "RDB", icon: Building2, key: "rdb" },
+  { name: "RSSB", icon: ShieldCheck, key: "rssb" },
+  { name: "RURA", icon: Cog, key: "rura" },
+  { name: "Bank Agent", icon: Landmark, key: "bank" },
+  { name: "Mobile Money", icon: Wallet, key: "momo" },
+  { name: "Utility bills", icon: Zap, key: "utility" },
 ];
 
-const metaFor = (name) => SERVICE_META.find((s) => s.name === name) || { icon: FileText, desc: "" };
+const metaFor = (name) => SERVICE_META.find((s) => s.name === name) || { icon: FileText, key: "" };
 
 function RequestFlow({ service, onClose }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [details, setDetails] = useState("");
@@ -47,75 +49,75 @@ function RequestFlow({ service, onClose }) {
     window.setTimeout(() => navigate(`/requests/${r.data.id}`), 900);
   });
   const next = () => {
-    if (phone.trim().length < 7) { setError("Please enter a phone number we can call you on."); return; }
-    if (details.trim().length < 10) { setError("Please describe what you need in at least 10 characters."); return; }
+    if (phone.trim().length < 7) { setError(t("svc.errPhone")); return; }
+    if (details.trim().length < 10) { setError(t("svc.errDetails")); return; }
     setError(""); setReview(true);
   };
   if (sent) {
     return (
-      <Modal title="Request a service" onClose={onClose} size="lg">
+      <Modal title={t("home.requestService")} onClose={onClose} size="lg">
         <div role="status" className="flex flex-col items-center gap-3 py-10 text-center">
           <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }}
             className="grid h-16 w-16 place-items-center rounded-full bg-elevated">
             <CheckCircle2 className="h-8 w-8 text-ink" strokeWidth={1.75} aria-hidden="true" />
           </motion.span>
-          <p className="font-bold">Request sent</p>
-          <p className="text-sm text-ink-muted">We will call you to confirm the price before any work starts.</p>
+          <p className="font-bold">{t("svc.sentTitle")}</p>
+          <p className="text-sm text-ink-muted">{t("svc.sentText")}</p>
         </div>
       </Modal>
     );
   }
   return (
-    <Modal title="Request a service" onClose={onClose} size="lg">
-      <div className="mb-4"><Stepper steps={["Your details", "Review & submit"]} current={review ? 1 : 0} /></div>
+    <Modal title={t("home.requestService")} onClose={onClose} size="lg">
+      <div className="mb-4"><Stepper steps={[t("svc.stepDetails"), t("svc.stepReview")]} current={review ? 1 : 0} /></div>
       {!review ? (
         <div className="space-y-4">
           <div className="flex items-start gap-2 rounded-control bg-elevated px-3 py-2 text-xs text-ink-muted">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-            <span>Price depends on the service you need. We confirm the price with you before any work starts. Do not write passwords or bank PINs here. BARAKA is a private assistance service, not an official government platform.</span>
+            <span>{t("svc.notice")}</span>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="service-name" className="label">Your name</label>
-              <input id="service-name" className="input" value={user?.fullName || ""} readOnly placeholder="Signed in name" />
+              <label htmlFor="service-name" className="label">{t("svc.yourName")}</label>
+              <input id="service-name" className="input" value={user?.fullName || ""} readOnly placeholder={t("svc.signedInName")} />
             </div>
             <div>
-              <label htmlFor="service-phone" className="label">Phone <span className="text-danger">*</span></label>
+              <label htmlFor="service-phone" className="label">{t("svc.phone")} <span className="text-danger">*</span></label>
               <input id="service-phone" type="tel" autoComplete="tel" className={cn("input", error && !phone.trim() && "border-danger")} value={phone} onChange={(e) => { setPhone(e.target.value); setError(""); }} placeholder="+2507XXXXXXXX" />
             </div>
           </div>
           <div>
-            <label htmlFor="service-type" className="label">Service type</label>
+            <label htmlFor="service-type" className="label">{t("svc.serviceType")}</label>
             <input id="service-type" className="input" value={service.name} readOnly />
           </div>
           <div>
-            <label htmlFor="service-details" className="label">What do you need? <span className="text-danger">*</span></label>
-            <textarea id="service-details" rows={4} className={cn("input", error && "border-danger")} value={details} onChange={(e) => { setDetails(e.target.value); setError(""); }} placeholder="Example: I need help renewing my RSSB registration. My full names are… and I can bring my documents to the shop." />
+            <label htmlFor="service-details" className="label">{t("svc.whatNeed")} <span className="text-danger">*</span></label>
+            <textarea id="service-details" rows={4} className={cn("input", error && "border-danger")} value={details} onChange={(e) => { setDetails(e.target.value); setError(""); }} placeholder={t("svc.detailsPh")} />
             {error && <p role="alert" className="mt-1 text-xs font-medium text-danger">{error}</p>}
-            <p className="mt-1 text-2xs text-ink-muted">{details.trim().length} / 4000 characters · you can upload documents on the next screen.</p>
+            <p className="mt-1 text-2xs text-ink-muted">{t("svc.chars", { n: details.trim().length })}</p>
           </div>
-          <button type="button" className="btn-primary" onClick={next} disabled={details.length > 4000}>Continue <ArrowRight className="h-4 w-4" /></button>
+          <button type="button" className="btn-primary" onClick={next} disabled={details.length > 4000}>{t("co.continue")} <ArrowRight className="h-4 w-4" /></button>
         </div>
       ) : (
         <div className="space-y-4">
           <div className="card-flat bg-elevated text-sm">
-            <p className="text-2xs font-bold uppercase tracking-wide text-ink-muted">Service</p>
+            <p className="text-2xs font-bold uppercase tracking-wide text-ink-muted">{t("acct.colService")}</p>
             <p className="font-bold">{service.name}</p>
-            <p className="mt-1 text-ink-muted">Name: {user?.fullName || "you"} · Phone: {phone}</p>
-            <p className="mt-3 text-2xs font-bold uppercase tracking-wide text-ink-muted">Your request</p>
+            <p className="mt-1 text-ink-muted">{t("svc.nameIs", { name: user?.fullName || t("svc.you") })} · {t("svc.phoneIs")} {phone}</p>
+            <p className="mt-3 text-2xs font-bold uppercase tracking-wide text-ink-muted">{t("acct.yourRequest")}</p>
             <p className="whitespace-pre-line">{details}</p>
           </div>
-          <p className="text-sm text-ink-muted">Price depends on the service you need. We will call you to confirm the price before work starts. Official institution fees are separate if they apply.</p>
+          <p className="text-sm text-ink-muted">{t("svc.priceNote")}</p>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-            <span>I understand BARAKA is a private assistance service and not an official government platform.</span>
+            <span>{t("svc.agree")}</span>
           </label>
-          {send.isError && <p role="alert" className="rounded-control bg-danger/10 px-3 py-2 text-sm text-danger">{send.error?.response?.data?.message ?? "Could not send the request. Try again."}</p>}
+          {send.isError && <p role="alert" className="rounded-control bg-danger/10 px-3 py-2 text-sm text-danger">{send.error?.response?.data?.message ?? t("svc.sendErr")}</p>}
           <div className="flex flex-wrap justify-between gap-2">
-            <button type="button" className="btn-outline" onClick={() => setReview(false)} disabled={send.isPending}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Edit details</button>
+            <button type="button" className="btn-outline" onClick={() => setReview(false)} disabled={send.isPending}><ArrowLeft className="h-4 w-4" aria-hidden="true" />{t("svc.editDetails")}</button>
             <button type="button" className="btn-primary" disabled={!agreed || send.isPending} onClick={() => send.mutate({ serviceId: service.id, details: `Phone: ${phone.trim()}\n\n${details.trim()}` })} aria-live="polite">
               {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : send.isSuccess ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : send.isError ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
-              {send.isPending ? "Sending…" : send.isSuccess ? "Sent" : send.isError ? "Try again" : "Send request"}
+              {send.isPending ? t("svc.sending") : send.isSuccess ? t("svc.sent") : send.isError ? t("common.tryAgain") : t("svc.sendRequest")}
             </button>
           </div>
         </div>
@@ -125,33 +127,34 @@ function RequestFlow({ service, onClose }) {
 }
 
 function BookingFlow({ service, onClose }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [done, setDone] = useState(null);
   const book = useAction((body) => serviceApi.book({ ...body, serviceId: service.id }), (r) => setDone(r.data));
   const today = new Date().toISOString().slice(0, 10);
   return (
-    <Modal title={`Book ${service.name}`} onClose={onClose} size="lg">
+    <Modal title={t("svc.bookTitle", { service: service.name })} onClose={onClose} size="lg">
       {done ? (
         <div role="status" className="flex flex-col items-center gap-2 py-8 text-center">
           <CheckCircle2 className="h-10 w-10 text-brand" aria-hidden="true" />
-          <p className="font-bold">Booking received: {done.reference}</p>
-          <p className="text-sm text-ink-muted">We will call you on {done.phone} to confirm the date and the price. No payment is taken now.</p>
+          <p className="font-bold">{t("svc.bookReceived", { ref: done.reference })}</p>
+          <p className="text-sm text-ink-muted">{t("svc.bookCall", { phone: done.phone })}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <Link to="/account?tab=bookings" className="btn-primary btn-sm">See my bookings</Link>
-            <button type="button" className="btn-outline btn-sm" onClick={onClose}>Close</button>
+            <Link to="/account?tab=bookings" className="btn-primary btn-sm">{t("svc.seeBookings")}</Link>
+            <button type="button" className="btn-outline btn-sm" onClick={onClose}>{t("svc.close")}</button>
           </div>
         </div>
       ) : (
         <>
-          <p className="mb-3 text-sm text-ink-muted">Pick a date that suits you. The booking is free. We call you to confirm the date and the price before any work starts.</p>
-          <Form action={book} submitLabel="Send booking" onSubmit={(v) => book.mutate(v)} values={{ phone: user?.phone || "" }} fields={[
-            { name: "preferredDate", type: "date", required: true, label: "Preferred date" },
-            { name: "preferredTime", type: "text", label: "Preferred time (e.g. 10:00 or morning)" },
-            { name: "phone", type: "tel", required: true, label: "Phone (+2507XXXXXXXX)", wide: true },
-            { name: "notes", type: "textarea", label: "What do you need help with? (optional)" },
+          <p className="mb-3 text-sm text-ink-muted">{t("svc.pickDate")}</p>
+          <Form action={book} submitLabel={t("svc.sendBooking")} onSubmit={(v) => book.mutate(v)} values={{ phone: user?.phone || "" }} fields={[
+            { name: "preferredDate", type: "date", required: true, label: t("svc.prefDate") },
+            { name: "preferredTime", type: "text", label: t("svc.prefTime") },
+            { name: "phone", type: "tel", required: true, label: t("acct.phoneLabel"), wide: true },
+            { name: "notes", type: "textarea", label: t("svc.notesLabel") },
           ]} />
-          {book.isError && <p role="alert" className="mt-3 rounded-control bg-danger/10 px-3 py-2 text-sm text-danger">{book.error?.response?.data?.message ?? "Could not send the booking. Try again."}</p>}
-          <p className="mt-3 text-2xs text-ink-muted">Earliest date: {today}. Do not write passwords or bank PINs here.</p>
+          {book.isError && <p role="alert" className="mt-3 rounded-control bg-danger/10 px-3 py-2 text-sm text-danger">{book.error?.response?.data?.message ?? t("svc.bookErr")}</p>}
+          <p className="mt-3 text-2xs text-ink-muted">{t("svc.earliest", { date: today })}</p>
         </>
       )}
     </Modal>
@@ -159,6 +162,7 @@ function BookingFlow({ service, onClose }) {
 }
 
 export function Services() {
+  const { t } = useTranslation();
   const q = useApi("/public/store");
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -172,17 +176,17 @@ export function Services() {
   return (
     <>
       <Seo title="Digital services" description="Help with Irembo, RRA, RDB, RSSB, RURA, bank agent, Mobile Money and utility bills. Send a request and we confirm the price before any work starts." path="/services" />
-      <PageHeader eyebrow="Services" title="Services" subtitle="Irembo, RRA, RDB, RSSB, RURA, bank agent, Mobile Money and utility bills. Price depends on the service you need — we confirm it after your request." />
+      <PageHeader eyebrow={t("home.servicesEyebrow")} title={t("nav.services")} subtitle={t("svc.subtitle")} />
       <div role="note" className="mb-6 flex items-start gap-3 rounded-card border border-line bg-elevated p-4 text-sm">
         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
-        <p>BARAKA is a private business that helps you with these services. It is not an official government platform. Official fees, if any, are paid to the institution.</p>
+        <p>{t("svc.disclaimer")}</p>
       </div>
 
       <Query q={q} skeleton={<div className="grid gap-3 md:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="card-flat space-y-2"><div className="skeleton h-10 w-10" /><div className="skeleton h-4 w-2/3" /><div className="skeleton h-12 w-full" /><div className="skeleton h-8 w-full" /></div>)}</div>}>
         {(s) => {
           /* Only the listed services, matched by name. No prices are shown. */
           const listed = SERVICE_META.map((m) => (s.services || []).find((v) => v.name === m.name)).filter(Boolean);
-          return listed.length === 0 ? <Empty icon={FileText} message="Services are being updated. Contact support for help." /> : (
+          return listed.length === 0 ? <Empty icon={FileText} message={t("svc.updating")} /> : (
           <>
             <Stagger id="services-list" className="grid scroll-mt-32 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {listed.map((v) => {
@@ -194,15 +198,15 @@ export function Services() {
                     <div className="flex flex-1 flex-col p-5">
                     <span className="grid h-12 w-12 place-items-center rounded-full bg-elevated text-ink transition-transform duration-300 group-hover:-translate-y-0.5"><Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden /></span>
                     <h2 className="mt-3 text-base font-bold">{v.name}</h2>
-                    <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">{meta.desc || v.description}</p>
-                    <p className="mt-2 text-xs font-medium text-ink-muted">Price depends on the service you need</p>
+                    <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">{meta.key ? t(`home.svc.${meta.key}`) : v.description}</p>
+                    <p className="mt-2 text-xs font-medium text-ink-muted">{t("svc.priceLine")}</p>
                     <div className="mt-4 flex flex-col gap-2">
                       {user ? (
                         <>
-                          <button type="button" className="btn-primary btn-sm w-full" onClick={() => setChosen(v)}>Request service</button>
-                          <button type="button" className="btn-outline btn-sm w-full" onClick={() => setBooking(v)}><CalendarCheck className="h-4 w-4" aria-hidden="true" />Book a date</button>
+                          <button type="button" className="btn-primary btn-sm w-full" onClick={() => setChosen(v)}>{t("home.requestService")}</button>
+                          <button type="button" className="btn-outline btn-sm w-full" onClick={() => setBooking(v)}><CalendarCheck className="h-4 w-4" aria-hidden="true" />{t("svc.bookDate")}</button>
                         </>
-                      ) : <Link className="btn-outline btn-sm w-full" to="/login" state={{ from: `/services?service=${v.id}` }}>Sign in to request or book</Link>}
+                      ) : <Link className="btn-outline btn-sm w-full" to="/login" state={{ from: `/services?service=${v.id}` }}>{t("svc.signInTo")}</Link>}
                     </div>
                     </div>
                   </article>
@@ -212,8 +216,8 @@ export function Services() {
               })}
             </Stagger>
             <section className="mt-8 grid gap-3 md:grid-cols-3">
-              {[["1. Send your request", "Choose a service and tell us what you need. We confirm the price with you."], ["2. Upload documents", "Add clear photos or PDFs on your request page if we ask for them."], ["3. We do the work", "We keep you updated by phone until it is done."]].map(([t, d], i) => (
-                <Reveal key={t} delay={i * 0.1} className="h-full"><div className="card-flat h-full shadow-depth1"><p className="font-bold">{t}</p><p className="mt-1 text-sm text-ink-muted">{d}</p></div></Reveal>
+              {[["svc.step1", "svc.step1Text"], ["svc.step2", "svc.step2Text"], ["svc.step3", "svc.step3Text"]].map(([tk, dk], i) => (
+                <Reveal key={tk} delay={i * 0.1} className="h-full"><div className="card-flat h-full shadow-depth1"><p className="font-bold">{t(tk)}</p><p className="mt-1 text-sm text-ink-muted">{t(dk)}</p></div></Reveal>
               ))}
             </section>
           </>
@@ -226,34 +230,36 @@ export function Services() {
 }
 
 function Check({ title, url, codeLabel, icon: Icon, hint, render }) {
+  const { t } = useTranslation();
   const look = useAction((v) => api.post(url, v));
   return (
     <div className="card-flat h-full shadow-depth1 transition hover:shadow-depth2">
       <h2 className="flex items-center gap-2 text-base font-bold"><Icon className="h-5 w-5 text-brand" />{title}</h2>
       {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
       <div className="mt-3">
-        <Form action={look} submitLabel="Check" onSubmit={(v) => look.mutate(v)} fields={[{ name: "code", label: codeLabel, required: true, wide: true }, { name: "phone", type: "tel", required: true, wide: true, label: "Phone (+2507XXXXXXXX)" }]} />
+        <Form action={look} submitLabel={t("svc.check")} onSubmit={(v) => look.mutate(v)} fields={[{ name: "code", label: codeLabel, required: true, wide: true }, { name: "phone", type: "tel", required: true, wide: true, label: t("acct.phoneLabel") }]} />
       </div>
-      {look.isPending && <p role="status" className="mt-3 text-sm text-ink-muted">Checking…</p>}
+      {look.isPending && <p role="status" className="mt-3 text-sm text-ink-muted">{t("svc.checking")}</p>}
       {look.isSuccess && look.data?.data && (
         <div role="status" className="mt-3 rounded-control border border-success/30 bg-success/10 px-3 py-2 text-sm text-ink">
           {render(look.data.data)}
         </div>
       )}
       {look.isSuccess && !look.data?.data && (
-        <div role="status" className="mt-3 rounded-control border border-line bg-elevated px-3 py-2 text-sm text-ink-muted">No matching record found. Check the reference and try again.</div>
+        <div role="status" className="mt-3 rounded-control border border-line bg-elevated px-3 py-2 text-sm text-ink-muted">{t("svc.noRecord")}</div>
       )}
     </div>
   );
 }
 
 function Ticket({ id, onClose }) {
+  const { t: tr } = useTranslation();
   const q = useApi(`/tickets/${id}`);
   const { can } = useAuth();
   const reply = useAction((v) => serviceApi.replyTicket(id, v));
   const manage = useAction((v) => serviceApi.updateTicket(id, v));
   return (
-    <Modal title={`Ticket #${id}`} onClose={onClose}>
+    <Modal title={tr("svc.ticketTitle", { id })} onClose={onClose}>
       <Query q={q}>
         {(t) => (
           <>
@@ -266,13 +272,13 @@ function Ticket({ id, onClose }) {
                 </li>
               ))}
             </ul>
-            <Form key={t.messages.length} action={reply} submitLabel="Reply" onSubmit={(v) => reply.mutate(v)} fields={[{ name: "body", label: "Reply", type: "textarea", required: true }]} />
+            <Form key={t.messages.length} action={reply} submitLabel={tr("svc.reply")} onSubmit={(v) => reply.mutate(v)} fields={[{ name: "body", label: tr("svc.reply"), type: "textarea", required: true }]} />
             {can("SUPPORT_HANDLE") && (
               <div className="mt-4 border-t border-line pt-4">
-                <h3 className="mb-2 text-sm font-bold">Staff actions</h3>
-                <Form key={t.status + t.priority} values={t} action={manage} submitLabel="Update ticket" onSubmit={(v) => manage.mutate(v)} fields={[
-                  { name: "status", type: "select", label: "Status", options: ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"].map((s) => ({ value: s, label: s === "IN_PROGRESS" ? "In progress" : s[0] + s.slice(1).toLowerCase() })) },
-                  { name: "priority", type: "select", label: "Priority", options: ["LOW", "NORMAL", "HIGH", "URGENT"].map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() })) },
+                <h3 className="mb-2 text-sm font-bold">{tr("acct.staffActions")}</h3>
+                <Form key={t.status + t.priority} values={t} action={manage} submitLabel={tr("svc.updateTicket")} onSubmit={(v) => manage.mutate(v)} fields={[
+                  { name: "status", type: "select", label: tr("acct.colStatus"), options: ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"].map((s) => ({ value: s, label: words(s) })) },
+                  { name: "priority", type: "select", label: tr("svc.priority"), options: ["LOW", "NORMAL", "HIGH", "URGENT"].map((s) => ({ value: s, label: words(s) })) },
                 ]} />
               </div>
             )}
@@ -284,6 +290,7 @@ function Ticket({ id, onClose }) {
 }
 
 export function Tickets() {
+  const { t } = useTranslation();
   const q = useApi("/tickets");
   const [open, setOpen] = useState(null);
   const [search, setSearch] = useState("");
@@ -293,27 +300,27 @@ export function Tickets() {
     && (!search.trim() || `${r.subject} ${r.customer ?? ""} ${r.customerEmail ?? ""}`.toLowerCase().includes(search.trim().toLowerCase())));
   return (
     <>
-      <PageHeader eyebrow="Customer care" title="Support tickets" subtitle="Read, reply and resolve customer conversations." />
+      <PageHeader eyebrow={t("svc.care")} title={t("acct.tabSupport")} subtitle={t("svc.ticketsSub")} />
       <div className="mb-3 flex flex-wrap gap-2">
         <div className="relative min-w-52 flex-1 max-w-xs">
           <AlertCircle className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-          <input className="input pl-9" aria-label="Search support tickets" placeholder="Search subject or customer" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className="input pl-9" aria-label={t("svc.searchTickets")} placeholder={t("svc.searchTicketsPh")} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <select className="input w-44" aria-label="Filter ticket status" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All statuses</option>
-          {["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"].map((s) => <option key={s} value={s}>{s === "IN_PROGRESS" ? "In progress" : s[0] + s.slice(1).toLowerCase()}</option>)}
+        <select className="input w-44" aria-label={t("svc.filterTicketStatus")} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">{t("acct.allStatuses")}</option>
+          {["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"].map((s) => <option key={s} value={s}>{words(s)}</option>)}
         </select>
-        <span className="self-center text-xs text-ink-muted">{rows.length} ticket{rows.length === 1 ? "" : "s"}</span>
+        <span className="self-center text-xs text-ink-muted">{t("svc.ticketCount", { count: rows.length })}</span>
       </div>
-      <Query q={q} skeleton={<Loading label="Loading tickets" />}>
-        {(list) => rows.length === 0 ? <Empty message={list.length === 0 ? "No support tickets yet." : "No tickets match this filter."} /> : (
-          <Table rows={rows} empty="No support tickets yet." columns={[
-            { key: "subject", label: "Subject", render: (r) => <button type="button" className="text-left font-semibold text-brand hover:underline" onClick={() => setOpen(r.id)}>{r.subject}</button> },
-            { key: "customer", label: "Customer", render: (r) => <span className="text-xs">{r.customer ?? "—"}</span> },
-            { key: "status", label: "Status", render: (r) => <Badge value={r.status} /> },
-            { key: "priority", label: "Priority" },
-            { key: "slaDueAt", label: "Reply due", render: (r) => when(r.slaDueAt) },
-            { key: "actions", label: "", render: (r) => <button type="button" className="btn-outline btn-sm" onClick={() => setOpen(r.id)}>Open</button> },
+      <Query q={q} skeleton={<Loading label={t("svc.loadingTickets")} />}>
+        {(list) => rows.length === 0 ? <Empty message={list.length === 0 ? t("svc.noTickets") : t("svc.noTicketMatch")} /> : (
+          <Table rows={rows} empty={t("svc.noTickets")} columns={[
+            { key: "subject", label: t("svc.colSubject"), render: (r) => <button type="button" className="text-left font-semibold text-brand hover:underline" onClick={() => setOpen(r.id)}>{r.subject}</button> },
+            { key: "customer", label: t("svc.colCustomer"), render: (r) => <span className="text-xs">{r.customer ?? "—"}</span> },
+            { key: "status", label: t("acct.colStatus"), render: (r) => <Badge value={r.status} /> },
+            { key: "priority", label: t("svc.priority") },
+            { key: "slaDueAt", label: t("svc.replyDue"), render: (r) => when(r.slaDueAt) },
+            { key: "actions", label: "", render: (r) => <button type="button" className="btn-outline btn-sm" onClick={() => setOpen(r.id)}>{t("svc.open")}</button> },
           ]} />
         )}
       </Query>
@@ -323,6 +330,7 @@ export function Tickets() {
 }
 
 export function Support() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   // SEO for the support page
 
@@ -332,50 +340,50 @@ export function Support() {
   const create = useAction((v) => serviceApi.createTicket(v));
   return (
     <>
-      <Seo title="Support center" description="Check repair progress, warranty status, read the FAQ or contact BARAKA RWANDA support." path="/support" />
+      <Seo title={t("svc.supportTitle")} description={t("svc.supportSeo")} path="/support" />
       <section className="mx-auto max-w-3xl py-8 text-center" aria-labelledby="support-heading">
-        <p className="eyebrow justify-center">We are here to help</p>
-        <h1 id="support-heading" className="h1">Support center</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-base text-ink-muted sm:text-lg">Check a repair or warranty, read the answers below, or contact our team.</p>
+        <p className="eyebrow justify-center">{t("svc.hereToHelp")}</p>
+        <h1 id="support-heading" className="h1">{t("svc.supportTitle")}</h1>
+        <p className="mx-auto mt-3 max-w-2xl text-base text-ink-muted sm:text-lg">{t("svc.supportSub")}</p>
       </section>
 
       <section aria-label="Quick checks">
         <Stagger className="grid gap-4 md:grid-cols-2">
-          <StaggerItem className="h-full"><Check title="Repair progress" url="/public/repair-status" codeLabel="Repair reference" icon={Wrench} hint="Enter the reference on your repair receipt."
-            render={(d) => <><b>{d.device}</b>: {d.status?.replace(/_/g, " ").toLowerCase()}, repair cost {money(d.cost)}.</>} /></StaggerItem>
-          <StaggerItem className="h-full"><Check title="Warranty check" url="/public/warranty-status" codeLabel="Serial number" icon={ShieldCheck} hint="Find the serial number on the product box or receipt."
-            render={(d) => <><b>{d.name}</b>: {d.active ? "under warranty until" : "warranty ended"} {d.endsOn}.</>} /></StaggerItem>
+          <StaggerItem className="h-full"><Check title={t("svc.repairProgress")} url="/public/repair-status" codeLabel={t("svc.repairRef")} icon={Wrench} hint={t("svc.repairHint")}
+            render={(d) => <><b>{d.device}</b>: {d.status?.replace(/_/g, " ").toLowerCase()}, {t("svc.repairCost", { amount: money(d.cost) })}</>} /></StaggerItem>
+          <StaggerItem className="h-full"><Check title={t("svc.warrantyCheck")} url="/public/warranty-status" codeLabel={t("svc.serial")} icon={ShieldCheck} hint={t("svc.warrantyHint")}
+            render={(d) => <><b>{d.name}</b>: {d.active ? t("svc.underWarranty") : t("svc.warrantyEnded")} {d.endsOn}.</>} /></StaggerItem>
         </Stagger>
       </section>
 
       <section className="section" aria-labelledby="contact-support-heading">
         <Reveal className="mx-auto max-w-3xl text-center">
-          <Eyebrow className="justify-center">Contact</Eyebrow>
-          <h2 id="contact-support-heading" className="h2">Talk to support</h2>
-          <p className="text-base text-ink-muted">Tell us what happened. We reply during working hours.</p>
+          <Eyebrow className="justify-center">{t("home.contactEyebrow")}</Eyebrow>
+          <h2 id="contact-support-heading" className="h2">{t("svc.talkSupport")}</h2>
+          <p className="text-base text-ink-muted">{t("svc.talkSupportSub")}</p>
         </Reveal>
         <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
           <Reveal className="card-flat shadow-depth1">
-            <h3 className="mb-1 flex items-center gap-2 font-bold"><MessageSquare className="h-5 w-5" />Open a ticket</h3>
-            <p className="mb-3 text-sm text-ink-muted">Signed-in customers can send a support request here.</p>
+            <h3 className="mb-1 flex items-center gap-2 font-bold"><MessageSquare className="h-5 w-5" />{t("svc.openTicket")}</h3>
+            <p className="mb-3 text-sm text-ink-muted">{t("svc.openTicketSub")}</p>
             {user ? (
-              <Form key={create.submittedAt} action={create} submitLabel="Send ticket" onSubmit={(v) => create.mutate(v)} fields={[
-                { name: "subject", label: "Subject", required: true, wide: true },
-                { name: "body", label: "How can we help?", type: "textarea", required: true, wide: true },
+              <Form key={create.submittedAt} action={create} submitLabel={t("svc.sendTicket")} onSubmit={(v) => create.mutate(v)} fields={[
+                { name: "subject", label: t("svc.colSubject"), required: true, wide: true },
+                { name: "body", label: t("svc.howHelp"), type: "textarea", required: true, wide: true },
               ]} />
             ) : (
-              <div className="text-sm"><Link className="link" to="/login">Sign in</Link> to open a support ticket. You can still check repair and warranty status above.</div>
+              <div className="text-sm"><Link className="link" to="/login">{t("nav.signIn")}</Link> {t("svc.signInTicket")}</div>
             )}
           </Reveal>
           <div className="space-y-4">
             <Reveal className="card-flat shadow-depth1">
-              <h3 className="flex items-center gap-2 font-bold"><Phone className="h-5 w-5" />Contact details</h3>
-              {storeQ.isLoading && <p role="status" className="mt-2 text-sm text-ink-muted">Loading contact details…</p>}
-              {storeQ.isError && <p role="alert" className="mt-2 text-sm text-danger">Could not load contact details. Try again later.</p>}
-              {storeQ.isSuccess && !phone && <p className="mt-2 text-sm text-ink-muted">Contact details are being updated. Use a support ticket above.</p>}
+              <h3 className="flex items-center gap-2 font-bold"><Phone className="h-5 w-5" />{t("svc.contactDetails")}</h3>
+              {storeQ.isLoading && <p role="status" className="mt-2 text-sm text-ink-muted">{t("svc.loadingContact")}</p>}
+              {storeQ.isError && <p role="alert" className="mt-2 text-sm text-danger">{t("svc.contactErr")}</p>}
+              {storeQ.isSuccess && !phone && <p className="mt-2 text-sm text-ink-muted">{t("svc.contactUpdating")}</p>}
               {phone && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <a href={`tel:${phone.replace(/\s/g, "")}`} className="btn-primary btn-sm"><Phone className="h-4 w-4" />Call {phone}</a>
+                  <a href={`tel:${phone.replace(/\s/g, "")}`} className="btn-primary btn-sm"><Phone className="h-4 w-4" />{t("home.callUs", { phone })}</a>
                   <a href={`https://wa.me/${phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><MessageCircle className="h-4 w-4" />WhatsApp</a>
                 </div>
               )}
@@ -383,14 +391,14 @@ export function Support() {
             </Reveal>
             {user ? (
               <div className="card-flat shadow-depth1">
-                <h3 className="mb-2 font-bold">My tickets</h3>
+                <h3 className="mb-2 font-bold">{t("svc.myTickets")}</h3>
                 <Tickets />
               </div>
             ) : (
               <Reveal className="card-flat shadow-depth1">
-                <h3 className="font-bold">Need help with a service?</h3>
-                <p className="mt-2 text-sm text-ink-muted">Irembo, RRA, RDB, RSSB, RURA, bank agent and Mobile Money requests are handled on the services page.</p>
-                <Link to="/services" className="btn-outline btn-sm mt-3">Request a service</Link>
+                <h3 className="font-bold">{t("svc.needServiceHelp")}</h3>
+                <p className="mt-2 text-sm text-ink-muted">{t("svc.needServiceHelpText")}</p>
+                <Link to="/services" className="btn-outline btn-sm mt-3">{t("home.requestService")}</Link>
               </Reveal>
             )}
           </div>
@@ -403,20 +411,20 @@ export function Support() {
         <Stagger className="grid gap-4 md:grid-cols-3">
           <StaggerItem className="h-full">
           <article id="delivery" className="card-flat h-full scroll-mt-36 text-sm shadow-depth1">
-            <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><CheckCircle2 className="h-5 w-5" />Delivery information</h2>
-            <p className="text-ink-muted">We deliver to districts across Rwanda. Fees and delivery times depend on your zone and are shown at checkout before you pay. For deliveries you receive a code: give it to the rider only after you receive your goods.</p>
+            <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><CheckCircle2 className="h-5 w-5" />{t("svc.deliveryInfo")}</h2>
+            <p className="text-ink-muted">{t("svc.deliveryInfoText")}</p>
           </article>
           </StaggerItem>
           <StaggerItem className="h-full">
           <article id="privacy" className="card-flat h-full scroll-mt-36 text-sm shadow-depth1">
-            <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><ShieldCheck className="h-5 w-5" />Privacy</h2>
-            <p className="text-ink-muted">We keep your personal data private and use it only to process orders and requests. You can download your data or ask us to delete your account from the Profile &amp; privacy tab in your account. We never ask for account passwords for Irembo, RRA or other services.</p>
+            <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><ShieldCheck className="h-5 w-5" />{t("info.privacyTitle")}</h2>
+            <p className="text-ink-muted">{t("svc.privacyText")}</p>
           </article>
           </StaggerItem>
           <StaggerItem className="h-full">
           <article id="terms" className="card-flat h-full scroll-mt-36 text-sm shadow-depth1">
-            <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><FileText className="h-5 w-5" />Terms of service</h2>
-            <p className="text-ink-muted">Prices are shown in RWF. Stock, discounts and totals are confirmed when you place an order. Digital services are an assistance service by BARAKA; official institution fees are separate. BARAKA is not an official government platform.</p>
+            <h2 className="mb-2 flex items-center gap-2 text-base font-bold"><FileText className="h-5 w-5" />{t("info.termsTitle")}</h2>
+            <p className="text-ink-muted">{t("svc.termsText")}</p>
           </article>
           </StaggerItem>
         </Stagger>

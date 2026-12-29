@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronRight, Inbox, Loader2, TriangleAlert, X } from "lucide-react";
 import { errorText } from "../lib/api";
@@ -139,26 +140,28 @@ export function Table({ columns, rows, empty, rowKey, dense }) {
 
 /* ---------- Pagination ---------- */
 export function Pager({ data, page, setPage }) {
+  const { t } = useTranslation();
   if (!data) return null;
   const pages = Math.max(1, Math.ceil(data.total / data.size));
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
-      <span>{data.total} result{data.total === 1 ? "" : "s"}</span>
+      <span>{t("ui.results", { count: data.total })}</span>
       <div className="flex items-center gap-2">
-        <button type="button" className="btn-outline btn-sm" disabled={page <= 0} onClick={() => setPage(page - 1)}>Previous</button>
-        <span className="text-xs">Page {page + 1} of {pages}</span>
-        <button type="button" className="btn-outline btn-sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</button>
+        <button type="button" className="btn-outline btn-sm" disabled={page <= 0} onClick={() => setPage(page - 1)}>{t("ui.previous")}</button>
+        <span className="text-xs">{t("ui.pageOf", { page: page + 1, pages })}</span>
+        <button type="button" className="btn-outline btn-sm" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>{t("ui.next")}</button>
       </div>
     </div>
   );
 }
 
 export function Pagination({ page, pages, onChange }) {
+  const { t } = useTranslation();
   if (pages <= 1) return null;
   const nums = Array.from({ length: pages }, (_, i) => i).filter((i) => i === 0 || i === pages - 1 || Math.abs(i - page) <= 1);
   return (
-    <nav aria-label="Pagination" className="mt-6 flex items-center justify-center gap-1">
-      <button type="button" className="btn-outline btn-sm" disabled={page <= 0} onClick={() => onChange(page - 1)}>Prev</button>
+    <nav aria-label={t("ui.pagination")} className="mt-6 flex items-center justify-center gap-1">
+      <button type="button" className="btn-outline btn-sm" disabled={page <= 0} onClick={() => onChange(page - 1)}>{t("ui.prevShort")}</button>
       {nums.map((n, idx) => (
         <span key={n} className="flex items-center gap-1">
           {idx > 0 && n - nums[idx - 1] > 1 && <span className="px-1 text-ink-muted">…</span>}
@@ -166,7 +169,7 @@ export function Pagination({ page, pages, onChange }) {
             className={cn("h-8 min-w-8 rounded-control px-2 text-sm font-semibold transition", n === page ? "bg-brand text-on-brand" : "text-ink-muted hover:bg-elevated")}>{n + 1}</button>
         </span>
       ))}
-      <button type="button" className="btn-outline btn-sm" disabled={page + 1 >= pages} onClick={() => onChange(page + 1)}>Next</button>
+      <button type="button" className="btn-outline btn-sm" disabled={page + 1 >= pages} onClick={() => onChange(page + 1)}>{t("ui.next")}</button>
     </nav>
   );
 }

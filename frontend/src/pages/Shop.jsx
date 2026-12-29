@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useQueries } from "@tanstack/react-query";
 import { ArrowDownUp, Filter, Grid2X2, Heart, List, SearchX, ShoppingCart, SlidersHorizontal, Trash2, X, Zap } from "lucide-react";
 import { motion } from "framer-motion";
@@ -7,7 +8,7 @@ import SearchBox from "../components/SearchBox";
 import { toast } from "sonner";
 import { useApi } from "../lib/api";
 import { catalogApi } from "../services";
-import { money, promoText, stockLabel } from "../lib/format";
+import { money, promoText, stockLabel, words } from "../lib/format";
 import { Countdown, FlashSaleStrip, timedPromotions } from "../components/FlashSale";
 import { useCompare } from "../lib/client";
 import { cn } from "../lib/cn";
@@ -18,12 +19,13 @@ import { useWishlistToggle } from "../lib/wishlist";
 import Seo from "../components/Seo";
 
 const SORTS = [
-  ["new", "Newest first"], ["popular", "Most popular"], ["rating", "Top rated"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"], ["name", "Name: A to Z"],
+  ["new", "shop.sortNew"], ["popular", "shop.sortPopular"], ["rating", "shop.sortRating"], ["price_asc", "shop.sortAsc"], ["price_desc", "shop.sortDesc"], ["name", "shop.sortName"],
 ];
 const CONDITIONS = [["NEW", "New"], ["USED", "Used"], ["REFURBISHED", "Refurbished"]];
 const PRICE_MAX = 1_000_000;
 
 function FilterPanel({ store, params, set, clearAll }) {
+  const { t } = useTranslation();
   const categories = store?.categories ?? [];
   const brands = store?.brands ?? [];
   const get = (k) => params.get(k) ?? "";
@@ -31,14 +33,14 @@ function FilterPanel({ store, params, set, clearAll }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 text-sm font-bold"><SlidersHorizontal className="h-4 w-4 text-brand" />Filters</p>
-        <button type="button" className="text-xs font-semibold text-brand hover:underline" onClick={clearAll}>Clear all</button>
+        <p className="flex items-center gap-2 text-sm font-bold"><SlidersHorizontal className="h-4 w-4 text-brand" />{t("shop.filters")}</p>
+        <button type="button" className="text-xs font-semibold text-brand hover:underline" onClick={clearAll}>{t("shop.clearAll")}</button>
       </div>
       <fieldset>
-        <legend className="label">Category</legend>
+        <legend className="label">{t("shop.category")}</legend>
         <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
           <label className="flex cursor-pointer items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-elevated">
-            <input type="radio" name="category" className="accent-brand" checked={!get("category")} onChange={() => set("category", "")} />All categories
+            <input type="radio" name="category" className="accent-brand" checked={!get("category")} onChange={() => set("category", "")} />{t("shop.allCategories")}
           </label>
           {categories.map((c) => (
             <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-elevated">
@@ -48,47 +50,48 @@ function FilterPanel({ store, params, set, clearAll }) {
         </div>
       </fieldset>
       <div>
-        <label className="label" htmlFor="filter-brand">Brand</label>
+        <label className="label" htmlFor="filter-brand">{t("shop.brand")}</label>
         <select id="filter-brand" className="input" value={get("brand")} onChange={(e) => set("brand", e.target.value)}>
-          <option value="">All brands</option>
+          <option value="">{t("shop.allBrands")}</option>
           {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
       </div>
       <div>
-        <p className="label">Maximum price</p>
-        <input type="range" aria-label="Maximum price" min="0" max={PRICE_MAX} step="10000" value={Math.min(maxPrice, PRICE_MAX)} onChange={(e) => set("maxPrice", e.target.value === String(PRICE_MAX) ? "" : e.target.value)} className="w-full accent-brand" />
+        <p className="label">{t("shop.maxPrice")}</p>
+        <input type="range" aria-label={t("shop.maxPrice")} min="0" max={PRICE_MAX} step="10000" value={Math.min(maxPrice, PRICE_MAX)} onChange={(e) => set("maxPrice", e.target.value === String(PRICE_MAX) ? "" : e.target.value)} className="w-full accent-brand" />
         <div className="mt-1.5 flex items-center gap-2 text-xs">
-          <input type="number" min="0" inputMode="numeric" aria-label="Max price in RWF" placeholder="Any" value={get("maxPrice")} onChange={(e) => set("maxPrice", e.target.value)} className="input py-1.5" />
-          <span className="shrink-0 font-semibold text-ink-muted">Up to {money(maxPrice)}</span>
+          <input type="number" min="0" inputMode="numeric" aria-label={t("shop.maxPriceAria")} placeholder={t("shop.any")} value={get("maxPrice")} onChange={(e) => set("maxPrice", e.target.value)} className="input py-1.5" />
+          <span className="shrink-0 font-semibold text-ink-muted">{t("shop.upTo", { amount: money(maxPrice) })}</span>
         </div>
       </div>
       <fieldset>
-        <legend className="label">Condition</legend>
+        <legend className="label">{t("shop.condition")}</legend>
         <div className="flex flex-wrap gap-1.5">
-          {CONDITIONS.map(([v, l]) => (
+          {CONDITIONS.map(([v]) => (
             <button key={v} type="button" aria-pressed={get("condition") === v} onClick={() => set("condition", get("condition") === v ? "" : v)}
-              className={cn("chip transition", get("condition") === v && "border-brand bg-brand/10 text-brand")}>{l}</button>
+              className={cn("chip transition", get("condition") === v && "border-brand bg-brand/10 text-brand")}>{words(v)}</button>
           ))}
         </div>
       </fieldset>
       <div>
-        <label className="label" htmlFor="filter-rating">Customer rating</label>
+        <label className="label" htmlFor="filter-rating">{t("shop.rating")}</label>
         <select id="filter-rating" className="input" value={get("minRating")} onChange={(e) => set("minRating", e.target.value)}>
-          <option value="">Any rating</option>
-          <option value="4">4 stars and up</option>
-          <option value="3">3 stars and up</option>
-          <option value="2">2 stars and up</option>
+          <option value="">{t("shop.anyRating")}</option>
+          <option value="4">{t("shop.starsUp", { n: 4 })}</option>
+          <option value="3">{t("shop.starsUp", { n: 3 })}</option>
+          <option value="2">{t("shop.starsUp", { n: 2 })}</option>
         </select>
       </div>
       <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
         <input type="checkbox" className="h-4 w-4 accent-brand" checked={get("inStock") === "true"} onChange={(e) => set("inStock", e.target.checked ? "true" : "")} />
-        In stock only
+        {t("shop.inStockOnly")}
       </label>
     </div>
   );
 }
 
 export function Shop() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const store = useApi("/public/store", null, { staleTime: 300_000 }).data;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -111,13 +114,13 @@ export function Shop() {
 
   const activeFilters = [];
   const add = (key, label) => activeFilters.push({ key, label });
-  if (params.get("category") && store) add("category", store.categories.find((c) => String(c.id) === params.get("category"))?.name ?? "Category");
-  if (params.get("brand") && store) add("brand", store.brands.find((b) => String(b.id) === params.get("brand"))?.name ?? "Brand");
-  if (params.get("condition")) add("condition", CONDITIONS.find(([v]) => v === params.get("condition"))?.[1] ?? params.get("condition"));
-  if (params.get("minRating")) add("minRating", `${params.get("minRating")}★ and up`);
-  if (params.get("maxPrice")) add("maxPrice", `Under ${money(params.get("maxPrice"))}`);
-  if (params.get("minPrice")) add("minPrice", `From ${money(params.get("minPrice"))}`);
-  if (params.get("inStock") === "true") add("inStock", "In stock only");
+  if (params.get("category") && store) add("category", store.categories.find((c) => String(c.id) === params.get("category"))?.name ?? t("shop.category"));
+  if (params.get("brand") && store) add("brand", store.brands.find((b) => String(b.id) === params.get("brand"))?.name ?? t("shop.brand"));
+  if (params.get("condition")) add("condition", words(params.get("condition")));
+  if (params.get("minRating")) add("minRating", t("shop.starsUp", { n: params.get("minRating") }));
+  if (params.get("maxPrice")) add("maxPrice", t("shop.under", { amount: money(params.get("maxPrice")) }));
+  if (params.get("minPrice")) add("minPrice", t("shop.from", { amount: money(params.get("minPrice")) }));
+  if (params.get("inStock") === "true") add("inStock", t("shop.inStockOnly"));
 
   const searchTerm = params.get("q");
   const filterProps = { store, params, set, clearAll };
@@ -125,16 +128,16 @@ export function Shop() {
   return (
     <>
       <Seo title={searchTerm ? `Search: ${searchTerm}` : "Shop electronics"} description="Shop genuine phones, radios, solar lights, power banks and accessories at BARAKA RWANDA. Real stock, clear prices in RWF and delivery across Rwanda." path="/shop" />
-      <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Shop" }]} />
+      <Breadcrumbs items={[{ label: t("nav.home"), to: "/" }, { label: t("nav.shop") }]} />
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="h1">{searchTerm ? <>Results for “{searchTerm}”</> : "Shop electronics"}</h1>
-          <p className="mt-1 text-sm text-ink-muted">Genuine products with clear conditions and honest prices.</p>
+          <h1 className="h1">{searchTerm ? t("shop.resultsFor", { q: searchTerm }) : t("shop.title")}</h1>
+          <p className="mt-1 text-sm text-ink-muted">{t("shop.subtitle")}</p>
           <div className="mt-3 max-w-xl"><SearchBox key={searchTerm ?? ""} /></div>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" className="btn-outline btn-sm lg:hidden" onClick={() => setFiltersOpen(true)}><Filter className="h-3.5 w-3.5" />Filters{activeFilters.length > 0 && ` (${activeFilters.length})`}</button>
-          <div className="relative hidden rounded-control border border-line bg-card p-0.5 sm:flex" role="group" aria-label="Layout">
+          <button type="button" className="btn-outline btn-sm lg:hidden" onClick={() => setFiltersOpen(true)}><Filter className="h-3.5 w-3.5" />{t("shop.filters")}{activeFilters.length > 0 && ` (${activeFilters.length})`}</button>
+          <div className="relative hidden rounded-control border border-line bg-card p-0.5 sm:flex" role="group" aria-label={t("shop.layout")}>
             {[["", "grid", Grid2X2, "Grid view"], ["list", "list", List, "List view"]].map(([val, key, Icon, label]) => (
               <button key={key} type="button" aria-label={label} aria-pressed={view === key} onClick={() => set("view", val)} className={cn("relative grid h-8 w-8 place-items-center rounded-[0.4rem]", view === key ? "text-on-brand" : "text-ink-muted hover:text-ink")}>
                 {view === key && <motion.span layoutId="shop-view-indicator" className="absolute inset-0 rounded-[0.4rem] bg-brand shadow-e1" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
@@ -144,9 +147,9 @@ export function Shop() {
           </div>
           <label className="flex items-center gap-2 rounded-control border border-line bg-card px-2.5 py-1.5 text-xs font-semibold">
             <ArrowDownUp className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-            <span className="sr-only">Sort products</span>
-            <select aria-label="Sort products" value={params.get("sort") === "newest" ? "new" : params.get("sort") ?? "new"} onChange={(e) => set("sort", e.target.value === "new" ? "" : e.target.value)} className="bg-transparent text-xs font-semibold outline-none">
-              {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            <span className="sr-only">{t("shop.sortLabel")}</span>
+            <select aria-label={t("shop.sortLabel")} value={params.get("sort") === "newest" ? "new" : params.get("sort") ?? "new"} onChange={(e) => set("sort", e.target.value === "new" ? "" : e.target.value)} className="bg-transparent text-xs font-semibold outline-none">
+              {SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
             </select>
           </label>
         </div>
@@ -155,7 +158,7 @@ export function Shop() {
       {activeFilters.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-1.5">
           {activeFilters.map((f) => <Chip key={f.key} onRemove={() => set(f.key, "")}>{f.label}</Chip>)}
-          <button type="button" className="text-xs font-bold text-danger hover:underline" onClick={clearAll}>Clear all</button>
+          <button type="button" className="text-xs font-bold text-danger hover:underline" onClick={clearAll}>{t("shop.clearAll")}</button>
         </div>
       )}
 
@@ -167,11 +170,11 @@ export function Shop() {
         <div className="min-w-0">
           <Query q={q} skeleton={<GridSkeleton count={8} />}>
             {(d) => d.items.length === 0 ? (
-              <Empty icon={SearchX} message="No products match these filters. Try removing a filter or searching for something else."
-                action={<div className="mt-2 flex flex-wrap justify-center gap-2"><button type="button" className="btn-outline btn-sm" onClick={clearAll}>Clear filters</button><Link to="/shop" className="btn-primary btn-sm">Browse all products</Link></div>} />
+              <Empty icon={SearchX} message={t("shop.noMatch")}
+                action={<div className="mt-2 flex flex-wrap justify-center gap-2"><button type="button" className="btn-outline btn-sm" onClick={clearAll}>{t("shop.clearFilters")}</button><Link to="/shop" className="btn-primary btn-sm">{t("shop.browseAll")}</Link></div>} />
             ) : (
               <>
-                <p className="mb-3 text-xs text-ink-muted">Showing {d.items.length} of {d.total} product{d.total === 1 ? "" : "s"}</p>
+                <p className="mb-3 text-xs text-ink-muted">{t("shop.showing", { shown: d.items.length, total: d.total })}</p>
                 <ProductGrid products={d.items} variant={view} />
                 <Pager data={d} page={page} setPage={(p) => set("page", String(p))} />
               </>
@@ -180,8 +183,8 @@ export function Shop() {
         </div>
       </div>
 
-      <Drawer open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters" side="left"
-        footer={<button type="button" className="btn-primary w-full" onClick={() => setFiltersOpen(false)}>Show results</button>}>
+      <Drawer open={filtersOpen} onClose={() => setFiltersOpen(false)} title={t("shop.filters")} side="left"
+        footer={<button type="button" className="btn-primary w-full" onClick={() => setFiltersOpen(false)}>{t("shop.showResults")}</button>}>
         <FilterPanel {...filterProps} />
       </Drawer>
     </>
@@ -189,26 +192,27 @@ export function Shop() {
 }
 
 export function Wishlist() {
+  const { t } = useTranslation();
   const q = useApi("/wishlist");
   const { toggle } = useWishlistToggle();
   return (
     <>
       <Seo title="My wishlist" description="Items you saved for later at BARAKA RWANDA." path="/wishlist" />
-      <PageHeader title="My wishlist" subtitle="Items you saved for later.">
+      <PageHeader title={t("shop.wishlistTitle")} subtitle={t("shop.wishlistSub")}>
         {q.data?.length > 0 && (
           <button type="button" className="btn-primary btn-sm" onClick={() => {
             let added = 0;
             q.data.forEach((p) => { if (stockLabel(p.available).inStock) { added += 1; addToCartNoOpen(p); } });
-            if (added) toast.success(`${added} item${added === 1 ? "" : "s"} added to cart`); else toast.error("None of these items are in stock");
-          }}><ShoppingCart className="h-4 w-4" />Add all to cart</button>
+            if (added) toast.success(t("shop.wishlistAdded", { n: added })); else toast.error(t("shop.wishlistNoStock"));
+          }}><ShoppingCart className="h-4 w-4" />{t("shop.addAll")}</button>
         )}
       </PageHeader>
       <Query q={q} skeleton={<GridSkeleton count={4} />}>
-        {(list) => list.length === 0 ? <Empty icon={Heart} message="Your wishlist is empty. Tap the heart on any product to save it." action={<Link to="/shop" className="btn-primary btn-sm">Browse products</Link>} /> : (
+        {(list) => list.length === 0 ? <Empty icon={Heart} message={t("shop.wishlistEmpty")} action={<Link to="/shop" className="btn-primary btn-sm">{t("common.browseProducts")}</Link>} /> : (
           <>
             <ProductGrid products={list} />
             <div className="mt-4 flex flex-wrap gap-2">
-              {list.map((p) => <button key={p.id} type="button" className="btn-danger btn-sm" onClick={() => toggle(p)}><Trash2 className="h-3.5 w-3.5" />Remove {p.name}</button>)}
+              {list.map((p) => <button key={p.id} type="button" className="btn-danger btn-sm" onClick={() => toggle(p)}><Trash2 className="h-3.5 w-3.5" />{t("common.remove")} {p.name}</button>)}
             </div>
           </>
         )}
@@ -223,38 +227,39 @@ function addToCartNoOpen(p) {
 }
 
 export function Compare() {
+  const { t } = useTranslation();
   const { ids, remove, clear } = useCompare();
   const results = useQueries({
     queries: ids.map((id) => ({ queryKey: [`/products/${id}`, null], queryFn: () => catalogApi.product(id), retry: false })),
   });
   if (ids.length === 0) {
-    return <><Seo title="Compare products" description="Compare up to 4 products side by side at BARAKA RWANDA." path="/compare" /><PageHeader title="Compare products" /><Empty message="Choose up to 4 products to compare. Use the Compare checkbox on any product card." action={<Link to="/shop" className="btn-primary btn-sm">Browse products</Link>} /></>;
+    return <><Seo title={t("shop.compareTitle")} description="Compare products side by side at BARAKA RWANDA." path="/compare" /><PageHeader title={t("shop.compareTitle")} /><Empty message={t("shop.compareEmpty")} action={<Link to="/shop" className="btn-primary btn-sm">{t("common.browseProducts")}</Link>} /></>;
   }
   const loading = results.some((r) => r.isPending);
   const products = results.map((r) => r.data).filter(Boolean);
   const errors = results.filter((r) => r.isError).length;
   const rows = [
-    ["Price", (p) => <span className="font-extrabold">{money(p.discountPrice ?? p.price)}{p.discountPrice != null && <s className="ml-1 block text-xs font-normal text-ink-muted">{money(p.price)}</s>}</span>],
-    ["Condition", (p) => <Badge value={p.condition} />],
-    ["Brand", (p) => p.brand || "—"],
-    ["Category", (p) => p.category || "—"],
-    ["Rating", (p) => p.rating != null ? <RatingStars value={p.rating} /> : "No reviews"],
-    ["Availability", (p) => { const s = stockLabel(p.available); return <span className={s.inStock ? "text-success" : "text-danger"}>{s.text}</span>; }],
-    ["Warranty", (p) => p.warrantyMonths > 0 ? `${p.warrantyMonths} months` : "None"],
+    [t("shop.rowPrice"), (p) => <span className="font-extrabold">{money(p.discountPrice ?? p.price)}{p.discountPrice != null && <s className="ml-1 block text-xs font-normal text-ink-muted">{money(p.price)}</s>}</span>],
+    [t("shop.condition"), (p) => <Badge value={p.condition} />],
+    [t("shop.brand"), (p) => p.brand || "—"],
+    [t("shop.category"), (p) => p.category || "—"],
+    [t("shop.rating"), (p) => p.rating != null ? <RatingStars value={p.rating} /> : t("common.noReviews")],
+    [t("shop.rowAvailability"), (p) => { const s = stockLabel(p.available); return <span className={s.inStock ? "text-success" : "text-danger"}>{s.text}</span>; }],
+    [t("shop.rowWarranty"), (p) => p.warrantyMonths > 0 ? t("shop.months", { n: p.warrantyMonths }) : t("shop.none")],
     ["SKU", (p) => p.sku],
   ];
   return (
     <>
-      <PageHeader title="Compare products" subtitle={`${ids.length} of 4 products selected`}>
-        <button type="button" className="btn-outline btn-sm" onClick={clear}>Clear comparison</button>
+      <PageHeader title={t("shop.compareTitle")} subtitle={t("shop.compareSelected", { n: ids.length })}>
+        <button type="button" className="btn-outline btn-sm" onClick={clear}>{t("shop.clearComparison")}</button>
       </PageHeader>
-      {errors > 0 && <p className="mb-3 rounded-control bg-warning/10 px-3 py-2 text-xs text-warning">{errors} product{errors === 1 ? "" : "s"} could not be loaded and {errors === 1 ? "was" : "were"} skipped.</p>}
-      {loading ? <div className="space-y-3"><Skeleton className="h-28 w-full" /><Skeleton className="h-60 w-full" /></div> : products.length === 0 ? <Empty message="No products to compare." /> : (
+      {errors > 0 && <p className="mb-3 rounded-control bg-warning/10 px-3 py-2 text-xs text-warning">{t("shop.compareErrors", { n: errors })}</p>}
+      {loading ? <div className="space-y-3"><Skeleton className="h-28 w-full" /><Skeleton className="h-60 w-full" /></div> : products.length === 0 ? <Empty message={t("shop.compareNone")} /> : (
         <div className="overflow-x-auto rounded-card border border-line bg-card shadow-e1">
           <table className="w-full min-w-[36rem] text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-elevated">
-                <th scope="col" className="sticky left-0 z-10 w-28 bg-elevated p-3 text-2xs font-bold uppercase text-ink-muted">Product</th>
+                <th scope="col" className="sticky left-0 z-10 w-28 bg-elevated p-3 text-2xs font-bold uppercase text-ink-muted">{t("shop.rowProduct")}</th>
                 {products.map((p) => (
                   <td key={p.id} className="min-w-40 p-3 align-top">
                     <div className="relative">
@@ -274,10 +279,10 @@ export function Compare() {
                 </tr>
               ))}
               <tr className="border-t border-line/70">
-                <th scope="row" className="sticky left-0 z-10 bg-card p-3 text-xs font-bold text-ink-muted">Add to cart</th>
+                <th scope="row" className="sticky left-0 z-10 bg-card p-3 text-xs font-bold text-ink-muted">{t("common.addToCart")}</th>
                 {products.map((p) => {
                   const inStock = stockLabel(p.available).inStock;
-                  return <td key={p.id} className="p-3"><button type="button" className="btn-primary btn-sm w-full" disabled={!inStock} onClick={() => addToCart(p)}>{inStock ? "Add to cart" : "Out of stock"}</button></td>;
+                  return <td key={p.id} className="p-3"><button type="button" className="btn-primary btn-sm w-full" disabled={!inStock} onClick={() => addToCart(p)}>{inStock ? t("common.addToCart") : t("stock.out")}</button></td>;
                 })}
               </tr>
             </tbody>
@@ -289,11 +294,12 @@ export function Compare() {
 }
 
 export function Promotions() {
+  const { t } = useTranslation();
   const q = useApi("/public/store");
   return (
     <>
       <Seo title="Promotions and offers" description="Real, active discounts on selected electronics at BARAKA RWANDA while stock lasts." path="/promotions" />
-      <PageHeader eyebrow="Save more" title="Promotions and special offers" subtitle="Real discounts on selected electronics while stock lasts." />
+      <PageHeader eyebrow={t("shop.promoEyebrow")} title={t("shop.promoTitle")} subtitle={t("shop.promoSub")} />
       <Query q={q} skeleton={<GridSkeleton count={8} />}>
         {(s) => {
           const seen = new Set();
@@ -310,11 +316,11 @@ export function Promotions() {
                 <section aria-label="Active offers" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {campaigns.map((c) => (
                     <article key={c.id} className="card-flat flex flex-col gap-2 border-accent/30 bg-gradient-to-br from-brand/10 via-card to-accent/10">
-                      <p className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-brand"><Zap className="h-3.5 w-3.5" />{c.scope === "ALL" ? "Store-wide offer" : c.scope === "CATEGORY" ? "Category offer" : "Product offer"}</p>
+                      <p className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-brand"><Zap className="h-3.5 w-3.5" />{c.scope === "ALL" ? t("shop.scopeAll") : c.scope === "CATEGORY" ? t("shop.scopeCategory") : t("shop.scopeProduct")}</p>
                       <h2 className="text-base font-extrabold leading-snug">{c.name}</h2>
-                      <p className="text-sm text-ink-muted">{promoText(c)}. Applied automatically at checkout.</p>
+                      <p className="text-sm text-ink-muted">{t("shop.promoApplied", { promo: promoText(c) })}</p>
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
-                        <span className="text-2xs font-bold uppercase tracking-wider text-ink-muted">Ends in</span>
+                        <span className="text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("flash.endsIn")}</span>
                         <Countdown to={c.endsAt} />
                       </div>
                     </article>
@@ -326,14 +332,14 @@ export function Promotions() {
                   {banners.map((a) => (
                     <div key={a.id} className="card-flat flex items-center gap-4 bg-gradient-to-r from-brand/10 to-accent/10">
                       <div className="h-20 w-24 shrink-0 overflow-hidden rounded-control bg-elevated"><ProductImage product={{ name: a.headline, imageUrl: a.imageUrl }} /></div>
-                      <div><p className="text-2xs font-bold uppercase text-warning">Sponsored</p><h2 className="font-bold">{a.headline}</h2><p className="text-sm text-ink-muted">{a.message}</p></div>
+                      <div><p className="text-2xs font-bold uppercase text-warning">{t("shop.sponsored")}</p><h2 className="font-bold">{a.headline}</h2><p className="text-sm text-ink-muted">{a.message}</p></div>
                     </div>
                   ))}
                 </div>
               )}
-              {offers.length === 0 ? <Empty message="No active promotions right now. Check back soon." action={<Link to="/shop" className="btn-primary btn-sm">Browse all products</Link>} /> : (
+              {offers.length === 0 ? <Empty message={t("shop.promoEmpty")} action={<Link to="/shop" className="btn-primary btn-sm">{t("shop.browseAll")}</Link>} /> : (
                 <>
-                  <p className="mb-3 text-sm text-ink-muted">{offers.length} product{offers.length === 1 ? "" : "s"} on offer</p>
+                  <p className="mb-3 text-sm text-ink-muted">{t("shop.onOffer", { n: offers.length })}</p>
                   <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                     {offers.map((p) => <ProductCard key={p.id} p={p} />)}
                   </div>

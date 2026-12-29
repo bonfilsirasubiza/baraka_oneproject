@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronLeft, ChevronRight, Quote } from "lucide-react";
 import { cn } from "../lib/cn";
@@ -8,6 +9,7 @@ import { Eyebrow } from "./ui";
 import { Reveal } from "./Reveal";
 
 export function TestimonialCarousel({ items = [] }) {
+  const { t } = useTranslation();
   const [[index, direction], setState] = useState([0, 0]);
   const [paused, setPaused] = useState(false);
   const [reduced] = useState(() => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
@@ -27,7 +29,7 @@ export function TestimonialCarousel({ items = [] }) {
     return () => clearInterval(t);
   }, [paused, reduced, index, go, count]);
 
-  if (!count) return <p className="mt-4 text-center text-sm text-ink-muted">Customer stories will appear here when approved feedback is added.</p>;
+  if (!count) return <p className="mt-4 text-center text-sm text-ink-muted">{t("testimonials.empty")}</p>;
   const item = items[index];
 
   return (
@@ -36,7 +38,7 @@ export function TestimonialCarousel({ items = [] }) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       aria-roledescription="carousel"
-      aria-label="Customer stories"
+      aria-label={t("testimonials.eyebrow")}
     >
       <Quote className="mx-auto h-6 w-6 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
       <div className="relative mt-3 min-h-24">
@@ -59,18 +61,18 @@ export function TestimonialCarousel({ items = [] }) {
       </div>
       {count > 1 && (
         <div className="mt-4 flex items-center justify-center gap-2">
-          <button type="button" onClick={() => go(index - 1)} aria-label="Previous story"
+          <button type="button" onClick={() => go(index - 1)} aria-label={t("testimonials.prev")}
             className="btn-icon border border-line bg-card shadow-e1 active:scale-95">
             <ChevronLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </button>
-          <div className="flex items-center gap-1.5" role="group" aria-label="Choose story">
-            {items.map((t, i) => (
-              <button key={`${t.name}-${i}`} type="button" onClick={() => go(i)} aria-label={`Story ${i + 1}: ${t.name}`}
+          <div className="flex items-center gap-1.5" role="group" aria-label={t("testimonials.choose")}>
+            {items.map((item, i) => (
+              <button key={`${item.name}-${i}`} type="button" onClick={() => go(i)} aria-label={t("testimonials.story", { n: i + 1, name: item.name })}
                 aria-current={i === index ? "true" : undefined}
                 className={cn("h-2.5 rounded-full transition-all", i === index ? "w-6 bg-ink" : "w-2.5 bg-ink/30 hover:bg-ink/55")} />
             ))}
           </div>
-          <button type="button" onClick={() => go(index + 1)} aria-label="Next story"
+          <button type="button" onClick={() => go(index + 1)} aria-label={t("testimonials.next")}
             className="btn-icon border border-line bg-card shadow-e1 active:scale-95">
             <ChevronRight className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -80,17 +82,11 @@ export function TestimonialCarousel({ items = [] }) {
   );
 }
 
-const FAQS = [
-  { q: "How much does a service cost?", a: "Price depends on the service you need. Send a request, and we confirm the price with you before any work starts. Official fees, if any, are paid to the institution." },
-  { q: "How do I pay for a product?", a: "You can pay by card, MTN MoMo, Airtel Money, bank transfer, or cash when we deliver. The total is shown at checkout before you pay." },
-  { q: "Do you deliver outside the capital?", a: "Yes. We deliver to districts across Rwanda. The fee and time depend on your zone, and you see them at checkout." },
-  { q: "Can you help me with Irembo, RRA or RSSB?", a: "Yes. We help with Irembo, RRA, RDB, RSSB, RURA, bank agent and Mobile Money. BARAKA is a private business, not an official government platform." },
-  { q: "What if my product stops working?", a: "Many products carry a warranty. You can check your warranty on the support page, or open a support ticket and we will help you." },
-];
-
 export function FaqAccordion() {
+  const { t } = useTranslation();
   const calm = useCalmMotion();
   const [open, setOpen] = useState(0);
+  const FAQS = [1, 2, 3, 4, 5].map((i) => ({ q: t(`faq.q${i}`), a: t(`faq.a${i}`) }));
   return (
     <div className="w-full space-y-3">
       {FAQS.map((f, i) => {
@@ -145,11 +141,12 @@ export function FaqAccordion() {
 }
 
 export function TestimonialsSection({ items = [] }) {
+  const { t } = useTranslation();
   return (
     <section className="section" aria-labelledby="testimonials-heading">
       <Reveal>
-        <Eyebrow>Customer stories</Eyebrow>
-        <h2 id="testimonials-heading" className="h2">What customers say</h2>
+        <Eyebrow>{t("testimonials.eyebrow")}</Eyebrow>
+        <h2 id="testimonials-heading" className="h2">{t("testimonials.title")}</h2>
         <TestimonialCarousel items={items} />
       </Reveal>
     </section>
@@ -157,16 +154,17 @@ export function TestimonialsSection({ items = [] }) {
 }
 
 export function FaqSection() {
+  const { t } = useTranslation();
   return (
     <section className="section" aria-labelledby="faq-heading">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-10">
         <Reveal>
-          <Eyebrow>Questions</Eyebrow>
-          <h2 id="faq-heading" className="h2">Frequently asked questions</h2>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-muted">Quick answers about prices, payment, delivery and services. Still need help? Talk to us.</p>
+          <Eyebrow>{t("faq.eyebrow")}</Eyebrow>
+          <h2 id="faq-heading" className="h2">{t("faq.title")}</h2>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-muted">{t("faq.intro")}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link to="/contact" className="btn-primary btn-sm">Talk to us</Link>
-            <Link to="/faq" className="btn-outline btn-sm">All questions</Link>
+            <Link to="/contact" className="btn-primary btn-sm">{t("faq.talk")}</Link>
+            <Link to="/faq" className="btn-outline btn-sm">{t("faq.all")}</Link>
           </div>
         </Reveal>
         <Reveal>
