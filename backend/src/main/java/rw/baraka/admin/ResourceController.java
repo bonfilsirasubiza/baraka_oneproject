@@ -293,7 +293,7 @@ public class ResourceController {
 
     private static void url(Map<String, Object> body, String key, String label) {
         String v = text(body.get(key));
-        if (v != null && !v.matches("^https?://[^\\s]+$")) throw ApiException.bad(label + " must start with http:// or https://");
+        if (v != null && !v.matches("^https?://[^\\s]+$|^/[^\\s]+$")) throw ApiException.bad(label + " must start with http://, https:// or /");
     }
 
     private static String text(Object v) {

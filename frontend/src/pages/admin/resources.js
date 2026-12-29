@@ -8,7 +8,7 @@ const yesNo = (name, label, on = "Yes", off = "No") => ({ name, label, options: 
 /** Screen definitions for the generic management pages. `columns` defaults to the first five fields. */
 export const RESOURCES = {
   products: { title: "Products", addLabel: "Add product", permission: "PRODUCT_READ", create: "PRODUCT_CREATE", update: "PRODUCT_UPDATE", remove: "PRODUCT_DELETE",
-    columns: ["sku", "name", "price", "condition", "published", "active"],
+    columns: ["imageUrl", "sku", "name", "price", "condition", "published", "active"],
     filters: [{ name: "published", label: "Status", options: [["true", "Published"], ["false", "Draft"]] }, yesNo("active", "Active"), yesNo("featured", "Featured")],
     fields: [
       f("sku", "text", req), f("name", "text", req), f("barcode"), { name: "categoryId", ...from("categories"), required: true }, { name: "brandId", ...from("brands") }, { name: "supplierId", ...from("suppliers") },

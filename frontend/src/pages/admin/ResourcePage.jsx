@@ -93,6 +93,10 @@ function Page({ name, def }) {
   const changePage = (p) => { setPage(p); clearSelection(); };
 
   const show = (key, v) => {
+    if (key === "imageUrl" || key === "image") {
+      if (!v) return <span className="text-ink-muted">—</span>;
+      return <img src={v} alt="" loading="lazy" className="h-10 w-10 rounded-control bg-elevated object-cover" />;
+    }
     if (typeof v === "boolean") return <Badge value={v ? "Yes" : "No"} tone={v ? "green" : "grey"} />;
     if (key === "status" || key === "condition") return <Badge value={v} />;
     if (/price|cost|amount|fee|budget|spend/i.test(key) && v != null) return money(v);
