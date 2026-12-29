@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone } from "lucide-react";
+import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone, Usb } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
 import { useApi } from "../lib/api";
 import { useTheme } from "../lib/theme";
 import { analytics } from "../lib/analytics";
 import { cn } from "../lib/cn";
+import SmartImage from "./SmartImage";
+import { CATEGORY_IMAGES } from "../data/images";
 import { catalogApi } from "../services";
 import { when, words } from "../lib/format";
 import { Avatar, Drawer, Dropdown, Empty } from "./ui";
@@ -30,9 +32,15 @@ export const Logo = ({ light = false, compact = false }) => (
   </Link>
 );
 
+function categoryImage(name) {
+  const slug = String(name || "").toLowerCase().replace(/\s+/g, "-");
+  return CATEGORY_IMAGES[slug] || null;
+}
+
 const CATEGORY_ICON = {
   Smartphones: Smartphone, Telephones: Smartphone, Radios: Radio, Telecommands: SlidersHorizontal,
   "Solar LED lights": Lightbulb, Torches: Flashlight, "Multi-sockets": PlugZap, "Power banks": BatteryCharging,
+  "Chargers and cables": Usb,
   Accessories: Headphones, Headphones: Headphones,
 };
 
@@ -158,9 +166,19 @@ function MegaMenu() {
                   {(store?.categories ?? []).map((c) => (
                     <button key={c.id} type="button" onClick={() => go(`/shop?category=${c.id}`)}
                       className="group flex items-center gap-3 rounded-control border border-transparent p-2 text-left transition hover:border-line hover:bg-elevated">
-                      <span className="grid h-10 w-10 place-items-center rounded-control bg-brand/10 text-brand" aria-hidden="true">{(() => { const Icon = CATEGORY_ICON[c.name] ?? PlugZap; return <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />; })()}</span>
+                      <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-control bg-white ring-1 ring-line" aria-hidden="true">
+                        {(() => {
+                          const img = categoryImage(c.name);
+                          const Icon = CATEGORY_ICON[c.name] ?? PlugZap;
+                          return img ? (
+                            <SmartImage src={img.image} fallback={img.fallback} alt="" className="h-12 w-12 object-contain transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-0.5" />
+                          ) : (
+                            <Icon className="h-5 w-5 text-ink transition-transform duration-300 group-hover:scale-110" strokeWidth={1.75} aria-hidden="true" />
+                          );
+                        })()}
+                      </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold group-hover:underline">{c.name}</span>
+                        <span className="block truncate text-sm font-semibold text-ink group-hover:underline">{c.name}</span>
                         <span className="block text-2xs text-ink-muted">{t("chrome.viewProducts")}</span>
                       </span>
                     </button>

@@ -77,6 +77,7 @@ export const CATEGORY_IMAGES = {
   "power-banks": { image: LOCAL("power-banks", "jpg"), fallback: LOCAL("power-banks", "jpg"), alt: "A power bank" },
   headphones: { image: LOCAL("headphones"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
   earbuds: { image: LOCAL("headphones"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
+  "chargers-and-cables": { image: LOCAL("multi-sockets"), fallback: LOCAL("multi-sockets"), alt: "Chargers and USB cables" },
 };
 
 const byCategory = {
@@ -90,6 +91,7 @@ const byCategory = {
   headphones: CATEGORY_IMAGES.headphones,
   earbuds: CATEGORY_IMAGES.headphones,
   earphones: CATEGORY_IMAGES.headphones,
+  "chargers-and-cables": CATEGORY_IMAGES["chargers-and-cables"],
 };
 
 /** Pick a matching online photo for a product when the shop has no photo of its own, or null for the icon tile. */
@@ -105,5 +107,6 @@ export function productImageFor(product) {
   if (/telecommand|remote/.test(text)) return CATEGORY_IMAGES.telecommands;
   if (/earbud|headphone|earphone|headset/.test(text) || /earbud|headphone|earphone|headset/.test(key)) return CATEGORY_IMAGES.headphones;
   if (/smartphone|feature phone|tecno|itel|infinix|samsung|redmi/.test(text)) return CATEGORY_IMAGES.smartphones;
+  if (/charger|charging|usb|cable/.test(text)) return CATEGORY_IMAGES["chargers-and-cables"];
   return null;
 }

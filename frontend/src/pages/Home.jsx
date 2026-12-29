@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Building2, Cog, FileText, Flashlight, Landmark, Lightbulb, MessageCircle, Phone,
-  PlugZap, BatteryCharging, Radio, Receipt, ShieldCheck, ShoppingBag, SlidersHorizontal, Smartphone, Truck, Wallet, Zap } from "lucide-react";
+  PlugZap, BatteryCharging, Radio, Receipt, ShieldCheck, ShoppingBag, SlidersHorizontal, Smartphone, Truck, Wallet, Zap, Usb } from "lucide-react";
 import { useApi } from "../lib/api";
 import { cn } from "../lib/cn";
 import ProductCard from "../components/ProductCard";
@@ -29,6 +29,7 @@ const CATEGORY_META = {
   torches: { icon: Flashlight, label: "Torches" },
   "multi-sockets": { icon: PlugZap, label: "Multi-sockets" },
   "power-banks": { icon: BatteryCharging, label: "Power banks" },
+  "chargers-and-cables": { icon: Usb, label: "Chargers and cables" },
 };
 
 /* The eight services. Kept in sync with the database; easy to extend. */
