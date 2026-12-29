@@ -97,8 +97,22 @@ const byCategory = {
   "chargers-and-cables": CATEGORY_IMAGES["chargers-and-cables"],
 };
 
-/** Pick a matching online photo for a product when the shop has no photo of its own, or null for the icon tile. */
-export function productImageFor(product) {
+/** Pick a matching uploaded photo for a product, falling back to the category photo. */
+const UPLOADED_MATCHES = [
+  [/iphone/i, "iphone 15 Pro Max - Best Features in 2025.jpg"],
+  [/tecno|itel|infinix|samsung|redmi|xiaomi|motorola|smartphone|feature phone|mobile/i, "Best mobile phone.jpg"],
+  [/radio|fm radio|am radio/i, "Tendak FM UKW AM Radio Klein Mit Gro├Яem Display, Timing-Funktion, Wecker - Transistorradio Mit USB-Stromversorgung_Batteriebetrieb.jpg"],
+  [/torch|flashlight/i, "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
+  [/power ?bank/i, "Anker Zolo Magnetic Power Bank, Compact 10,000mAhтАж.jpg"],
+  [/earbud|headphone|headset/i, "Airpods Max Wireless.jpg"],
+  [/smartwatch|smart watch|watch/i, "Premium Smartwatch with Elegant Tan Strap _ Modern Minimalist Design.jpg"],
+  [/solar|led light/i, "battery powered led lights in 2013 тАУ LED Lighting Blog.jpg"],
+  [/charger|charging|cable|adapter/i, "Best Fast Charger for Android & iPhone _ USB-C Fast Charging.jpg"],
+  [/usb flash|pendrive|memory card|flash drive/i, "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
+  [/multi.?socket|extension|power strip/i, "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
+];
+
+function categoryImageFor(product) {
   const key = String(product?.categorySlug || "").toLowerCase();
   if (byCategory[key]) return byCategory[key];
   const text = `${product?.category || ""} ${product?.name || ""}`.toLowerCase();
@@ -112,4 +126,15 @@ export function productImageFor(product) {
   if (/smartphone|feature phone|tecno|itel|infinix|samsung|redmi/.test(text)) return CATEGORY_IMAGES.smartphones;
   if (/charger|charging|usb|cable/.test(text)) return CATEGORY_IMAGES["chargers-and-cables"];
   return null;
+}
+
+export function productImageFor(product) {
+  const text = `${product?.category || ""} ${product?.name || ""} ${product?.brand || ""}`;
+  const base = categoryImageFor(product);
+  for (const [re, file] of UPLOADED_MATCHES) {
+    if (re.test(text)) {
+      return { image: E(file), fallback: base?.image || base?.fallback || null, alt: base?.alt || product?.name || "Product photo" };
+    }
+  }
+  return base;
 }
