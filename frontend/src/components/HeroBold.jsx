@@ -9,19 +9,19 @@ import { useCalmMotion } from "../lib/theme";
 /* Each slide shows two devices on the right. Left content keys stay by slide index. */
 const SLIDES = [
   { id: "phones", devices: [
-      { image: "/images/hero-phone.png", transparent: true },
-      { image: "/images/products/smartphones.png", transparent: false },
+      { image: "/images/hero-phone.png", transparent: true, monochrome: true },
+      { image: "/images/products/smartphones.png", transparent: false, monochrome: true },
   ]},
   { id: "headphones", devices: [
-      { image: "/images/hero-headphones.png", transparent: true },
-      { image: "/images/products/headphones.png", transparent: false },
+      { image: "/images/hero-headphones.png", transparent: true, monochrome: true },
+      { image: "/images/products/headphones.png", transparent: false, monochrome: true },
   ]},
   { id: "radios", devices: [
       { image: "/images/products/radios.png", transparent: false, monochrome: true },
       { image: "/images/products/telecommands.png", transparent: false, monochrome: true },
   ]},
   { id: "accessories", devices: [
-      { image: "/images/products/chargers.png", transparent: false },
+      { image: "/images/products/chargers.png", transparent: false, monochrome: true },
       { image: "/images/products/multi-sockets.png", transparent: false, monochrome: true },
   ]},
 ];
