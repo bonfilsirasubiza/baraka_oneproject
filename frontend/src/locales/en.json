@@ -16,7 +16,7 @@
     "signOut": "Sign out",
     "deliveries": "My deliveries",
     "staff": "Staff area",
-    "search": "Search phones, radios, power banks...",
+    "search": "Search phones, chargers, earphones...",
     "home": "Home",
     "menu": "Menu",
     "theme": "Switch light and dark mode"
@@ -35,7 +35,7 @@
     "contact": "Talk to us",
     "heroBadge": "Shop and services · Rwanda",
     "heroTitle": "Electronics and digital services in Rwanda.",
-    "heroSub": "Phones, solar lights and power banks, plus real help with Irembo, RRA, RDB and Mobile Money. Delivered across Rwanda.",
+    "heroSub": "Phones, chargers, earphones and more, plus real help with Irembo, RRA, RDB and Mobile Money. Delivered across Rwanda.",
     "bookService": "Book a service",
     "genuine": "Genuine products",
     "momo": "MTN MoMo and Airtel Money",
@@ -59,7 +59,7 @@
     "bestSellers": "Best sellers",
     "shopBest": "Shop best sellers",
     "inShop": "In the shop",
-    "showcaseTitle": "Phones, lights, power and more.",
+    "showcaseTitle": "Phones and accessories.",
     "showcaseSub": "Run your pointer over this panel to see real product photos. On a phone, tap the panel.",
     "browseTheShop": "Browse the shop",
     "brandsEyebrow": "Brands",
@@ -103,14 +103,14 @@
       "phones": "A smartphone in an interactive 3D view.",
       "headphones": "Wireless headphones in an interactive 3D view.",
       "radios": "A radio for home and business.",
-      "solar": "A solar LED light.",
-      "powerbanks": "A power bank to keep you charged."
+      "solar": "A phone accessory.",
+      "powerbanks": "A phone accessory."
     },
     "heroSlides": [
       { "badge": "Baraka", "title": "Baraka: Everything for Your Phone", "sub": "Chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers and small phones. Genuine products, clear prices in RWF." },
       { "badge": "Audio", "title": "Wireless headphones for work and travel.", "sub": "Clear sound and long battery life. Genuine products with warranty." },
       { "badge": "Radios", "title": "Radios for home and business.", "sub": "Reliable radios with clear reception. Delivered across Rwanda." },
-      { "badge": "Power banks", "title": "Power banks to keep you charged.", "sub": "Stay powered on the go. Genuine products with warranty." }
+      { "badge": "Accessories", "title": "Chargers and cables for every phone.", "sub": "Fast charging and durable cables. Genuine products with warranty." }
     ]
   },
   "footer": {
@@ -195,7 +195,7 @@
     "tryAgain": "Try again"
   },
   "search": {
-    "placeholder": "Search phones, solar lights, power banks…",
+    "placeholder": "Search phones, chargers, earphones…",
     "label": "Search products",
     "clear": "Clear search",
     "suggestions": "Search suggestions",
@@ -596,7 +596,7 @@
     "ret1Pre": "You can request a return from the order page after the order is marked as delivered. Go to",
     "ret1Mid": ", open the order and choose",
     "requestReturn": "Request a return",
-    "ret1P2": "Products must be in the condition you received them, with the box, charger and accessories for phones, radios, lights and power banks.",
+    "ret1P2": "Products must be in the condition you received them, with the box, charger and accessories for phones, radios and accessories.",
     "ret2Title": "When we accept a return",
     "ret2a": "The product arrived damaged or does not work as described.",
     "ret2b": "A wrong item was delivered.",
@@ -650,7 +650,7 @@
     "aboutTitle": "About BARAKA RWANDA",
     "aboutDesc": "A Rwandan shop for affordable electronics and friendly help with online services.",
     "ab1Title": "What we sell",
-    "ab1P1": "Phones, radios, telecommands, solar LED lights, torches, multi-sockets, power banks and accessories. Every product page shows the real stock, the condition and the price in RWF.",
+    "ab1P1": "Phones, radios, telecommands, torches, chargers, earphones and accessories. Every product page shows the real stock, the condition and the price in RWF.",
     "ab1P2": "We deliver across Rwanda. The delivery fee and time for your area are shown at checkout before you pay.",
     "ab2Title": "What we help with",
     "ab2P1": "Irembo, RRA, RDB, RSSB, RURA, bank agent services, Mobile Money and utility bills. Send a request and we confirm the price before any work starts.",

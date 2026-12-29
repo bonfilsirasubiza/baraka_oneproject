@@ -72,7 +72,7 @@ export default function Hero3D() {
 
   if (webgl) {
     return (
-      <div className="relative h-72 w-72 sm:h-80 sm:w-80" role="img" aria-label="Interactive 3D model of a phone, power bank and solar lamp. Drag to rotate.">
+      <div className="relative h-72 w-72 sm:h-80 sm:w-80" role="img" aria-label="Interactive 3D model of a phone and earphone. Drag to rotate.">
         <Hero3DErrorBoundary fallback={<StaticHeroImage />}>
           <Suspense fallback={<Hero3DSkeleton />}>
             <Hero3DScene />

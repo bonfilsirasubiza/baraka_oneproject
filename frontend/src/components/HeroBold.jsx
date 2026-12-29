@@ -20,8 +20,8 @@ const SLIDES = [
       { image: "/images/products/radios.png", transparent: false, monochrome: true },
       { image: "/images/products/telecommands.png", transparent: false, monochrome: true },
   ]},
-  { id: "powerbanks", devices: [
-      { image: "/images/products/power-banks.jpg", transparent: false, monochrome: true },
+  { id: "accessories", devices: [
+      { image: "/images/products/chargers.png", transparent: false },
       { image: "/images/products/multi-sockets.png", transparent: false, monochrome: true },
   ]},
 ];

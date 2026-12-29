@@ -9,7 +9,7 @@ const RULES = [
   [/torch|flashlight/i, Flashlight],
   [/multi.?socket|plug|extension/i, PlugZap],
   [/radio|fm|am\//i, Radio],
-  [/power ?bank|charger|battery|cable|adapter/i, BatteryCharging],
+  [/charger|battery|cable|adapter/i, BatteryCharging],
   [/earbud|headphone|earphone|headset/i, Headphones],
 ];
 
@@ -37,7 +37,7 @@ export function ProductImage({ product, src, alt, className, imgClass, priority 
         <img src={url} alt={altText} loading={priority ? "eager" : "lazy"} decoding="async"
           onLoad={() => setLoaded(true)}
           onError={() => { setLoaded(false); setStage((s) => s + 1); }}
-          className={cn("absolute inset-0 h-full w-full object-cover transition duration-500", loaded ? "opacity-100" : "opacity-0", imgClass)} />
+          className={cn("absolute inset-0 h-full w-full object-cover transition duration-500", loaded ? "opacity-100" : "opacity-0", imgClass, "hover:scale-110 transition-transform")} />
       </span>
     );
   }

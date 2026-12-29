@@ -24,7 +24,7 @@ function matchesTab(product, tab) {
     case "TVs": return cat.includes("tv") || name.includes("tv");
     case "Audio": return cat.includes("headphone") || cat.includes("radio") || cat.includes("audio") || name.includes("headphone");
     case "Smartwatches": return cat.includes("watch") || name.includes("watch");
-    case "Accessories": return cat.includes("torch") || cat.includes("socket") || cat.includes("power bank") || cat.includes("telecommand") || cat.includes("solar");
+    case "Accessories": return cat.includes("torch") || cat.includes("socket") || cat.includes("telecommand") || cat.includes("charger") || cat.includes("cable") || cat.includes("cover") || cat.includes("pouch") || cat.includes("protector");
     default: return true;
   }
 }

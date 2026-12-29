@@ -8,7 +8,7 @@ import SmartImage from "./SmartImage";
 import FluidHero from "./effects/FluidHero";
 import ScrambleText from "./effects/ScrambleText";
 
-const EYEBROWS = { electronics: "Electronics", services: "Services", solar: "Solar and power", money: "Mobile Money and Bank Agent" };
+const EYEBROWS = { electronics: "Electronics", services: "Services", money: "Mobile Money and Bank Agent" };
 
 /**
  * Full-width hero: photo + fluid simulation + headline. Autoplay every 6 seconds,

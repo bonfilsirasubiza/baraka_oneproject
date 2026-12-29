@@ -39,46 +39,17 @@ function Phone({ position, rotation }) {
   );
 }
 
-function PowerBank({ position, rotation }) {
+function Earphone({ position, rotation }) {
   return (
     <group position={position} rotation={rotation}>
-      <RoundedBox args={[0.85, 1.7, 0.3]} radius={0.09} smoothness={6}>
-        <meshStandardMaterial color="#ffffff" roughness={0.5} metalness={0.05} />
-      </RoundedBox>
-      <mesh position={[0, 0.62, 0.16]}>
-        <boxGeometry args={[0.4, 0.12, 0.01]} />
-        <meshStandardMaterial color="#111111" roughness={0.5} />
+      <mesh>
+        <torusGeometry args={[0.35, 0.08, 12, 32]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.3} metalness={0.15} />
       </mesh>
-      {[0, 1, 2].map((i) => (
-        <mesh key={i} position={[-0.22 + i * 0.22, 0.38, 0.16]}>
-          <boxGeometry args={[0.14, 0.14, 0.01]} />
-          <meshStandardMaterial color="#6b7280" roughness={0.5} />
-        </mesh>
-      ))}
-      <mesh position={[0, -0.55, 0.16]}>
-        <boxGeometry args={[0.55, 0.12, 0.01]} />
-        <meshStandardMaterial color="#e5e5e5" roughness={0.6} />
+      <mesh position={[0.3, 0, 0.2]}>
+        <sphereGeometry args={[0.12, 16, 16]} />
+        <meshStandardMaterial color="#111111" roughness={0.6} />
       </mesh>
-    </group>
-  );
-}
-
-function SolarLamp({ position }) {
-  return (
-    <group position={position}>
-      <Float speed={2} rotationIntensity={0.2} floatIntensity={0.4}>
-        <RoundedBox args={[0.7, 0.42, 0.42]} radius={0.08} smoothness={6}>
-          <meshStandardMaterial color="#f5f5f5" roughness={0.55} metalness={0.05} />
-        </RoundedBox>
-        <mesh position={[0, 0.05, 0.22]}>
-          <boxGeometry args={[0.52, 0.22, 0.01]} />
-          <meshStandardMaterial color="#111111" roughness={0.4} emissive="#111111" emissiveIntensity={0.35} />
-        </mesh>
-        <mesh position={[0, -0.14, 0.22]}>
-          <boxGeometry args={[0.4, 0.08, 0.01]} />
-          <meshStandardMaterial color="#6b7280" roughness={0.6} />
-        </mesh>
-      </Float>
     </group>
   );
 }
@@ -99,8 +70,7 @@ export default function Hero3DScene() {
         <Float speed={1.6} rotationIntensity={0.15} floatIntensity={0.5}>
           <group>
             <Phone position={[-0.75, 0.05, 0]} rotation={[0, -0.25, 0]} />
-            <PowerBank position={[0.95, -0.15, -0.45]} rotation={[0, 0.35, -0.06]} />
-            <SolarLamp position={[0.7, 1.25, 0.55]} />
+            <Earphone position={[0.95, -0.15, -0.45]} rotation={[0, 0.35, -0.06]} />
           </group>
         </Float>
       </Suspense>

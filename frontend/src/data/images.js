@@ -1,7 +1,7 @@
 /**
  * All online image addresses in one file, so they are easy to change.
  * Every photo below was checked by eye against its label and alt text:
- * phones, radios, solar lights, power banks and the named service only.
+ * phones, radios and the named service only.
  * No removed categories (no smart TVs, laptops, cameras, gaming kit).
  * Each photo has a fallback photo that shows the same subject, in case
  * the first address fails. There is deliberately no shared generic
@@ -17,8 +17,6 @@ const PHONE_TABLE = u("1511707171634-5f897ff02aa9"); // smartphone showing its h
 const PHONE_IN_HAND = u("1512941937669-90a1b58e7e9c"); // iPhone close up on a table
 const DESK_WORK = u("1454165804606-c3d57bc86b40"); // hands writing papers, laptop open
 const SIGNING = u("1450101499163-c8848c66ca85", 900); // person signing documents at a desk
-const SOLAR_FIELD = u("1509391366360-2e959784a276"); // rows of solar panels
-const SOLAR_FIELD_2 = u("1508514177221-188b1cf16e9d"); // solar panels against a blue sky
 const SHOP_PAYMENT = u("1556742049-0cfed4f6a45d"); // customer paying with a phone at a shop counter
 /* Flickr photo (checked by eye, commercial-use licence): */
 const PHONE_PAY = "https://live.staticflickr.com/65535/50125229703_84ef3de232_b.jpg"; // hand holding a phone showing a payment QR code
@@ -66,7 +64,6 @@ export const CATEGORY_IMAGES = {
   telecommands: { image: LOCAL("telecommands"), fallback: LOCAL("telecommands"), alt: "A TV remote control" },
   torches: { image: E("Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"), fallback: LOCAL("torches"), alt: "An LED torch" },
   "multi-sockets": { image: E("Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"), fallback: LOCAL("multi-sockets"), alt: "A multi-socket power strip" },
-  "power-banks": { image: E("power-bank-anker-zolo.jpg"), fallback: LOCAL("power-banks", "jpg"), alt: "A power bank" },
   headphones: { image: E("Airpods Max Wireless.jpg"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
   earbuds: { image: E("JBL Waterproof Earbuds.jpg"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
   "chargers-and-cables": { image: E("charger-fast-usb-c.jpg"), fallback: LOCAL("multi-sockets"), alt: "Chargers and USB cables" },
@@ -86,7 +83,6 @@ const byCategory = {
   telecommands: CATEGORY_IMAGES.telecommands,
   torches: CATEGORY_IMAGES.torches,
   "multi-sockets": CATEGORY_IMAGES["multi-sockets"],
-  "power-banks": CATEGORY_IMAGES["power-banks"],
   headphones: CATEGORY_IMAGES.headphones,
   earbuds: CATEGORY_IMAGES.earphones,
   earphones: CATEGORY_IMAGES.earphones,
@@ -110,7 +106,6 @@ const UPLOADED_MATCHES = [
   ["radio", "radio-tendak.jpg"],
   ["torch", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
   ["flashlight", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
-  ["power bank", "power-bank-anker-zolo.jpg"],
   ["earbud", "Airpods Max Wireless.jpg"], ["headphone", "Airpods Max Wireless.jpg"], ["headset", "Airpods Max Wireless.jpg"],
   ["watch", "Premium Smartwatch with Elegant Tan Strap _ Modern Minimalist Design.jpg"],
   ["charger", "charger-fast-usb-c.jpg"],
@@ -138,7 +133,6 @@ function categoryImageFor(product) {
   if (/pouch|poshete/.test(text)) return CATEGORY_IMAGES["phone-pouches"];
   if (/cover|case/.test(text)) return CATEGORY_IMAGES["phone-covers"];
   if (/small phone|gatushi|feature phone/.test(text)) return CATEGORY_IMAGES["small-phones"];
-  if (/power ?bank/.test(text)) return CATEGORY_IMAGES["power-banks"];
   if (/battery/.test(text)) return CATEGORY_IMAGES.batteries;
   if (/charger|charging|usb|cable/.test(text)) return CATEGORY_IMAGES.chargers;
   if (/smartphone|tecno|itel|infinix|samsung|redmi/.test(text)) return CATEGORY_IMAGES.smartphones;
