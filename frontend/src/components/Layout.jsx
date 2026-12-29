@@ -163,7 +163,11 @@ function MegaMenu() {
               <div>
                 <p className="mb-3 text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("chrome.shopByCategory")}</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                  {(store?.categories ?? []).map((c) => (
+                  {(() => {
+                    const base = store?.categories ?? [];
+                    const has = base.some((c) => c.slug === "chargers-and-cables" || /charger/i.test(c.name || ""));
+                    const cats = has ? base : [...base, { id: "chargers-and-cables", name: "Chargers and cables", slug: "chargers-and-cables" }];
+                    return cats.map((c) => (
                     <button key={c.id} type="button" onClick={() => go(`/shop?category=${c.id}`)}
                       className="group flex items-center gap-3 rounded-control border border-transparent p-2 text-left transition hover:border-line hover:bg-elevated">
                       <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-control" aria-hidden="true">
@@ -182,7 +186,8 @@ function MegaMenu() {
                         <span className="block text-2xs text-ink-muted">{t("chrome.viewProducts")}</span>
                       </span>
                     </button>
-                  ))}
+                  ));
+                })()}
                 </div>
               </div>
               <aside className="rounded-card border border-line bg-elevated p-4 text-ink">
