@@ -40,6 +40,7 @@ export function TestimonialCarousel({ items = [] }) {
       aria-roledescription="carousel"
       aria-label={t("testimonials.eyebrow")}
     >
+      {item.image && <img src={item.image} alt="" loading="lazy" className="mx-auto mb-3 h-16 w-16 rounded-full object-cover" />}
       <Quote className="mx-auto h-6 w-6 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
       <div className="relative mt-3 min-h-24">
         <AnimatePresence initial={false} custom={direction} mode="wait">

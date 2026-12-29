@@ -51,11 +51,16 @@ export default function Home() {
   const settings = useMemo(() => Object.fromEntries((store.settings || []).map((s) => [s.key, s.value])), [store.settings]);
   const phone = settings.business_phone || "";
   const featured = useMemo(() => (store.featured || []).slice(0, 4), [store.featured]);
-  const testimonials = store.testimonials || [];
+  const testimonials = (store.testimonials && store.testimonials.length)
+    ? store.testimonials
+    : (store.content || []).filter((c) => c.slot === "TESTIMONIAL").map((c) => ({ name: c.title, text: c.body, place: "", image: c.imageUrl }));
   const content = store.content || [];
   const heroContent = content.find((c) => c.slot === "HERO");
   const heroImage = heroContent?.imageUrl || heroContent?.image_url || null;
-  const showcaseImages = useMemo(() => Object.values(CATEGORY_IMAGES).map((c) => ({ src: c.image })), []);
+  const showcaseImages = useMemo(() => {
+    const fromContent = (store.content || []).map((c) => c.imageUrl).filter(Boolean).map((src) => ({ src }));
+    return fromContent.length ? fromContent : Object.values(CATEGORY_IMAGES).map((c) => ({ src: c.image }));
+  }, [store.content]);
   const categories = useMemo(() => (store.categories || []).filter((c) => CATEGORY_IMAGES[c.slug] || CATEGORY_META[c.slug]), [store.categories]);
   const zones = store.zones || [];
   const minFee = zones.length ? Math.min(...zones.map((z) => Number(z.fee))) : null;
