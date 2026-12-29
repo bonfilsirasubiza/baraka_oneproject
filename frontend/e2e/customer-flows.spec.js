@@ -7,18 +7,13 @@ test.describe("customer storefront", () => {
     const mock = await installMockApi(page);
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: "Phones and everyday electronics" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Electronics and digital services in Rwanda/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Help with the paperwork, without fixed prices" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Featured products" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What customers say" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Next slide" })).toBeVisible();
-    await expect(page.getByText("1,250+")).toBeVisible();
     await expect(page.getByRole("link", { name: "Tecno Spark 20 smartphone" }).first()).toBeVisible();
     await expect(page.getByText("RWF 165,000").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /Genuine products/ })).toBeVisible();
     await expect(page.getByText("Price depends on the service you need").first()).toBeVisible();
-    await expect(page.getByText("Why choose Baraka")).toBeVisible();
 
     await page.getByRole("link", { name: "Shop now" }).click();
     await expect(page).toHaveURL(/\/shop$/);
@@ -30,8 +25,8 @@ test.describe("customer storefront", () => {
     const mock = await installMockApi(page);
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: "Phones and everyday electronics" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Our services" }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Electronics and digital services in Rwanda/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Book a service/ }).first()).toBeVisible();
     await expect(page.getByText("Price depends on the service you need").first()).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await page.getByRole("button", { name: /Switch to dark mode/ }).click();
@@ -185,7 +180,7 @@ test.describe("admin role guard", () => {
     await page.goto("/admin");
 
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole("heading", { name: "Welcome back", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in", level: 1 })).toBeVisible();
     expect(mock.unhandled).toEqual([]);
   });
 

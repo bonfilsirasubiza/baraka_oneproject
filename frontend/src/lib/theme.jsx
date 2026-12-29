@@ -13,7 +13,7 @@ function apply(preference) {
   const root = document.documentElement;
   root.dataset.theme = dark ? "dark" : "light";
   root.classList.toggle("dark", dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0F1512" : "#FAFAF7");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0F1512" : "#F7F9F8");
 }
 
 /** Light / dark / system theme. Saved in localStorage, applied on <html data-theme>. */

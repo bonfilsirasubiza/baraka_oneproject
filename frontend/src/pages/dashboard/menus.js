@@ -58,11 +58,18 @@ export const STAFF_MENU = [
   ] },
 ];
 
+/** Delivery rider menu: one page with active jobs and history. */
+export const DELIVERY_MENU = [
+  { to: "/delivery", label: "My deliveries", icon: Truck },
+];
+
 /** Customer dashboard menu. Rewards is hidden until a real rewards module exists. */
 export const CUSTOMER_MENU = [
   { to: "/account", label: "Overview", icon: LayoutDashboard },
   { to: "/account?tab=orders", tab: "orders", label: "Orders", icon: Package },
+  { to: "/account?tab=payments", tab: "payments", label: "Payments", icon: CreditCard },
   { to: "/account?tab=wallet", tab: "wallet", label: "Wallet", icon: Wallet },
+  { to: "/account?tab=addresses", tab: "addresses", label: "Addresses", icon: MapPin },
   { to: "/account?tab=bookings", tab: "bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/account?tab=requests", tab: "requests", label: "Service requests", icon: Sparkles },
   { to: "/account?tab=favorites", tab: "favorites", label: "Favorites", icon: Heart },

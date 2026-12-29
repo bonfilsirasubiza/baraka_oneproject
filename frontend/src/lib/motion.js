@@ -6,9 +6,9 @@ import { useEffect, useRef, useState } from "react";
  */
 export const MOTION = {
   fast: 0.15,
-  base: 0.22,
-  slow: 0.36,
-  hero: 0.55,
+  base: 0.25,
+  slow: 0.5,
+  hero: 0.6,
   ease: [0.22, 1, 0.36, 1],
   spring: { type: "spring", stiffness: 320, damping: 26 },
   stagger: 0.07,
@@ -33,6 +33,29 @@ export function usePrefersReducedMotion() {
     return () => mq.removeEventListener?.("change", on);
   }, []);
   return reduced;
+}
+
+/**
+ * Device capability snapshot for heavy effects: WebGL support, fine pointer,
+ * reduced motion, data saver and weak hardware.
+ */
+export function useDeviceCapability() {
+  const reduced = usePrefersReducedMotion();
+  const weak = useWeakDevice();
+  const [caps, setCaps] = useState({ webgl: false, finePointer: false, saveData: false });
+  useEffect(() => {
+    let webgl = false;
+    try {
+      const c = document.createElement("canvas");
+      webgl = Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch { webgl = false; }
+    setCaps({
+      webgl,
+      finePointer: Boolean(window.matchMedia?.("(pointer: fine)").matches),
+      saveData: Boolean(navigator.connection?.saveData),
+    });
+  }, []);
+  return { ...caps, weak, reduced, canAnimate: !reduced && !weak && !caps.saveData };
 }
 
 /** Weak / low-memory devices get simpler effects. */

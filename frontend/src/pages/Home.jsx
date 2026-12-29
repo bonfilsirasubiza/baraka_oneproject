@@ -8,7 +8,11 @@ import { cn } from "../lib/cn";
 import ProductCard from "../components/ProductCard";
 import HeroBold from "../components/HeroBold";
 import { Reveal, Stagger, StaggerItem } from "../components/Reveal";
-import { FaqSection } from "../components/HomeSections";
+import { FaqSection, TestimonialsSection } from "../components/HomeSections";
+import { FlashSaleStrip } from "../components/FlashSale";
+import Carousel3D from "../components/effects/Carousel3D";
+import ImageTrail from "../components/effects/ImageTrail";
+import Scroll3D from "../components/effects/Scroll3D";
 import { Empty, Eyebrow } from "../components/ui";
 import TiltCard from "../components/TiltCard";
 import SmartImage from "../components/SmartImage";
@@ -46,6 +50,11 @@ export default function Home() {
   const settings = useMemo(() => Object.fromEntries((store.settings || []).map((s) => [s.key, s.value])), [store.settings]);
   const phone = settings.business_phone || "";
   const featured = useMemo(() => (store.featured || []).slice(0, 4), [store.featured]);
+  const latest = useMemo(() => (store.latest || []).filter((p) => !featured.some((f) => f.id === p.id)).slice(0, 6), [store.latest, featured]);
+  const bestSellers = useMemo(() => (store.bestSellers || []).slice(0, 4), [store.bestSellers]);
+  const brands = store.brands || [];
+  const testimonials = store.testimonials || [];
+  const showcaseImages = useMemo(() => Object.values(CATEGORY_IMAGES).map((c) => ({ src: c.image })), []);
   const categories = useMemo(() => (store.categories || []).filter((c) => CATEGORY_IMAGES[c.slug] || CATEGORY_META[c.slug]), [store.categories]);
   const zones = store.zones || [];
   const minFee = zones.length ? Math.min(...zones.map((z) => Number(z.fee))) : null;
@@ -99,8 +108,11 @@ export default function Home() {
         jsonLd={jsonLd}
       />
 
-      {/* Hero: bold headline, Shop now and Book a service buttons, real photos */}
+      {/* Hero: dark-to-primary green panel, one headline, one main button and a 3D product stage */}
       <div className="-mt-6"><HeroBold /></div>
+
+      {/* Live limited-time offer strip (hidden when no timed offer is live) */}
+      <FlashSaleStrip campaigns={store.promotions} className="mt-6" />
 
       {/* Categories */}
       <section className="section" aria-labelledby="categories-heading">
@@ -192,6 +204,64 @@ export default function Home() {
 
 
 
+      {/* New arrivals: 3D carousel with swipe, arrows and keyboard */}
+      {latest.length > 0 && (
+        <section className="section" aria-labelledby="new-arrivals-heading">
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div><Eyebrow>Just in</Eyebrow><h2 id="new-arrivals-heading" className="h2"><ScrambleText text="New arrivals" /></h2></div>
+              <Link to="/shop?sort=new" className="btn-outline btn-sm">See all <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+            </div>
+          </Reveal>
+          <Carousel3D items={latest} ariaLabel="New arrivals carousel" className="mt-4" renderItem={(p) => <ProductCard p={p} />} />
+        </section>
+      )}
+
+      {/* Best sellers from real orders */}
+      {bestSellers.length > 0 && (
+        <section className="section" aria-labelledby="best-sellers-heading">
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div><Eyebrow>Popular</Eyebrow><h2 id="best-sellers-heading" className="h2"><ScrambleText text="Best sellers" /></h2></div>
+              <Link to="/shop?sort=popular" className="btn-outline btn-sm">Shop best sellers <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+            </div>
+          </Reveal>
+          <div className="mt-5 grid grid-cols-1 items-stretch gap-3 min-[480px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {bestSellers.map((p) => <ProductCard key={p.id} p={p} />)}
+          </div>
+        </section>
+      )}
+
+      {/* Editorial showcase with pointer image trail (tap on phones) */}
+      <section className="section" aria-labelledby="showcase-heading">
+        <ImageTrail images={showcaseImages} className="rounded-modal border border-line bg-elevated shadow-e1">
+          <div className="relative z-10 flex flex-col items-start gap-4 p-6 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <Eyebrow>In the shop</Eyebrow>
+              <h2 id="showcase-heading" className="h2 mb-0">Phones, lights, power and more.</h2>
+              <p className="mt-2 max-w-lg text-sm text-ink-muted">Run your pointer over this panel to see real product photos. On a phone, tap the panel.</p>
+            </div>
+            <Link to="/shop" className="btn-primary">Browse the shop <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+          </div>
+        </ImageTrail>
+      </section>
+
+      {/* Brands we sell */}
+      {brands.length > 0 && (
+        <section className="section" aria-labelledby="brands-heading">
+          <Reveal>
+            <Eyebrow>Brands</Eyebrow>
+            <h2 id="brands-heading" className="h2"><ScrambleText text="Brands we sell" /></h2>
+          </Reveal>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {brands.map((b) => <Link key={b.id} to={`/shop?brand=${b.id}`} className="chip min-h-11 px-4 text-sm">{b.name}</Link>)}
+          </div>
+        </section>
+      )}
+
+      {/* Real customer stories (shown only when the shop has approved stories) */}
+      {testimonials.length > 0 && <TestimonialsSection items={testimonials} />}
+
       {/* Delivery and payment information */}
       <section className="section" aria-labelledby="delivery-heading">
         <Reveal>
@@ -237,9 +307,11 @@ export default function Home() {
           <h2 id="services-heading" className="h2">Help with the paperwork, without fixed prices</h2>
           <p className="max-w-xl text-sm text-ink-muted">Price depends on the service you need. Send a request and we confirm the price before any work starts.</p>
         </Reveal>
-        <Stagger className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SERVICES.map((s) => <StaggerItem key={s.key} className="h-full"><ServiceCard service={s} /></StaggerItem>)}
-        </Stagger>
+        <Scroll3D className="mt-6">
+          <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {SERVICES.map((s) => <StaggerItem key={s.key} className="h-full"><ServiceCard service={s} /></StaggerItem>)}
+          </Stagger>
+        </Scroll3D>
       </section>
 
       <FaqSection />

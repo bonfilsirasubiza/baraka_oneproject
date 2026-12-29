@@ -12,13 +12,14 @@ import { cn } from "../lib/cn";
 import { catalogApi } from "../services";
 import { when } from "../lib/format";
 import { Avatar, Drawer, Dropdown, Empty } from "./ui";
+import SearchBox from "./SearchBox";
 import CartDrawer from "./CartDrawer";
 import CompareTray from "./CompareTray";
 import ScrollProgress from "./ScrollProgress";
 import RippleLayer from "./Ripple";
 
 /** Baraka logo: the B mark (icon.svg), with the name when there is room. On small phones only the B mark shows. */
-export const Logo = ({ light = false, compact = false, alwaysText = false }) => (
+export const Logo = ({ light = false, compact = false }) => (
   <Link to="/" className="group flex shrink-0 items-center gap-2 font-display font-extrabold tracking-tight xs:gap-2.5" aria-label="BARAKA RWANDA home">
     <img src="/icon.svg" alt="" width="36" height="36" className="h-9 w-9 rounded-xl ring-1 ring-line transition duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none" />
     {!compact && (
@@ -257,6 +258,7 @@ function Header() {
       </div>
 
       <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} title={t("nav.menu")} side="left">
+        <div className="mb-3"><SearchBox onDone={() => setMobileOpen(false)} /></div>
         <div className="space-y-1">
           <NavLink to="/" end className={mobileLink}><HomeIcon className="h-4 w-4" aria-hidden="true" />{t("nav.home")}</NavLink>
           <NavLink to="/shop" className={mobileLink}><ShoppingBag className="h-4 w-4" aria-hidden="true" />{t("nav.shop")}</NavLink>
@@ -357,6 +359,7 @@ function MainFooter() {
             <li><Link className="hover:text-ink" to="/returns">{t("footer.returns")}</Link></li>
             <li><Link className="hover:text-ink" to="/privacy">{t("footer.privacy")}</Link></li>
             <li><Link className="hover:text-ink" to="/terms">{t("footer.terms")}</Link></li>
+            <li><Link className="hover:text-ink" to="/about">{t("footer.about")}</Link></li>
             <li><Link className="hover:text-ink" to="/contact">{t("footer.contact")}</Link></li>
           </ul>
         </nav>

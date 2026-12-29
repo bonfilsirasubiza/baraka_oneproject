@@ -11,6 +11,7 @@ import { money, words, PHONE } from "../lib/format";
 import { cart, useCart } from "../lib/cart";
 import { useAuth } from "../lib/auth";
 import { provinces, districtsOf, sectorsOf, provinceOfDistrict } from "../lib/rwanda";
+import { addresses } from "../lib/addresses";
 import { cn } from "../lib/cn";
 import { Empty, Stepper } from "../components/ui";
 import { ProductImage } from "../components/ProductImage";
@@ -100,6 +101,9 @@ const baseSchema = z.object({
   province: z.string(),
   district: z.string(),
   sector: z.string(),
+  cell: z.string(),
+  village: z.string(),
+  landmark: z.string(),
   address: z.string(),
   paymentMethod: z.string().min(1, "Choose a payment method"),
   coupon: z.string(),
@@ -118,13 +122,14 @@ export function Checkout() {
   const walletBalance = Number(walletQ.data?.balance ?? 0);
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
+  const [saveAddr, setSaveAddr] = useState(false);
   const key = useRef(crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
   const steps = ["Contact", "Delivery", "Payment", "Review"];
 
   const defaults = useMemo(() => {
     const d = user?.district ?? "";
     const prov = provinceOfDistrict(d);
-    return { contactName: user?.fullName ?? "", contactPhone: user?.phone ?? "", zoneId: "", province: prov, district: prov ? d : "", sector: "", address: "", paymentMethod: "", coupon: "", terms: false };
+    return { contactName: user?.fullName ?? "", contactPhone: user?.phone ?? "", zoneId: "", province: prov, district: prov ? d : "", sector: "", cell: "", village: "", landmark: "", address: "", paymentMethod: "", coupon: "", terms: false };
   }, [user]);
 
   const { register, watch, setValue, trigger, getValues, reset, formState: { errors } } = useForm({ resolver: zodResolver(baseSchema), defaultValues: defaults, mode: "onTouched" });
@@ -148,7 +153,14 @@ export function Checkout() {
     if (!items.length) return;
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
-      if (!raw) return;
+      if (!raw) {
+        /* No checkout draft: fill delivery fields from the saved default address, if there is one. */
+        const saved = addresses.defaultAddress();
+        if (saved && saved.province && saved.district && saved.sector) {
+          reset({ ...defaults, zoneId: saved.zoneId || "", province: saved.province, district: saved.district, sector: saved.sector, cell: saved.cell || "", village: saved.village || "", landmark: saved.landmark || "", address: saved.address || "" });
+        }
+        return;
+      }
       sessionStorage.removeItem(DRAFT_KEY);
       const draft = JSON.parse(raw);
       if (draft?.values) reset({ ...defaults, ...draft.values });
@@ -186,7 +198,11 @@ export function Checkout() {
 
   const submit = () => {
     const v = getValues();
-    const fullAddress = zone ? [v.address.trim(), `${v.sector} sector`, `${v.district} district`, `${v.province} province`].filter(Boolean).join(", ") : null;
+    const parts = [v.address.trim(), v.cell.trim() && `Cell ${v.cell.trim()}`, v.village.trim() && `Village ${v.village.trim()}`, v.landmark.trim() && `Near ${v.landmark.trim()}`, `${v.sector} sector`, `${v.district} district`, `${v.province} province`];
+    const fullAddress = zone ? parts.filter(Boolean).join(", ") : null;
+    if (saveAddr && zone) {
+      addresses.add({ contactName: v.contactName.trim(), contactPhone: v.contactPhone.trim(), zoneId, province: v.province, district: v.district, sector: v.sector, cell: v.cell.trim(), village: v.village.trim(), landmark: v.landmark.trim(), address: v.address.trim(), label: `${v.sector}, ${v.district}` });
+    }
     place.mutate({
       contactName: v.contactName.trim(), contactPhone: v.contactPhone.trim(), paymentMethod: v.paymentMethod,
       zoneId: zone ? Number(zone.id) : null, address: fullAddress, coupon: v.coupon.trim() || null,
@@ -262,11 +278,29 @@ export function Checkout() {
                         </select>
                       </div>
                     </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div>
+                        <label htmlFor="cell" className="label">Cell</label>
+                        <input id="cell" className="input" autoComplete="address-level4" {...register("cell")} />
+                      </div>
+                      <div>
+                        <label htmlFor="village" className="label">Village</label>
+                        <input id="village" className="input" {...register("village")} />
+                      </div>
+                      <div>
+                        <label htmlFor="landmark" className="label">Nearby landmark</label>
+                        <input id="landmark" className="input" placeholder="Example: market, church, bus stop" {...register("landmark")} />
+                      </div>
+                    </div>
                     <div>
-                      <label htmlFor="address" className="label">Address details <span className="text-danger">*</span></label>
-                      <textarea id="address" rows={3} className={cn("input", errors.address && "border-danger")} placeholder="Cell, street, house number or a nearby landmark" {...register("address")} />
+                      <label htmlFor="address" className="label">Street, house number and other details <span className="text-danger">*</span></label>
+                      <textarea id="address" rows={2} className={cn("input", errors.address && "border-danger")} placeholder="Example: KG 11 Ave, house 14" {...register("address")} />
                       {fieldError(errors.address)}
                     </div>
+                    <label className="flex items-start gap-2 text-sm">
+                      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={saveAddr} onChange={(e) => setSaveAddr(e.target.checked)} />
+                      <span>Save this address in my account for next time. It stays in this browser only.</span>
+                    </label>
                     {missingAddress && <p role="alert" className="text-xs font-medium text-danger">Choose your province, district, sector and enter your address details.</p>}
                     {zone && (
                       <p className="flex items-start gap-2 rounded-control bg-elevated px-3 py-2 text-xs text-ink-muted">
@@ -313,7 +347,7 @@ export function Checkout() {
                 <dl className="grid gap-2 rounded-card bg-elevated p-3 text-sm sm:grid-cols-2">
                   <div><dt className="text-xs text-ink-muted">Contact</dt><dd className="font-semibold">{watch("contactName")} · {watch("contactPhone")}</dd></div>
                   <div><dt className="text-xs text-ink-muted">Payment</dt><dd className="font-semibold">{words(watch("paymentMethod"))}</dd></div>
-                  <div className="sm:col-span-2"><dt className="text-xs text-ink-muted">Delivery</dt><dd className="font-semibold">{zone ? `${watch("address")}, ${watch("sector")} sector, ${watch("district")} district, ${watch("province")} province (${zone.name})` : "Pick up at the store"}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-xs text-ink-muted">Delivery</dt><dd className="font-semibold">{zone ? [watch("address"), watch("cell") && `Cell ${watch("cell")}`, watch("village") && `Village ${watch("village")}`, watch("landmark") && `Near ${watch("landmark")}`, `${watch("sector")} sector`, `${watch("district")} district`, `${watch("province")} province`, `(${zone.name})`].filter(Boolean).join(", ") : "Pick up at the store"}</dd></div>
                 </dl>
                 <ul className="divide-y divide-line rounded-card border border-line">
                   {items.map((i) => (

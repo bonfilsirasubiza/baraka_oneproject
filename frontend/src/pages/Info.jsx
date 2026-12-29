@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Mail, MessageCircle, Phone, RotateCcw, ShieldCheck, FileText, HelpCircle } from "lucide-react";
+import { ChevronDown, Mail, MessageCircle, Phone, RotateCcw, ShieldCheck, FileText, HelpCircle, ShoppingBag, Sparkles } from "lucide-react";
 import { useApi } from "../lib/api";
 import { cn } from "../lib/cn";
 import { ArrowRight, CheckCircle2, Truck, Wallet } from "lucide-react";
@@ -144,6 +144,28 @@ export function Contact() {
           </div>
         ))}
       </div>
+    </Shell>
+  );
+}
+
+export function About() {
+  return (
+    <Shell eyebrow="About" title="About BARAKA RWANDA" description="A Rwandan shop for affordable electronics and friendly help with online services." seoPath="/about">
+      <Block icon={ShoppingBag} title="What we sell">
+        <p>Phones, radios, telecommands, solar LED lights, torches, multi-sockets, power banks and accessories. Every product page shows the real stock, the condition and the price in RWF.</p>
+        <p>We deliver across Rwanda. The delivery fee and time for your area are shown at checkout before you pay.</p>
+      </Block>
+      <Block icon={Sparkles} title="What we help with">
+        <p>Irembo, RRA, RDB, RSSB, RURA, bank agent services, Mobile Money and utility bills. Send a request and we confirm the price before any work starts.</p>
+        <p>BARAKA is a private assistance service. We are not an official government platform and not an official representative of Irembo, RRA, RSSB, RDB, RURA or any government institution. Official fees paid to institutions are separate.</p>
+      </Block>
+      <Block icon={ShieldCheck} title="How we work">
+        <p>Pay with MTN Mobile Money, Airtel Money or cash on delivery. Payments are confirmed on our server, never only in the browser.</p>
+        <p>Your privacy matters. Read the <Link to="/privacy" className="link">privacy policy</Link> and the <Link to="/terms" className="link">terms of service</Link>.</p>
+      </Block>
+      <Block icon={MessageCircle} title="Talk to us">
+        <p>Use the <Link to="/contact" className="link">contact page</Link> or open a ticket on the <Link to="/support" className="link">support page</Link>. We reply during working hours.</p>
+      </Block>
     </Shell>
   );
 }

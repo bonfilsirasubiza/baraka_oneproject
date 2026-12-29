@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight, Maximize2, Minus, Plus, Share2, ShieldCheck, ShoppingCart, Truck, Zap } from "lucide-react";
 import { toast } from "sonner";
+import { motion } from "framer-motion";
 import { useApi, useAction } from "../lib/api";
 import { catalogApi } from "../services";
 import { money, percentOff, promoText, stockLabel, when } from "../lib/format";
@@ -63,8 +64,9 @@ function Gallery({ product, images, index, setIndex, onZoom }) {
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product images">
           {images.map((u, i) => (
             <button key={u} type="button" role="tab" aria-selected={i === index} aria-label={`Show image ${i + 1}`} onClick={() => setIndex(i)}
-              className={cn("h-16 w-16 shrink-0 overflow-hidden rounded-control border-2 bg-elevated transition", i === index ? "border-brand" : "border-transparent opacity-70 hover:opacity-100")}>
+              className={cn("relative h-16 w-16 shrink-0 overflow-hidden rounded-control border-2 bg-elevated transition", i === index ? "border-brand" : "border-transparent opacity-70 hover:opacity-100")}>
               <img src={u} alt="" className="h-full w-full object-cover" />
+              {i === index && <motion.span layoutId="gallery-active-thumb" className="pointer-events-none absolute inset-0 rounded-[0.5rem] ring-2 ring-inset ring-brand" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
             </button>
           ))}
         </div>

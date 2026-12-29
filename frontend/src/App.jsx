@@ -27,6 +27,8 @@ const Returns = lazy(() => import("./pages/Info").then((m) => ({ default: m.Retu
 const Privacy = lazy(() => import("./pages/Info").then((m) => ({ default: m.Privacy })));
 const Terms = lazy(() => import("./pages/Info").then((m) => ({ default: m.Terms })));
 const Contact = lazy(() => import("./pages/Info").then((m) => ({ default: m.Contact })));
+const About = lazy(() => import("./pages/Info").then((m) => ({ default: m.About })));
+const DeliveryDashboard = lazy(() => import("./pages/delivery/DeliveryDashboard"));
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
 const CustomerDashboard = lazy(() => import("./pages/dashboard/CustomerDashboard"));
 
@@ -84,6 +86,7 @@ export default function App() {
             <Route path="privacy" element={<Privacy />} />
             <Route path="terms" element={<Terms />} />
             <Route path="contact" element={<Contact />} />
+            <Route path="about" element={<About />} />
             <Route path="wishlist" element={guard(<Wishlist />)} />
             <Route path="orders/:id" element={guard(<OrderDetail />)} />
             <Route path="requests/:id" element={guard(<RequestDetail />)} />
@@ -98,6 +101,7 @@ export default function App() {
           <Route path="verify-email" element={<VerifyEmail />} />
           {/* Dashboard pages have their own frame: no landing page navbar or footer. */}
           <Route path="account" element={guard(<CustomerDashboard />)} />
+          <Route path="delivery" element={<Protected permission="DELIVERY_EXECUTE"><DeliveryDashboard /></Protected>} />
           <Route path="admin/*" element={guard(<AdminLayout />, { staff: true })} />
         </Routes>
       </Suspense>

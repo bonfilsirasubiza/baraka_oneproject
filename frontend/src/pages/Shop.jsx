@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { ArrowDownUp, Filter, Grid2X2, Heart, List, SearchX, ShoppingCart, SlidersHorizontal, Trash2, X, Zap } from "lucide-react";
+import { motion } from "framer-motion";
+import SearchBox from "../components/SearchBox";
 import { toast } from "sonner";
 import { useApi } from "../lib/api";
 import { catalogApi } from "../services";
@@ -128,12 +130,17 @@ export function Shop() {
         <div>
           <h1 className="h1">{searchTerm ? <>Results for “{searchTerm}”</> : "Shop electronics"}</h1>
           <p className="mt-1 text-sm text-ink-muted">Genuine products with clear conditions and honest prices.</p>
+          <div className="mt-3 max-w-xl"><SearchBox key={searchTerm ?? ""} /></div>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" className="btn-outline btn-sm lg:hidden" onClick={() => setFiltersOpen(true)}><Filter className="h-3.5 w-3.5" />Filters{activeFilters.length > 0 && ` (${activeFilters.length})`}</button>
-          <div className="hidden rounded-control border border-line bg-card p-0.5 sm:flex" role="group" aria-label="Layout">
-            <button type="button" aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => set("view", "")} className={cn("grid h-8 w-8 place-items-center rounded-[0.4rem]", view === "grid" ? "bg-brand text-on-brand" : "text-ink-muted hover:text-ink")}><Grid2X2 className="h-4 w-4" /></button>
-            <button type="button" aria-label="List view" aria-pressed={view === "list"} onClick={() => set("view", "list")} className={cn("grid h-8 w-8 place-items-center rounded-[0.4rem]", view === "list" ? "bg-brand text-on-brand" : "text-ink-muted hover:text-ink")}><List className="h-4 w-4" /></button>
+          <div className="relative hidden rounded-control border border-line bg-card p-0.5 sm:flex" role="group" aria-label="Layout">
+            {[["", "grid", Grid2X2, "Grid view"], ["list", "list", List, "List view"]].map(([val, key, Icon, label]) => (
+              <button key={key} type="button" aria-label={label} aria-pressed={view === key} onClick={() => set("view", val)} className={cn("relative grid h-8 w-8 place-items-center rounded-[0.4rem]", view === key ? "text-on-brand" : "text-ink-muted hover:text-ink")}>
+                {view === key && <motion.span layoutId="shop-view-indicator" className="absolute inset-0 rounded-[0.4rem] bg-brand shadow-e1" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
+                <Icon className="relative z-10 h-4 w-4" aria-hidden="true" />
+              </button>
+            ))}
           </div>
           <label className="flex items-center gap-2 rounded-control border border-line bg-card px-2.5 py-1.5 text-xs font-semibold">
             <ArrowDownUp className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />

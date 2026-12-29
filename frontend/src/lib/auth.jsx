@@ -9,7 +9,11 @@ export const useAuth = () => useContext(AuthContext);
 
 /** Where a signed-in user lands: Admin and Super Admin go to the admin dashboard, customers go to their account. */
 export function dashboardPath(user) {
-  return (user?.permissions?.length ?? 0) > 0 ? "/admin" : "/account";
+  const perms = user?.permissions ?? [];
+  if (perms.length === 0) return "/account";
+  // Delivery riders only have delivery permissions: send them to their jobs page.
+  if (perms.includes("DELIVERY_EXECUTE") && perms.every((p) => p === "DELIVERY_EXECUTE" || p === "DELIVERY_VIEW")) return "/delivery";
+  return "/admin";
 }
 
 export function AuthProvider({ children }) {

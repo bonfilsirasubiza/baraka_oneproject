@@ -20,7 +20,8 @@ export default {
         navy: "rgb(var(--c-text) / <alpha-value>)",
         panel: "rgb(var(--c-bg) / <alpha-value>)",
         brand: "rgb(var(--c-primary) / <alpha-value>)",
-        "brand-dark": "rgb(var(--c-primary) / <alpha-value>)",
+        "brand-dark": "rgb(var(--c-primary-dark) / <alpha-value>)",
+        "brand-soft": "rgb(var(--c-primary-soft) / <alpha-value>)",
         "on-brand": "rgb(var(--c-on-primary) / <alpha-value>)",
         accent: "rgb(var(--c-accent) / <alpha-value>)",
         "on-accent": "rgb(var(--c-on-accent) / <alpha-value>)",
@@ -32,7 +33,7 @@ export default {
       },
       zIndex: { header: "40", drawer: "50", dropdown: "60", toast: "80" },
       fontSize: { "2xs": ["0.75rem", { lineHeight: "1rem" }] },
-      borderRadius: { control: "0.75rem", card: "1rem", modal: "1.25rem" },
+      borderRadius: { input: "0.5rem", control: "0.75rem", card: "1rem", modal: "1.5rem" },
       boxShadow: {
         e1: "0 1px 2px rgb(var(--c-text) / .06)",
         e2: "0 4px 16px rgb(var(--c-text) / .08)",

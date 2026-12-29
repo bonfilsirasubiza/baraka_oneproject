@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Bell, CalendarCheck, CheckCheck, ClipboardList, Download, FileText, Heart, LayoutDashboard, Lock, Mail, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User, Wallet } from "lucide-react";
+import { Bell, CalendarCheck, CheckCheck, ClipboardList, CreditCard, Download, FileText, Heart, LayoutDashboard, Lock, Mail, MapPin, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User, Wallet } from "lucide-react";
+import { useAddresses, addresses } from "../lib/addresses";
 import { api, download, errorText, useApi, useAction } from "../lib/api";
 import { catalogApi, orderApi, paymentApi, serviceApi } from "../services";
 import { cart } from "../lib/cart";
@@ -17,8 +18,8 @@ import TiltCard from "../components/TiltCard";
 import { AnimatedCounter, Stagger, StaggerItem } from "../components/Reveal";
 
 const TABS = [
-  ["overview", "Overview", LayoutDashboard], ["orders", "My orders", Package], ["bookings", "Bookings", CalendarCheck],
-  ["requests", "Service requests", Sparkles], ["wallet", "Wallet", Wallet], ["favorites", "Favorites", Heart],
+  ["overview", "Overview", LayoutDashboard], ["orders", "My orders", Package], ["payments", "Payments", CreditCard], ["bookings", "Bookings", CalendarCheck],
+  ["requests", "Service requests", Sparkles], ["wallet", "Wallet", Wallet], ["addresses", "Addresses", MapPin], ["favorites", "Favorites", Heart],
   ["notifications", "Notifications", Bell], ["support", "Support tickets", MessageSquare], ["profile", "Profile & privacy", User],
 ];
 
@@ -335,6 +336,58 @@ function MyBookings() {
   );
 }
 
+/** Payment history per order. Reads the real orders list; no fake rows. */
+function PaymentsTab({ orders }) {
+  const paid = orders.filter((o) => o.paymentStatus === "PAID");
+  return (
+    <section>
+      <div className="mb-3">
+        <h2 className="text-lg font-bold">Payments</h2>
+        <p className="text-xs text-ink-muted">How you paid, or how you will pay, for each order. {paid.length} order{paid.length === 1 ? "" : "s"} paid so far. TEST_WALLET orders use TEST MONEY only.</p>
+      </div>
+      {orders.length === 0 ? <Empty icon={CreditCard} message="No payments yet. Your payment records appear here after you place an order." action={<Link to="/shop" className="btn-primary btn-sm">Browse products</Link>} /> : (
+        <Table rows={orders} empty="No payments." columns={[
+          { key: "number", label: "Order", render: (r) => <Link className="font-bold text-brand hover:underline" to={`/orders/${r.id}`}>{r.number}</Link> },
+          { key: "createdAt", label: "Date", render: (r) => day(r.createdAt) },
+          { key: "paymentMethod", label: "Method", render: (r) => <span className="text-xs font-semibold">{r.paymentMethod === "TEST_WALLET" ? "Test Wallet (TEST MONEY)" : words(r.paymentMethod)}</span> },
+          { key: "total", label: "Amount", render: (r) => <strong>{money(r.total)}</strong> },
+          { key: "paymentStatus", label: "Payment", render: (r) => <Badge value={r.paymentStatus} /> },
+          { key: "status", label: "Order status", render: (r) => <Badge value={r.status} /> },
+          { key: "actions", label: "", render: (r) => <Link to={`/orders/${r.id}`} className="btn-outline btn-sm">View</Link> },
+        ]} />
+      )}
+    </section>
+  );
+}
+
+/** Saved delivery addresses kept in this browser. Checkout fills the form from the default one. */
+function AddressesTab() {
+  const list = useAddresses();
+  return (
+    <section>
+      <div className="mb-3">
+        <h2 className="text-lg font-bold">Saved addresses</h2>
+        <p className="text-xs text-ink-muted">Tick “Save this address” on the delivery step at checkout to keep an address here. The payment step always uses the address you confirm in checkout.</p>
+      </div>
+      {list.length === 0 ? <Empty icon={MapPin} message="No saved addresses yet. Place an order and tick “Save this address” on the delivery step." action={<Link to="/shop" className="btn-primary btn-sm">Browse products</Link>} /> : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {list.map((a) => (
+            <li key={a.id} className={cn("card-flat text-sm", a.isDefault && "border-brand/40 bg-brand-soft")}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold">{a.label}{a.isDefault && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-2xs font-bold text-on-brand">Default</span>}</p>
+                <button type="button" className="btn-icon h-9 w-9 text-danger" aria-label={`Delete ${a.label}`} onClick={() => { addresses.remove(a.id); toast.success("Address removed"); }}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+              </div>
+              <p className="mt-1 text-ink-muted">{a.contactName}{a.contactPhone ? ` · ${a.contactPhone}` : ""}</p>
+              <p className="mt-1 text-xs text-ink-muted">{[a.address, a.cell && `Cell ${a.cell}`, a.village && `Village ${a.village}`, a.landmark && `Near ${a.landmark}`, a.sector && `${a.sector} sector`, a.district && `${a.district} district`, a.province && `${a.province} province`].filter(Boolean).join(", ")}</p>
+              {!a.isDefault && <button type="button" className="btn-outline btn-sm mt-3" onClick={() => addresses.makeDefault(a.id)}>Make default</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function Account() {
   const { logout } = useAuth();
   const [tab, setTab] = useTab();
@@ -362,6 +415,8 @@ export function Account() {
             <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25, ease: "easeOut" }}>
             {tab === "overview" && <Overview orders={orders.data} requests={requests.data} notes={notes.data} profile={profile.data} setTab={setTab} />}
             {tab === "orders" && <section><h2 className="mb-3 text-lg font-bold">My orders</h2><OrdersTable orders={orders.data} /></section>}
+            {tab === "payments" && <PaymentsTab orders={orders.data} />}
+            {tab === "addresses" && <AddressesTab />}
             {tab === "bookings" && <MyBookings />}
             {tab === "requests" && <section><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Digital service requests</h2><Link to="/services" className="btn-primary btn-sm">New request</Link></div><RequestsTable requests={requests.data} /></section>}
             {tab === "wallet" && <WalletTab />}

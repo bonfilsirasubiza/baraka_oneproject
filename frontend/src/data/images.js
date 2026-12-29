@@ -17,21 +17,8 @@ const SIGNING = u("1450101499163-c8848c66ca85", 900); // person signing document
 const SOLAR_FIELD = u("1509391366360-2e959784a276"); // rows of solar panels
 const SOLAR_FIELD_2 = u("1508514177221-188b1cf16e9d"); // solar panels against a blue sky
 const SHOP_PAYMENT = u("1556742049-0cfed4f6a45d"); // customer paying with a phone at a shop counter
-/* Flickr photos (checked by eye, commercial-use licences): */
-const RADIO_VINTAGE = "https://live.staticflickr.com/3468/3395483300_c729e84a70_b.jpg"; // vintage 1950s radio set
-const RADIO_SMALL = "https://live.staticflickr.com/7121/7500461186_336eff4ced.jpg"; // small table radio
-const REMOTE_HAND = "https://live.staticflickr.com/5088/5728487477_2994a296d3_b.jpg"; // hand holding a silver remote control
-const REMOTE_TABLE = "https://live.staticflickr.com/2111/5728485497_b635ba27e3_b.jpg"; // TV remote control
-const TORCHES = "https://live.staticflickr.com/28/38408477_eae43af5a0_b.jpg"; // flashlight torches
-const TORCH_ONE = "https://live.staticflickr.com/133/330573699_c68359792b_b.jpg"; // a flashlight torch
-const POWER_STRIP = "https://upload.wikimedia.org/wikipedia/commons/1/1d/German_power_strip.JPG"; // white multi-socket strip with plugs
-const POWER_STRIP_2 = "https://live.staticflickr.com/4033/4624237772_e50e8bb197_b.jpg"; // power strip with adapters plugged in
-const SOLAR_LAMP = "https://live.staticflickr.com/7365/15800747224_6985e2df23_b.jpg"; // children studying by a solar lamp
-const SOLAR_JARS = "https://live.staticflickr.com/2510/3763902109_a9a220e751_b.jpg"; // glowing solar jar lamps
+/* Flickr photo (checked by eye, commercial-use licence): */
 const PHONE_PAY = "https://live.staticflickr.com/65535/50125229703_84ef3de232_b.jpg"; // hand holding a phone showing a payment QR code
-const POWER_BANK_CHARGE = "https://live.staticflickr.com/5604/15409890170_c521da9a9f_b.jpg"; // phones charging from a power bank
-const HEADPHONES_GREY = u("1583394838336-acd977736f90", 900); // gray over-ear headphones on a white background
-const HEADPHONES_DESK = u("1546435770-a3e426bf472b", 900); // black over-ear headphones on a white desk
 
 export const HERO_SLIDES = [
   {

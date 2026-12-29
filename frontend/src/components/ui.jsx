@@ -92,21 +92,48 @@ export const Badge = ({ value, tone, children }) => (
 /* ---------- Tables ---------- */
 export function Table({ columns, rows, empty, rowKey, dense }) {
   if (!rows?.length) return <Empty message={empty} />;
+  const keyOf = (r, i) => (rowKey ? rowKey(r) : r.id) ?? i;
+  const labelled = columns.filter((c) => c.label !== "");
+  const actions = columns.filter((c) => c.label === "");
+  const cell = (c, r) => (c.render ? c.render(r) : String(r[c.key] ?? ""));
   return (
-    <div className="overflow-x-auto rounded-card border border-line bg-card shadow-e1">
-      <table className="w-full border-collapse text-left text-sm">
-        <thead className="sticky top-0 bg-elevated text-2xs uppercase tracking-wide text-ink-muted">
-          <tr>{columns.map((c) => <th key={c.key} scope="col" className="whitespace-nowrap px-3 py-2.5 font-bold">{c.label ?? words(c.key)}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={(rowKey ? rowKey(r) : r.id) ?? i} className="border-t border-line/70 transition hover:bg-elevated/70">
-              {columns.map((c) => <td key={c.key} className={cn("px-3 align-top", dense ? "py-1.5" : "py-2.5", c.className)}>{c.render ? c.render(r) : String(r[c.key] ?? "")}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      {/* Tablet and desktop: full table that scrolls sideways if it is wide. */}
+      <div className="hidden overflow-x-auto rounded-card border border-line bg-card shadow-e1 sm:block">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead className="sticky top-0 bg-elevated text-2xs uppercase tracking-wide text-ink-muted">
+            <tr>{columns.map((c) => <th key={c.key} scope="col" className="whitespace-nowrap px-3 py-2.5 font-bold">{c.label ?? words(c.key)}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={keyOf(r, i)} className="border-t border-line/70 transition hover:bg-elevated/70">
+                {columns.map((c) => <td key={c.key} className={cn("px-3 align-top", dense ? "py-1.5" : "py-2.5", c.className)}>{cell(c, r)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* Phones: one card per row, so nothing needs sideways scrolling. */}
+      <ul className="space-y-2 sm:hidden" aria-label={empty || "Rows"}>
+        {rows.map((r, i) => (
+          <li key={keyOf(r, i)} className="card-flat p-3 text-sm">
+            <dl className="space-y-1.5">
+              {labelled.map((c) => (
+                <div key={c.key} className="flex items-start justify-between gap-3">
+                  <dt className="shrink-0 text-2xs font-bold uppercase tracking-wide text-ink-muted">{c.label ?? words(c.key)}</dt>
+                  <dd className="min-w-0 text-right">{cell(c, r)}</dd>
+                </div>
+              ))}
+            </dl>
+            {actions.length > 0 && (
+              <div className="mt-2 flex flex-wrap justify-end gap-2 border-t border-line pt-2">
+                {actions.map((c) => <div key={c.key}>{cell(c, r)}</div>)}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

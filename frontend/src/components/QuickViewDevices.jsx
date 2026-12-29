@@ -1,7 +1,7 @@
 import { useMemo, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Heart, ShoppingCart, ShieldCheck, Smartphone } from "lucide-react";
+import { Heart, ShoppingCart, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useApi } from "../lib/api";
 import { cart, cartDrawer } from "../lib/cart";
@@ -121,7 +121,7 @@ function DeviceCard({ p }) {
 export default function QuickViewDevices() {
   const [tab, setTab] = useState("All");
   const q = useApi("/products", { size: 24 }, { staleTime: 60_000 });
-  const items = q.data?.items || [];
+  const items = useMemo(() => q.data?.items || [], [q.data]);
   const shown = useMemo(() => items.filter((p) => matchesTab(p, tab)), [items, tab]);
   const tabsRef = useRef(null);
 

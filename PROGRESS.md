@@ -87,3 +87,49 @@ Status: `[x]` done, `[~]` partly done, `[ ]` not done. Updated after each phase.
 - Logo uses `frontend/public/icon.svg` (B mark) with the wordmark; only the B mark shows on small phones. `barak-logo.svg` was not found in the project.
 - Verified by API: all 13 roles log in; server blocks forbidden calls (403); customer booking create/list/cancel; staff booking confirm/deactivate; service draft/publish/deactivate; product opening stock (5 available); user soft delete blocks login and restore works.
 - Not verified: browser UI at 320–1920 px, dark mode, sidebar drawer and animations were not viewed (no working browser here). Rewards module was skipped (no table). `mvn test` still needs Docker.
+
+## Master prompt execution (29 Dec 2026, frontend only)
+
+### Phase 0 — Broken items
+- Lint: fixed 16 errors and 1 warning (unused imports/values in `HeroBold`, `Layout`, `QuickViewDevices`, `data/images.js`). `npx eslint src` now exits 0.
+- E2E spec (`frontend/e2e/customer-flows.spec.js`) updated to the current home and sign-in pages. Not run here: Playwright Chromium is not installed in this VM.
+
+### Phase 1 — Tokens and foundation
+- Colours set to the prompt palette: primary `#0F7A4D`, dark green `#0A3D2A`, soft green `#E8F5EE`, background `#F7F9F8`, text `#14201A`, muted `#5B6B62`, warning `#B7791F`, error `#C0392B`. Dark theme kept.
+- Radii: inputs 8 px, buttons 12 px, cards 16 px, hero panels and modals 24 px.
+- Motion timings: 150 / 250 / 500 ms (CSS variables and `lib/motion.js`).
+- New `useDeviceCapability()` hook (WebGL, fine pointer, data saver, weak device, reduced motion).
+- `TiltCard` capped at 6 degrees.
+
+### Phase 2 — Micro-interactions and responsive
+- `Table` shows a card view on phones (< 640 px) and the full table from 640 px up.
+- Sliding active indicator on the shop grid/list toggle and on the product gallery thumbnails.
+- Inputs use the 8 px radius; modals use `90dvh`/`72dvh` so the on-screen keyboard does not cover them.
+
+### Phase 3 — Homepage and effects
+- New hero: dark-to-primary green panel, one headline, one main button (Shop now), `FluidHero` backdrop and the 3D product stage (below the text on phones).
+- Home now shows: live offer strip (`FlashSaleStrip`, real promotions), New arrivals (3D carousel, `Carousel3D`), Best sellers, an editorial panel with `ImageTrail`, brands, real testimonials only when the shop has approved ones, and the services grid inside `Scroll3D`.
+- Checked in a browser with the real backend: all sections render, no page errors.
+
+### Phase 4 — Shopping pages
+- `SearchBox` with live suggestions from `/products?q=`, keyboard navigation, recent searches (`localStorage`). Used on the Shop page and in the phone menu.
+- New `/about` page (`Info.jsx`), linked in the footer.
+- Checkout delivery step: cell, village and nearby landmark fields. They are added to the saved order address.
+- "Save this address in my account" checkbox at checkout; saved in this browser (`lib/addresses.js`).
+
+### Phase 5 — Dashboards
+- New `/delivery` page (`pages/delivery/DeliveryDashboard.jsx`) for delivery riders: active and history tabs, call and map links, accept/reject, pick up, start, delivered with the 6-digit code, failed with a note, cash to collect. Uses the existing `/delivery/jobs` endpoints. Riders land on `/delivery` after sign-in.
+- Customer account: new **Payments** tab (real orders list: method, amount, payment status) and **Addresses** tab (saved addresses: default, delete, list).
+
+### Phase 6 — Languages and polish
+- `en`, `rw` and `fr` files extended with auth, about and footer keys. Auth screens use `t()` for all visible text.
+- Kinyarwanda and French text is machine-assisted and needs human review.
+- Still hard-coded English: home sections, shop, product, cart, checkout, account, services, info pages, admin. This is the main remaining gap.
+
+### Verification (29 Dec 2026)
+- `npx eslint src` → exit 0.
+- `npx vitest run` → 15/15 pass.
+- `npm run build` → exit 0 (warnings: Hero3DScene chunk 906 kB; index chunk 500 kB).
+- Real browser (signed-in preview, real Spring Boot + PostgreSQL): home headings and hero colours correct; horizontal overflow at 320, 390, 768, 1024, 1440, 1920 px = none (scrollWidth − innerWidth = −15 scrollbar); search suggestions work ("power" → Oraimo power bank); `/about` and `/login` render, Back to home link present; customer sign-in works; Payments and Addresses tabs render; `/delivery` blocks a customer; checkout step 2 shows cell, village, landmark and save checkbox.
+- Browser console: no page errors. Expected noise: `401` from the guest session refresh, `403` on `manifest.webmanifest` from the preview proxy (the same file returns 200 from the local server on port 3000).
+- Not tested: Playwright e2e (no Chromium in VM), delivery rider flow with a real rider account, checkout order submit after the address change, Lighthouse/LCP/INP/CLS, screen reader, virtual keyboard on a real phone.
