@@ -9,6 +9,9 @@
  */
 const u = (id, w = 1600) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
 
+/* Local uploaded product photos (from electronicimage/). */
+const E = (name) => `/electronicimage/${encodeURIComponent(name)}`;
+
 /* Verified photos shared between slides, cards and fallbacks. */
 const PHONE_TABLE = u("1511707171634-5f897ff02aa9"); // smartphone showing its home screen
 const PHONE_IN_HAND = u("1512941937669-90a1b58e7e9c"); // iPhone close up on a table
@@ -68,16 +71,16 @@ export const HERO_SLIDES = [
 const LOCAL = (slug, ext = "png") => `/images/products/${slug}.${ext}`;
 
 export const CATEGORY_IMAGES = {
-  smartphones: { image: LOCAL("smartphones"), fallback: LOCAL("smartphones"), alt: "A smartphone" },
-  radios: { image: LOCAL("radios"), fallback: LOCAL("radios"), alt: "A rechargeable radio" },
+  smartphones: { image: E("Best mobile phone.jpg"), fallback: LOCAL("smartphones"), alt: "A smartphone" },
+  radios: { image: E("Tendak FM UKW AM Radio Klein Mit Gro├Яem Display, Timing-Funktion, Wecker - Transistorradio Mit USB-Stromversorgung_Batteriebetrieb.jpg"), fallback: LOCAL("radios"), alt: "A rechargeable radio" },
   telecommands: { image: LOCAL("telecommands"), fallback: LOCAL("telecommands"), alt: "A TV remote control" },
-  "solar-led-lights": { image: LOCAL("solar-led-lights"), fallback: LOCAL("solar-led-lights"), alt: "A solar LED lamp" },
-  torches: { image: LOCAL("torches"), fallback: LOCAL("torches"), alt: "An LED torch" },
-  "multi-sockets": { image: LOCAL("multi-sockets"), fallback: LOCAL("multi-sockets"), alt: "A multi-socket power strip" },
-  "power-banks": { image: LOCAL("power-banks", "jpg"), fallback: LOCAL("power-banks", "jpg"), alt: "A power bank" },
-  headphones: { image: LOCAL("headphones"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
-  earbuds: { image: LOCAL("headphones"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
-  "chargers-and-cables": { image: LOCAL("multi-sockets"), fallback: LOCAL("multi-sockets"), alt: "Chargers and USB cables" },
+  "solar-led-lights": { image: E("battery powered led lights in 2013 тАУ LED Lighting Blog.jpg"), fallback: LOCAL("solar-led-lights"), alt: "A solar LED lamp" },
+  torches: { image: E("Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"), fallback: LOCAL("torches"), alt: "An LED torch" },
+  "multi-sockets": { image: E("Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"), fallback: LOCAL("multi-sockets"), alt: "A multi-socket power strip" },
+  "power-banks": { image: E("Anker Zolo Magnetic Power Bank, Compact 10,000mAhтАж.jpg"), fallback: LOCAL("power-banks", "jpg"), alt: "A power bank" },
+  headphones: { image: E("Airpods Max Wireless.jpg"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
+  earbuds: { image: E("JBL Waterproof Earbuds.jpg"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
+  "chargers-and-cables": { image: E("Best Fast Charger for Android & iPhone _ USB-C Fast Charging.jpg"), fallback: LOCAL("multi-sockets"), alt: "Chargers and USB cables" },
 };
 
 const byCategory = {
