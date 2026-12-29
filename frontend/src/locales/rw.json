@@ -97,7 +97,8 @@
       "bank": "BK, BPR, Equity, I&M n'abandi.",
       "momo": "Ubufasha kuri Mobile Money.",
       "utility": "Amafaranga y'amashanyarazi ya REG n'amazi ya WASAC."
-    }
+    },
+    "heroImageAlt": "Amafoto nyayo ya terefone, amakufi adafatishije umugozi na radiyo yirabura mu ishusho ya 3D ikora. Zunguza imbeba kugira bikubite."
   },
   "footer": {
     "tagline": "Iby'ikoranabuhanga bihendutse n'ubufasha bwa serivisi za digitale, bitwarwa mu Rwanda hose.",
@@ -938,6 +939,58 @@
     "deliveryInfo": "Amakuru yo gutwara",
     "deliveryInfoText": "Dutwara mu turere twose tw'u Rwanda. Amafaranga n'igihe biterwa n'akarere kawe kandi bigaragazwa mu kwishyura mbere yo kwishyura. Ku byo gutwara ubona kode: yitange ku mutwara gusa nyuma yuko wabonye ibintu byawe.",
     "privacyText": "Tubika amakuru yawe bwite kandi tuyakoresha gusa mu gukora amagana n'ubusabe. Ushobora kurura amakuru yawe cyangwa usabe gusiba konti yawe mu gice Umwirondoro n'ibanga. Ntitwigeze dusaba amagambo y'ibanga ya Irembo, RRA cyangwa izindi serivisi.",
-    "termsText": "Ibiciro bigaragazwa mu RWF. Ububiko, igabanywa n'igiteranyo byemezwa igihe utanga ubuguzi. Serivisi za digitale ni ubufasha bwa BARAKA; amafaranga y'inzego ni ayazo. BARAKA si urubuga rwa leta."
+    "termsText": "Ibiciro bigaragazwa mu RWF. Ububiko, igabanywa n'igiteranyo byemezwa igihe utanga ubuguzi. Serivisi za digitale ni ubufasha bwa BARAKA; amafaranga y'inzego ni ayazo. BARAKA si urubuga rwa leta.",
+    "selectNeed": "Hitamo icyo ukeneye",
+    "otherOpt": "Ikindi (kivuge hepfo)",
+    "otherLabel": "Vuga icyo ukeneye",
+    "errPick": "Hitamo icyo ukeneye."
+  },
+  "svcOpts": {
+    "irembo": {
+      "o1": "Gusaba serivisi",
+      "o2": "Kureba aho ubusabe bwageze",
+      "o3": "Gukosora amakuru yanjye",
+      "o4": "Kubona inyandiko cyangwa icyemezo"
+    },
+    "rra": {
+      "o1": "Kwatanga impapuro z'imisoro",
+      "o2": "Kureba imiterere y'imisoro yanjye",
+      "o3": "Kwishyura imisoro",
+      "o4": "Kubona icyemezo cya TIN"
+    },
+    "rdb": {
+      "o1": "Kwandikisha ubucuruzi",
+      "o2": "Kuvugurura ubucuruzi",
+      "o3": "Kubona icyemezo cy'ubucuruzi",
+      "o4": "Kureba imiterere ya sosiyete"
+    },
+    "rssb": {
+      "o1": "Kwiyandikisha muri RSSB",
+      "o2": "Kureba imisanzu yanjye",
+      "o3": "Gusaba amafaranga y'ubwitegu",
+      "o4": "Kuvugurura amakuru yanjye"
+    },
+    "rura": {
+      "o1": "Kutanga ikibazo",
+      "o2": "Kubaza ku byerekeye uruhushya",
+      "o3": "Kureba ikirego cyanjye"
+    },
+    "bank": {
+      "o1": "Kubitsa amafaranga",
+      "o2": "Kubikuza amafaranga",
+      "o3": "Gufungura konti ya banki",
+      "o4": "Kohereza amafaranga"
+    },
+    "momo": {
+      "o1": "Kohereza amafaranga",
+      "o2": "Kubikuza amafaranga",
+      "o3": "Kureba amafaranga asigaye",
+      "o4": "Guhindura PIN yanjye"
+    },
+    "utility": {
+      "o1": "Kwishyura fagitire y'amazi",
+      "o2": "Kwishyura fagitire y'amashanyarazi",
+      "o3": "Kugura amashanyarazi y'iminota"
+    }
   }
 }

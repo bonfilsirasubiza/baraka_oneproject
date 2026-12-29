@@ -11,12 +11,10 @@ import HeroBold from "../components/HeroBold";
 import { Reveal, Stagger, StaggerItem } from "../components/Reveal";
 import { FaqSection, TestimonialsSection } from "../components/HomeSections";
 import { FlashSaleStrip } from "../components/FlashSale";
-import Carousel3D from "../components/effects/Carousel3D";
 import ImageTrail from "../components/effects/ImageTrail";
 import Scroll3D from "../components/effects/Scroll3D";
 import { Empty, Eyebrow } from "../components/ui";
 import TiltCard from "../components/TiltCard";
-import SmartImage from "../components/SmartImage";
 import Seo from "../components/Seo";
 import ScrambleText from "../components/effects/ScrambleText";
 import { CATEGORY_IMAGES } from "../data/images";
@@ -52,9 +50,6 @@ export default function Home() {
   const settings = useMemo(() => Object.fromEntries((store.settings || []).map((s) => [s.key, s.value])), [store.settings]);
   const phone = settings.business_phone || "";
   const featured = useMemo(() => (store.featured || []).slice(0, 4), [store.featured]);
-  const latest = useMemo(() => (store.latest || []).filter((p) => !featured.some((f) => f.id === p.id)).slice(0, 6), [store.latest, featured]);
-  const bestSellers = useMemo(() => (store.bestSellers || []).slice(0, 4), [store.bestSellers]);
-  const brands = store.brands || [];
   const testimonials = store.testimonials || [];
   const showcaseImages = useMemo(() => Object.values(CATEGORY_IMAGES).map((c) => ({ src: c.image })), []);
   const categories = useMemo(() => (store.categories || []).filter((c) => CATEGORY_IMAGES[c.slug] || CATEGORY_META[c.slug]), [store.categories]);
@@ -110,47 +105,11 @@ export default function Home() {
         jsonLd={jsonLd}
       />
 
-      {/* Hero: dark-to-primary green panel, one headline, one main button and a 3D product stage */}
-      <div className="-mt-6"><HeroBold /></div>
+      {/* Hero: full-width pure white panel with the interactive 3D device stage */}
+      <HeroBold />
 
       {/* Live limited-time offer strip (hidden when no timed offer is live) */}
       <FlashSaleStrip campaigns={store.promotions} className="mt-6" />
-
-      {/* Categories */}
-      <section className="section" aria-labelledby="categories-heading">
-        <Reveal>
-          <Eyebrow>{t("home.categoriesEyebrow")}</Eyebrow>
-          <h2 id="categories-heading" className="h2"><ScrambleText text={t("home.findNeed")} /></h2>
-        </Reveal>
-        {storeQ.isPending ? (
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton h-32 rounded-card" />)}</div>
-        ) : categories.length > 0 ? (
-          <Stagger className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {categories.slice(0, 4).map((c) => {
-              const img = CATEGORY_IMAGES[c.slug];
-              const Icon = CATEGORY_META[c.slug]?.icon ?? ShoppingBag;
-              return (
-                <StaggerItem key={c.id}>
-                  <Link to={`/shop?category=${c.id}`} className="group relative flex h-48 items-end overflow-hidden rounded-card border border-line bg-elevated shadow-e1 transition hover:-translate-y-0.5 hover:shadow-depth2 sm:h-60">
-                    {img ? (
-                      <SmartImage src={img.image} fallback={img.fallback} alt={img.alt} fit="contain" className="absolute inset-0 h-full w-full" imgClassName="p-3 pb-10 transition duration-500 group-hover:scale-105 sm:p-4 sm:pb-12" />
-                    ) : (
-                      <span className="absolute inset-0 grid place-items-center"><Icon className="h-10 w-10 text-brand" aria-hidden="true" /></span>
-                    )}
-                    <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-                    <span className="relative z-10 flex w-full items-center gap-2 p-3 text-sm font-bold text-white">
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{c.name}
-                      <ArrowRight className="ml-auto h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
-                    </span>
-                  </Link>
-                </StaggerItem>
-              );
-            })}
-          </Stagger>
-        ) : (
-          <Empty className="mt-5" icon={ShoppingBag} message={t("home.categoriesEmpty")} action={<Link to="/shop" className="btn-primary btn-sm">{t("home.browseShop")}</Link>} />
-        )}
-      </section>
 
       {/* Featured products */}
       <section id="featured" className="section" aria-labelledby="featured-heading">
@@ -202,38 +161,6 @@ export default function Home() {
         )}
       </section>
 
-
-
-
-
-      {/* New arrivals: 3D carousel with swipe, arrows and keyboard */}
-      {latest.length > 0 && (
-        <section className="section" aria-labelledby="new-arrivals-heading">
-          <Reveal>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><Eyebrow>{t("home.justIn")}</Eyebrow><h2 id="new-arrivals-heading" className="h2"><ScrambleText text={t("home.newArrivals")} /></h2></div>
-              <Link to="/shop?sort=new" className="btn-outline btn-sm">{t("home.seeAll")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
-            </div>
-          </Reveal>
-          <Carousel3D items={latest} ariaLabel="New arrivals carousel" className="mt-4" renderItem={(p) => <ProductCard p={p} />} />
-        </section>
-      )}
-
-      {/* Best sellers from real orders */}
-      {bestSellers.length > 0 && (
-        <section className="section" aria-labelledby="best-sellers-heading">
-          <Reveal>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><Eyebrow>{t("home.popular")}</Eyebrow><h2 id="best-sellers-heading" className="h2"><ScrambleText text={t("home.bestSellers")} /></h2></div>
-              <Link to="/shop?sort=popular" className="btn-outline btn-sm">{t("home.shopBest")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
-            </div>
-          </Reveal>
-          <div className="mt-5 grid grid-cols-1 items-stretch gap-3 min-[480px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-            {bestSellers.map((p) => <ProductCard key={p.id} p={p} />)}
-          </div>
-        </section>
-      )}
-
       {/* Editorial showcase with pointer image trail (tap on phones) */}
       <section className="section" aria-labelledby="showcase-heading">
         <ImageTrail images={showcaseImages} className="rounded-modal border border-line bg-elevated shadow-e1">
@@ -247,19 +174,6 @@ export default function Home() {
           </div>
         </ImageTrail>
       </section>
-
-      {/* Brands we sell */}
-      {brands.length > 0 && (
-        <section className="section" aria-labelledby="brands-heading">
-          <Reveal>
-            <Eyebrow>{t("home.brandsEyebrow")}</Eyebrow>
-            <h2 id="brands-heading" className="h2"><ScrambleText text={t("home.brandsTitle")} /></h2>
-          </Reveal>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {brands.map((b) => <Link key={b.id} to={`/shop?brand=${b.id}`} className="chip min-h-11 px-4 text-sm">{b.name}</Link>)}
-          </div>
-        </section>
-      )}
 
       {/* Real customer stories (shown only when the shop has approved stories) */}
       {testimonials.length > 0 && <TestimonialsSection items={testimonials} />}

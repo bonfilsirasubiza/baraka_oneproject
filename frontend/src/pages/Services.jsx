@@ -34,23 +34,33 @@ const SERVICE_META = [
 
 const metaFor = (name) => SERVICE_META.find((s) => s.name === name) || { icon: FileText, key: "" };
 
+/* Common requests for each service. The last choice is always "Other". */
+const NEED_COUNT = { irembo: 4, rra: 4, rdb: 4, rssb: 4, rura: 3, bank: 4, momo: 4, utility: 3 };
+
 function RequestFlow({ service, onClose }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [details, setDetails] = useState("");
+  const [choice, setChoice] = useState("");
+  const [other, setOther] = useState("");
   const [phone, setPhone] = useState(user?.phone || "");
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [review, setReview] = useState(false);
   const [sent, setSent] = useState(false);
+  const meta = metaFor(service.name);
+  const count = NEED_COUNT[meta.key] || 0;
+  const needs = count ? Array.from({ length: count }, (_, i) => t(`svcOpts.${meta.key}.o${i + 1}`)) : [];
+  const isOther = choice === "other";
+  const details = isOther ? other.trim() : choice;
   const send = useAction((body) => serviceApi.create(body), (r) => {
     setSent(true);
     window.setTimeout(() => navigate(`/requests/${r.data.id}`), 900);
   });
   const next = () => {
     if (phone.trim().length < 7) { setError(t("svc.errPhone")); return; }
-    if (details.trim().length < 10) { setError(t("svc.errDetails")); return; }
+    if (!choice) { setError(t("svc.errPick")); return; }
+    if (isOther && details.length < 10) { setError(t("svc.errDetails")); return; }
     setError(""); setReview(true);
   };
   if (sent) {
@@ -92,11 +102,21 @@ function RequestFlow({ service, onClose }) {
           </div>
           <div>
             <label htmlFor="service-details" className="label">{t("svc.whatNeed")} <span className="text-danger">*</span></label>
-            <textarea id="service-details" rows={4} className={cn("input", error && "border-danger")} value={details} onChange={(e) => { setDetails(e.target.value); setError(""); }} placeholder={t("svc.detailsPh")} />
+            <select id="service-details" className={cn("input", error && !choice && "border-danger")} value={choice} onChange={(e) => { setChoice(e.target.value); setError(""); }}>
+              <option value="">{t("svc.selectNeed")}</option>
+              {needs.map((label, i) => <option key={i} value={label}>{label}</option>)}
+              <option value="other">{t("svc.otherOpt")}</option>
+            </select>
+            {isOther && (
+              <div className="mt-3">
+                <label htmlFor="service-other" className="label">{t("svc.otherLabel")}</label>
+                <textarea id="service-other" rows={3} className={cn("input", error && "border-danger")} value={other} onChange={(e) => { setOther(e.target.value); setError(""); }} placeholder={t("svc.detailsPh")} />
+                <p className="mt-1 text-2xs text-ink-muted">{t("svc.chars", { n: other.trim().length })}</p>
+              </div>
+            )}
             {error && <p role="alert" className="mt-1 text-xs font-medium text-danger">{error}</p>}
-            <p className="mt-1 text-2xs text-ink-muted">{t("svc.chars", { n: details.trim().length })}</p>
           </div>
-          <button type="button" className="btn-primary" onClick={next} disabled={details.length > 4000}>{t("co.continue")} <ArrowRight className="h-4 w-4" /></button>
+          <button type="button" className="btn-primary" onClick={next} disabled={other.length > 4000}>{t("co.continue")} <ArrowRight className="h-4 w-4" /></button>
         </div>
       ) : (
         <div className="space-y-4">

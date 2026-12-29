@@ -97,7 +97,8 @@
       "bank": "BK, BPR, Equity, I&M and others.",
       "momo": "Mobile Money help.",
       "utility": "REG electricity and WASAC water bills."
-    }
+    },
+    "heroImageAlt": "Real photos of a smartphone, wireless headphones and a black radio in an interactive 3D view. Move the pointer to tilt them."
   },
   "footer": {
     "tagline": "Affordable electronics and friendly help with online services, delivered across Rwanda.",
@@ -938,6 +939,58 @@
     "deliveryInfo": "Delivery information",
     "deliveryInfoText": "We deliver to districts across Rwanda. Fees and delivery times depend on your zone and are shown at checkout before you pay. For deliveries you receive a code: give it to the rider only after you receive your goods.",
     "privacyText": "We keep your personal data private and use it only to process orders and requests. You can download your data or ask us to delete your account from the Profile & privacy tab in your account. We never ask for account passwords for Irembo, RRA or other services.",
-    "termsText": "Prices are shown in RWF. Stock, discounts and totals are confirmed when you place an order. Digital services are an assistance service by BARAKA; official institution fees are separate. BARAKA is not an official government platform."
+    "termsText": "Prices are shown in RWF. Stock, discounts and totals are confirmed when you place an order. Digital services are an assistance service by BARAKA; official institution fees are separate. BARAKA is not an official government platform.",
+    "selectNeed": "Select what you need",
+    "otherOpt": "Other (type it below)",
+    "otherLabel": "Type what you need",
+    "errPick": "Please select what you need."
+  },
+  "svcOpts": {
+    "irembo": {
+      "o1": "Apply for a service",
+      "o2": "Check my application status",
+      "o3": "Correct my information",
+      "o4": "Get a document or certificate"
+    },
+    "rra": {
+      "o1": "File a tax return",
+      "o2": "Check my tax status",
+      "o3": "Pay taxes",
+      "o4": "Get a TIN certificate"
+    },
+    "rdb": {
+      "o1": "Register a business",
+      "o2": "Renew a business",
+      "o3": "Get a business certificate",
+      "o4": "Check company status"
+    },
+    "rssb": {
+      "o1": "Register for RSSB",
+      "o2": "Check my contributions",
+      "o3": "Claim benefits",
+      "o4": "Update my details"
+    },
+    "rura": {
+      "o1": "Report a problem",
+      "o2": "Ask about a licence",
+      "o3": "Check my complaint"
+    },
+    "bank": {
+      "o1": "Deposit money",
+      "o2": "Withdraw money",
+      "o3": "Open a bank account",
+      "o4": "Transfer money"
+    },
+    "momo": {
+      "o1": "Send money",
+      "o2": "Withdraw money",
+      "o3": "Check my balance",
+      "o4": "Reset my PIN"
+    },
+    "utility": {
+      "o1": "Pay a water bill",
+      "o2": "Pay an electricity bill",
+      "o3": "Buy prepaid power"
+    }
   }
 }

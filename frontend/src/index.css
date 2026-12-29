@@ -102,8 +102,6 @@
   .h1 { @apply font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl; line-height: 1.08; letter-spacing: -0.03em; }
   .h2 { @apply mb-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl; }
   .chip { @apply inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-ink-muted; }
-  /* Dark-to-primary green hero panel (24 px radius). */
-  .hero-panel { background: linear-gradient(135deg, #0A3D2A 0%, #0F7A4D 100%); border-radius: 1.5rem; }
   /* Soft green tint used for trust strips and highlights. */
   .soft-green { background: rgb(var(--c-primary-soft)); }
   .eyebrow { @apply mb-2 inline-flex items-center gap-2 font-display text-2xs font-bold uppercase tracking-[0.18em] text-brand; }

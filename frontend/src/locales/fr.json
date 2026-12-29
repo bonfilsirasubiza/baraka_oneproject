@@ -97,7 +97,8 @@
       "bank": "BK, BPR, Equity, I&M et autres.",
       "momo": "Aide Mobile Money.",
       "utility": "Factures d'électricité REG et d'eau WASAC."
-    }
+    },
+    "heroImageAlt": "De vraies photos d'un smartphone, d'un casque sans fil et d'une radio noire dans une vue 3D interactive. Deplacez la souris pour les incliner."
   },
   "footer": {
     "tagline": "Électronique abordable et aide sympathique pour les services en ligne, livrés partout au Rwanda.",
@@ -938,6 +939,58 @@
     "deliveryInfo": "Informations de livraison",
     "deliveryInfoText": "Nous livrons dans tous les districts du Rwanda. Les frais et délais dépendent de votre zone et sont affichés au paiement avant de payer. Pour une livraison vous recevez un code : donnez-le au livreur seulement après avoir reçu vos articles.",
     "privacyText": "Nous gardons vos données personnelles privées et les utilisons uniquement pour traiter commandes et demandes. Vous pouvez télécharger vos données ou demander la suppression de votre compte depuis l'onglet Profil et confidentialité. Nous ne demandons jamais les mots de passe de comptes Irembo, RRA ou autres.",
-    "termsText": "Les prix sont affichés en RWF. Le stock, les remises et les totaux sont confirmés à la commande. Les services numériques sont un service d'assistance fourni par BARAKA ; les frais officiels des institutions sont à part. BARAKA n'est pas une plateforme publique."
+    "termsText": "Les prix sont affichés en RWF. Le stock, les remises et les totaux sont confirmés à la commande. Les services numériques sont un service d'assistance fourni par BARAKA ; les frais officiels des institutions sont à part. BARAKA n'est pas une plateforme publique.",
+    "selectNeed": "Choisissez ce dont vous avez besoin",
+    "otherOpt": "Autre (a saisir ci-dessous)",
+    "otherLabel": "Decrivez ce dont vous avez besoin",
+    "errPick": "Veuillez choisir ce dont vous avez besoin."
+  },
+  "svcOpts": {
+    "irembo": {
+      "o1": "Demander un service",
+      "o2": "Verifier l'etat de ma demande",
+      "o3": "Corriger mes informations",
+      "o4": "Obtenir un document ou un certificat"
+    },
+    "rra": {
+      "o1": "Deposer une declaration d'impot",
+      "o2": "Verifier ma situation fiscale",
+      "o3": "Payer des impots",
+      "o4": "Obtenir un certificat TIN"
+    },
+    "rdb": {
+      "o1": "Enregistrer une entreprise",
+      "o2": "Renouveler une entreprise",
+      "o3": "Obtenir un certificat d'entreprise",
+      "o4": "Verifier l'etat d'une societe"
+    },
+    "rssb": {
+      "o1": "S'inscrire a la RSSB",
+      "o2": "Verifier mes cotisations",
+      "o3": "Demander des prestations",
+      "o4": "Mettre a jour mes informations"
+    },
+    "rura": {
+      "o1": "Signaler un probleme",
+      "o2": "Poser une question sur une licence",
+      "o3": "Suivre ma plainte"
+    },
+    "bank": {
+      "o1": "Deposer de l'argent",
+      "o2": "Retirer de l'argent",
+      "o3": "Ouvrir un compte bancaire",
+      "o4": "Transferer de l'argent"
+    },
+    "momo": {
+      "o1": "Envoyer de l'argent",
+      "o2": "Retirer de l'argent",
+      "o3": "Verifier mon solde",
+      "o4": "Reinitialiser mon PIN"
+    },
+    "utility": {
+      "o1": "Payer une facture d'eau",
+      "o2": "Payer une facture d'electricite",
+      "o3": "Acheter du courant prepaye"
+    }
   }
 }
