@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Building2, Cog, FileText, Flashlight, Landmark, Lightbulb, MessageCircle, Phone,
-  PlugZap, BatteryCharging, Radio, Receipt, ShieldCheck, ShoppingBag, SlidersHorizontal, Smartphone, Truck, Wallet, Zap, Usb } from "lucide-react";
+import { ArrowRight, Building2, Cog, FileText, Flashlight, Landmark, MessageCircle, Phone,
+  PlugZap, BatteryCharging, Radio, Receipt, ShieldCheck, ShoppingBag, SlidersHorizontal, Smartphone, Truck, Wallet, Zap, Usb, Mic, Battery, Shield, Headphones, Briefcase, CaseUpper } from "lucide-react";
 import { useApi } from "../lib/api";
 import { cn } from "../lib/cn";
 import ProductCard from "../components/ProductCard";
@@ -22,14 +22,20 @@ import { money, words } from "../lib/format";
 
 /* Kept electronics only — icons and labels for the category chips. */
 const CATEGORY_META = {
-  smartphones: { icon: Smartphone, label: "Telephones" },
+  chargers: { icon: Zap, label: "Chargers" },
+  microphones: { icon: Mic, label: "Microphones" },
+  earphones: { icon: Headphones, label: "Earphones (EKUTERI)" },
+  batteries: { icon: Battery, label: "Batteries" },
+  "screen-protectors": { icon: Shield, label: "Screen protectors (ANTIBROKE)" },
+  "phone-pouches": { icon: Briefcase, label: "Phone pouches (POSHETE)" },
+  "phone-covers": { icon: CaseUpper, label: "Phone covers" },
+  "small-phones": { icon: Smartphone, label: "Small phones (GATUSHI)" },
   radios: { icon: Radio, label: "Radios" },
   telecommands: { icon: SlidersHorizontal, label: "Telecommands" },
-  "solar-led-lights": { icon: Lightbulb, label: "Solar lights" },
   torches: { icon: Flashlight, label: "Torches" },
   "multi-sockets": { icon: PlugZap, label: "Multi-sockets" },
   "power-banks": { icon: BatteryCharging, label: "Power banks" },
-  "chargers-and-cables": { icon: Usb, label: "Chargers and cables" },
+  smartphones: { icon: Smartphone, label: "Smartphones" },
 };
 
 /* The eight services. Kept in sync with the database; easy to extend. */
@@ -109,7 +115,7 @@ export default function Home() {
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
       <Seo
         title="Electronics & digital services in Rwanda"
-        description="Shop phones, radios, solar lights, power banks and more at BARAKA RWANDA. Delivery across Rwanda. MTN MoMo, Airtel Money and cash on delivery."
+        description="Shop chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers, small phones and more at BARAKA RWANDA. Delivery across Rwanda. MTN MoMo, Airtel Money and cash on delivery."
         path="/"
         jsonLd={jsonLd}
       />

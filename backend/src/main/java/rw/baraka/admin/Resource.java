@@ -15,7 +15,7 @@ public record Resource(String table, List<String> columns, List<String> search, 
 
     public static final Map<String, Resource> ALL = Map.ofEntries(
             Map.entry("products", new Resource("products", List.of(("sku,barcode,name,description,brand_id,category_id,supplier_id,price,"
-                    + "discount_price,purchase_cost,condition,warranty_months,min_stock,image_url,specifications,featured,published,active").split(",")),
+                    + "discount_price,purchase_cost,condition,warranty_months,min_stock,image_url,specifications,compatible_models,featured,published,active").split(",")),
                     List.of("name", "sku", "barcode"), "PRODUCT_READ", "PRODUCT_CREATE", "PRODUCT_UPDATE", "active=false")),
             Map.entry("categories", of("categories", "name,slug,parent_id,active,sort_order", "name", "PRODUCT_UPDATE", "active=false")),
             Map.entry("brands", of("brands", "name,active", "name", "PRODUCT_UPDATE", "active=false")),

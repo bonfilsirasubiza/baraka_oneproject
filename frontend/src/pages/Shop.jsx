@@ -15,6 +15,7 @@ import { cn } from "../lib/cn";
 import { Badge, Breadcrumbs, Chip, Drawer, Empty, GridSkeleton, PageHeader, Pager, Query, Skeleton } from "../components/ui";
 import ProductCard, { ProductGrid, addToCart } from "../components/ProductCard";
 import { ProductImage, RatingStars } from "../components/ProductImage";
+import { CATEGORY_BY_SLUG } from "../data/categories";
 import { useWishlistToggle } from "../lib/wishlist";
 import Seo from "../components/Seo";
 
@@ -55,6 +56,25 @@ function FilterPanel({ store, params, set, clearAll }) {
           <option value="">{t("shop.allBrands")}</option>
           {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
+      </div>
+      <div>
+        <label className="label" htmlFor="filter-type">Type</label>
+        {(() => {
+          const c = categories.find((x) => String(x.id) === get("category"));
+          const meta = c ? CATEGORY_BY_SLUG[c.slug] : null;
+          const opts = meta ? meta.groups.flatMap((g) => g.options) : [];
+          if (opts.length) {
+            return (
+              <select id="filter-type" className="input" value={get("type")} onChange={(e) => set("type", e.target.value)}>
+                <option value="">Any type</option>
+                {opts.map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+            );
+          }
+          return (
+            <input id="filter-type" className="input" placeholder="e.g. USB-C, wireless" value={get("type")} onChange={(e) => set("type", e.target.value)} />
+          );
+        })()}
       </div>
       <div>
         <p className="label">{t("shop.maxPrice")}</p>
@@ -100,8 +120,13 @@ export function Shop() {
   const query = useMemo(() => {
     const allowed = ["q", "category", "brand", "minPrice", "maxPrice", "condition", "inStock", "minRating", "sort", "page", "size"];
     const out = Object.fromEntries([...params.entries()].filter(([k]) => allowed.includes(k)));
+    // Allow /shop?category=<slug> links from "Shop by Category" cards.
+    if (out.category && !/^\d+$/.test(out.category) && store) {
+      const c = store.categories.find((x) => x.slug === out.category);
+      if (c) out.category = String(c.id);
+    }
     return out;
-  }, [params]);
+  }, [params, store]);
   const q = useApi("/products", query, { placeholderData: (prev) => prev });
 
   const set = (k, v) => {
@@ -114,8 +139,11 @@ export function Shop() {
 
   const activeFilters = [];
   const add = (key, label) => activeFilters.push({ key, label });
-  if (params.get("category") && store) add("category", store.categories.find((c) => String(c.id) === params.get("category"))?.name ?? t("shop.category"));
+  const catParam = params.get("category");
+  const catId = catParam && !/^\d+$/.test(catParam) && store ? store.categories.find((c) => c.slug === catParam)?.id : catParam;
+  if (catId && store) add("category", store.categories.find((c) => String(c.id) === String(catId))?.name ?? t("shop.category"));
   if (params.get("brand") && store) add("brand", store.brands.find((b) => String(b.id) === params.get("brand"))?.name ?? t("shop.brand"));
+  if (params.get("type")) add("type", params.get("type"));
   if (params.get("condition")) add("condition", words(params.get("condition")));
   if (params.get("minRating")) add("minRating", t("shop.starsUp", { n: params.get("minRating") }));
   if (params.get("maxPrice")) add("maxPrice", t("shop.under", { amount: money(params.get("maxPrice")) }));
@@ -127,7 +155,7 @@ export function Shop() {
 
   return (
     <>
-      <Seo title={searchTerm ? `Search: ${searchTerm}` : "Shop electronics"} description="Shop genuine phones, radios, solar lights, power banks and accessories at BARAKA RWANDA. Real stock, clear prices in RWF and delivery across Rwanda." path="/shop" />
+      <Seo title={searchTerm ? `Search: ${searchTerm}` : "Shop electronics"} description="Shop genuine chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers, small phones and accessories at BARAKA RWANDA. Real stock, clear prices in RWF and delivery across Rwanda." path="/shop" />
       <Breadcrumbs items={[{ label: t("nav.home"), to: "/" }, { label: t("nav.shop") }]} />
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -169,16 +197,25 @@ export function Shop() {
 
         <div className="min-w-0">
           <Query q={q} skeleton={<GridSkeleton count={8} />}>
-            {(d) => d.items.length === 0 ? (
-              <Empty icon={SearchX} message={t("shop.noMatch")}
-                action={<div className="mt-2 flex flex-wrap justify-center gap-2"><button type="button" className="btn-outline btn-sm" onClick={clearAll}>{t("shop.clearFilters")}</button><Link to="/shop" className="btn-primary btn-sm">{t("shop.browseAll")}</Link></div>} />
-            ) : (
-              <>
-                <p className="mb-3 text-xs text-ink-muted">{t("shop.showing", { shown: d.items.length, total: d.total })}</p>
-                <ProductGrid products={d.items} variant={view} />
-                <Pager data={d} page={page} setPage={(p) => set("page", String(p))} />
-              </>
-            )}
+            {(d) => {
+              const type = (params.get("type") || "").toLowerCase();
+              const visible = type ? d.items.filter((p) => `${p.name || ""} ${p.description || ""} ${p.compatibleModels || ""}`.toLowerCase().includes(type)) : d.items;
+              if (d.items.length === 0) {
+                return <Empty icon={SearchX} message={t("shop.noMatch")}
+                  action={<div className="mt-2 flex flex-wrap justify-center gap-2"><button type="button" className="btn-outline btn-sm" onClick={clearAll}>{t("shop.clearFilters")}</button><Link to="/shop" className="btn-primary btn-sm">{t("shop.browseAll")}</Link></div>} />;
+              }
+              if (type && visible.length === 0) {
+                return <Empty icon={SearchX} message={t("shop.noMatch")}
+                  action={<button type="button" className="btn-outline btn-sm" onClick={() => set("type", "")}>Clear type filter</button>} />;
+              }
+              return (
+                <>
+                  <p className="mb-3 text-xs text-ink-muted">{t("shop.showing", { shown: visible.length, total: d.total })}</p>
+                  <ProductGrid products={visible} variant={view} />
+                  <Pager data={d} page={page} setPage={(p) => set("page", String(p))} />
+                </>
+              );
+            }}
           </Query>
         </div>
       </div>

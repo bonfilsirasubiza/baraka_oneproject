@@ -1,8 +1,8 @@
 -- BARAKA catalogue and services update.
 -- Removes Cameras, Tablets, Monitors, Gaming equipment, Laptops and Smart televisions
 -- (categories, their products, banners, images and dependent rows).
--- Kept electronics: telephones and accessories, radios, telecommands, solar LED lights,
--- torches, multi-sockets and power banks.
+-- Kept electronics: telephones and accessories, radios, telecommands, torches,
+-- multi-sockets, power banks, chargers, microphones, batteries, screens, pouches and covers.
 -- Services: only the seven named services remain, each with no fixed price.
 -- Price 0 means: the shop confirms the price after the request.
 -- Idempotent: safe to run more than once.
@@ -10,7 +10,7 @@
 -- 1. Remove banners/ads that point at removed products or mention removed electronics.
 DELETE FROM advertising_campaigns a
 WHERE a.product_id IN (SELECT p.id FROM products p JOIN categories c ON c.id = p.category_id
-                       WHERE c.slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions'))
+                       WHERE c.slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions','solar-led-lights'))
    OR a.headline ~* '\y(cameras?|tablets?|monitors?|gaming|laptops?|smart televisions?|televisions?)\y'
    OR COALESCE(a.message,'') ~* '\y(cameras?|tablets?|monitors?|gaming|laptops?|smart televisions?|televisions?)\y';
 
@@ -19,23 +19,23 @@ WHERE a.product_id IN (SELECT p.id FROM products p JOIN categories c ON c.id = p
 -- stock_movements rows are immutable by design, so those products are deactivated
 -- and unpublished instead of deleted; they no longer appear anywhere in the shop.
 DELETE FROM order_items
-WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions')));
+WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions','solar-led-lights')));
 DELETE FROM inventory_balances
-WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions')));
+WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions','solar-led-lights')));
 DELETE FROM stock_transfers
-WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions')));
+WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions','solar-led-lights')));
 DELETE FROM warranties
-WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions')));
+WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions','solar-led-lights')));
 DELETE FROM reviews
-WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions')));
+WHERE product_id IN (SELECT id FROM products WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions','solar-led-lights')));
 UPDATE products SET published=false, active=false, featured=false
-WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions'))
+WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions','solar-led-lights'))
   AND id IN (SELECT product_id FROM stock_movements);
 DELETE FROM products
-WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions'))
+WHERE category_id IN (SELECT id FROM categories WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions','solar-led-lights'))
   AND id NOT IN (SELECT product_id FROM stock_movements);
 UPDATE categories SET active=false
-WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions');
+WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions','solar-led-lights','headphones','chargers-and-cables');
 DELETE FROM categories
 WHERE slug IN ('cameras','tablets','monitors','gaming-equipment','laptops','smart-televisions')
   AND NOT EXISTS (SELECT 1 FROM products WHERE category_id=categories.id);

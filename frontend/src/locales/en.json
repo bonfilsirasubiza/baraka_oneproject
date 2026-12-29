@@ -107,10 +107,9 @@
       "powerbanks": "A power bank to keep you charged."
     },
     "heroSlides": [
-      { "badge": "Smartphones", "title": "Latest smartphones, genuine and affordable.", "sub": "Shop phones with warranty. Pay with MTN MoMo, Airtel Money or cash on delivery across Rwanda." },
+      { "badge": "Baraka", "title": "Baraka: Everything for Your Phone", "sub": "Chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers and small phones. Genuine products, clear prices in RWF." },
       { "badge": "Audio", "title": "Wireless headphones for work and travel.", "sub": "Clear sound and long battery life. Genuine products with warranty." },
       { "badge": "Radios", "title": "Radios for home and business.", "sub": "Reliable radios with clear reception. Delivered across Rwanda." },
-      { "badge": "Solar lights", "title": "Solar LED lights that save power.", "sub": "Bright, efficient lighting for home and shop. No wiring needed." },
       { "badge": "Power banks", "title": "Power banks to keep you charged.", "sub": "Stay powered on the go. Genuine products with warranty." }
     ]
   },

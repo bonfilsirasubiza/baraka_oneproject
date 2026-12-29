@@ -41,7 +41,7 @@ export const recent = {
   get: () => recentStore.get(),
   add(p) {
     if (!p?.id) return;
-    const card = { id: p.id, name: p.name, price: p.price, discountPrice: p.discountPrice, imageUrl: p.imageUrl, category: p.category, brand: p.brand, rating: p.rating, condition: p.condition, warrantyMonths: p.warrantyMonths, available: p.available, sku: p.sku };
+    const card = { id: p.id, name: p.name, price: p.price, discountPrice: p.discountPrice, imageUrl: p.imageUrl, category: p.category, brand: p.brand, rating: p.rating, condition: p.condition, warrantyMonths: p.warrantyMonths, available: p.available, sku: p.sku, compatibleModels: p.compatibleModels };
     recentStore.set([card, ...recentStore.get().filter((x) => x.id !== p.id)]);
   },
   clear() { recentStore.set([]); },

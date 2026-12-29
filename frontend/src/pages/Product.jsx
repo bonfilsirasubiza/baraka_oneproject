@@ -298,6 +298,12 @@ export default function Product() {
             <h2 className="h2">{t("product.description")}</h2>
             <div className="card whitespace-pre-line text-sm leading-relaxed text-ink-muted">{p.description || t("product.noDescription")}</div>
           </section>
+          {p.compatibleModels && (
+            <section>
+              <h2 className="h2">Compatible phone models</h2>
+              <div className="card text-sm leading-relaxed text-ink-muted">{p.compatibleModels}</div>
+            </section>
+          )}
           {p.specifications && (
             <section>
               <h2 className="h2">{t("product.specs")}</h2>

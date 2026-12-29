@@ -7,7 +7,7 @@ export default {
       screens: { xs: "400px" },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        display: ['Poppins', 'Inter', 'sans-serif'],
       },
       colors: {
         /* Token colours (light + dark in index.css). brand = primary, accent = amber. */

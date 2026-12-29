@@ -14,7 +14,7 @@ export const RESOURCES = {
       f("sku", "text", req), f("name", "text", req), f("barcode"), { name: "categoryId", ...from("categories"), required: true }, { name: "brandId", ...from("brands") }, { name: "supplierId", ...from("suppliers") },
       f("price", "number", req), f("discountPrice", "number"), f("purchaseCost", "number", req), f("openingStock", "number", { label: "Opening stock (new products only)", min: 0 }),
       { name: "condition", ...opts("NEW", "USED", "REFURBISHED"), default: "NEW", required: true },
-      f("warrantyMonths", "number", { default: 0 }), f("minStock", "number", { default: 3, label: "Low-stock alert level" }), f("imageUrl", "image", { label: "Photo" }), f("description", "textarea"), f("specifications", "textarea"),
+      f("warrantyMonths", "number", { default: 0 }), f("minStock", "number", { default: 3, label: "Low-stock alert level" }), f("imageUrl", "image", { label: "Photo" }), f("description", "textarea"), f("specifications", "textarea"), f("compatibleModels", "textarea", { label: "Compatible phone models" }),
       f("featured", "checkbox"), f("published", "checkbox", { label: "Published (visible in the shop)" }), active] },
   categories: { title: "Categories", permission: "PRODUCT_UPDATE", filters: [yesNo("active", "Active")], fields: [f("name", "text", req), f("slug", "text", req), { name: "parentId", ...from("categories"), label: "Parent category" }, f("sortOrder", "number", { default: 0 }), active] },
   brands: { title: "Brands", permission: "PRODUCT_UPDATE", filters: [yesNo("active", "Active")], fields: [f("name", "text", req), active] },

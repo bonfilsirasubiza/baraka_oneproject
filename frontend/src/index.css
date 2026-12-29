@@ -5,24 +5,24 @@
 /* ---------- Design tokens (road.rw / BARAKA) ---------- */
 :root {
   /* Light theme (BARAKA palette) */
-  --c-primary: 15 122 77;        /* #0F7A4D */
-  --c-primary-dark: 10 61 42;    /* #0A3D2A */
-  --c-primary-soft: 232 245 238; /* #E8F5EE */
+  --c-primary: 11 31 58;         /* #0B1F3A deep navy */
+  --c-primary-dark: 7 20 38;     /* #071426 */
+  --c-primary-soft: 230 235 242; /* #E6EBF2 */
   --c-on-primary: 255 255 255;   /* #FFFFFF */
-  --c-accent: 245 165 36;        /* #F5A524 */
-  --c-on-accent: 20 32 26;       /* #14201A */
-  --c-bg: 247 249 248;           /* #F7F9F8 */
+  --c-accent: 255 122 0;         /* #FF7A00 bright orange */
+  --c-on-accent: 255 255 255;    /* #FFFFFF */
+  --c-bg: 245 246 248;           /* #F5F6F8 light gray */
   --c-card: 255 255 255;         /* #FFFFFF */
-  --c-elevated: 238 243 240;
-  --c-text: 20 32 26;            /* #14201A */
-  --c-muted: 91 107 98;          /* #5B6B62 */
-  --c-border: 220 228 223;
+  --c-elevated: 238 239 242;
+  --c-text: 11 31 58;            /* #0B1F3A deep navy */
+  --c-muted: 95 106 125;         /* #5F6A7D */
+  --c-border: 216 220 228;
   --c-danger: 192 57 43;         /* #C0392B */
-  --c-success: 15 122 77;
+  --c-success: 34 139 34;        /* #228B22 */
   --c-warning: 183 121 31;       /* #B7791F */
   /* Aliases kept so existing classes keep working */
-  --c-accent-ink: 15 122 77;
-  --c-promo: 15 122 77;
+  --c-accent-ink: 255 122 0;
+  --c-promo: 255 122 0;
 
   /* Motion tokens (mirrored in src/lib/motion.js) */
   --motion-fast: 150ms;

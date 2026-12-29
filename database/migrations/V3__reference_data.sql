@@ -20,4 +20,4 @@ INSERT INTO system_settings VALUES
  ('business_name','BARAKA RWANDA','Shown on invoices and the storefront'),('business_address','Rwanda','Shown on invoices'),
  ('business_phone','','Public contact number'),('country','Rwanda','Default country'),('vat_rate','18','VAT percent included in prices'),
  ('invoice_prefix','INV','Invoice number prefix'),('reservation_minutes','30','Stock hold while awaiting online payment');
-INSERT INTO categories(name,slug,sort_order) SELECT n, lower(regexp_replace(n,'[^A-Za-z0-9]+','-','g')), i FROM unnest(ARRAY['Smartphones','Radios','Telecommands','Solar LED lights','Torches','Multi-sockets','Power banks','Speakers','Headphones','Chargers and cables','Other accessories']) WITH ORDINALITY t(n,i);
+INSERT INTO categories(name,slug,sort_order) SELECT n, lower(regexp_replace(n,'[^A-Za-z0-9]+','-','g')), i FROM unnest(ARRAY['Smartphones','Small phones (GATUSHI)','Radios','Telecommands','Torches','Multi-sockets','Power banks','Earphones (EKUTERI)','Microphones','Chargers','Batteries','Screen protectors (ANTIBROKE)','Phone pouches (POSHETE)','Phone covers']) WITH ORDINALITY t(n,i);

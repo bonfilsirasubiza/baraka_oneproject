@@ -123,6 +123,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
         <div className="flex flex-1 flex-col gap-1 p-4">
           <p className="truncate text-2xs font-semibold uppercase tracking-wide text-ink-muted">{item.brand || item.category}</p>
           <Link to={`/product/${item.id}`} className="line-clamp-2 font-display text-base font-extrabold leading-snug hover:text-brand">{item.name}</Link>
+          <p className="text-2xs text-ink-muted">Compatible: {item.compatibleModels ? item.compatibleModels : "—"}</p>
           <div className="flex items-center justify-between gap-1">
             {item.rating != null ? <RatingStars value={item.rating} /> : <span className="whitespace-nowrap text-2xs text-ink-muted">{t("common.noReviews")}</span>}
             <span className={cn("whitespace-nowrap text-2xs font-semibold", stock.tone === "danger" ? "text-danger" : stock.tone === "warning" ? "text-warning" : "text-success")}>{stock.inStock ? "●" : "○"} {stock.text}</span>
@@ -136,7 +137,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
           )}
           <div className="mt-auto pt-2">
             {stock.inStock ? (
-              <button type="button" className="btn-primary btn-sm w-full" onClick={(e) => { fly(e, item); addToCart(item); }}><ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />{t("common.addToCart")}</button>
+              <button type="button" className="btn-primary btn-sm w-full" onClick={(e) => { fly(e, item); addToCart(item); }}>Order</button>
             ) : (
               <Link to="/support" className="btn-outline btn-sm w-full"><Bell className="h-3.5 w-3.5" aria-hidden="true" />{t("common.notifyMe")}</Link>
             )}

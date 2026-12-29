@@ -44,7 +44,7 @@ public class CatalogController {
     private static final Logger log = LoggerFactory.getLogger(CatalogController.class);
     /** Public columns only. purchase_cost and supplier are never exposed. */
     private static final String CARD = "SELECT p.id,p.sku,p.name,p.price,p.discount_price,p.condition,p.warranty_months,p.image_url,"
-            + "p.featured,p.demo,c.name AS category,b.name AS brand,"
+            + "p.featured,p.demo,p.compatible_models,c.name AS category,b.name AS brand,"
             + "(SELECT coalesce(sum(on_hand-reserved),0) FROM inventory_balances i WHERE i.product_id=p.id) AS available,"
             + "(SELECT round(avg(rating),1) FROM reviews r WHERE r.product_id=p.id) AS rating";
     private static final String FROM = "FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id "

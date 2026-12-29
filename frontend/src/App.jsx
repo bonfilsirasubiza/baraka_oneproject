@@ -10,6 +10,7 @@ const Wishlist = lazy(() => import("./pages/Shop").then((m) => ({ default: m.Wis
 const Compare = lazy(() => import("./pages/Shop").then((m) => ({ default: m.Compare })));
 const Promotions = lazy(() => import("./pages/Shop").then((m) => ({ default: m.Promotions })));
 const Product = lazy(() => import("./pages/Product"));
+const Category = lazy(() => import("./pages/Category"));
 const Cart = lazy(() => import("./pages/Checkout").then((m) => ({ default: m.Cart })));
 const Checkout = lazy(() => import("./pages/Checkout").then((m) => ({ default: m.Checkout })));
 const OrderDetail = lazy(() => import("./pages/Account").then((m) => ({ default: m.OrderDetail })));
@@ -75,6 +76,7 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="shop" element={<Shop />} />
             <Route path="product/:id" element={<Product />} />
+          <Route path="category/:slug" element={<Category />} />
             <Route path="cart" element={<Cart />} />
             <Route path="checkout" element={guard(<Checkout />)} />
             <Route path="promotions" element={<Promotions />} />

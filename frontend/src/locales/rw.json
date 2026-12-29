@@ -107,10 +107,9 @@
       "powerbanks": "Power bank yo kuguma ufite amashanyarazi."
     },
     "heroSlides": [
-      { "badge": "Telefone", "title": "Telefone nshya, nyazo kandi zihendutse.", "sub": "Gura telefone zifite garanti. Kwishyura na MTN MoMo, Airtel Money cyangwa ugezeho mu Rwanda hose." },
+      { "badge": "Baraka", "title": "Baraka: Byose ku telefone yawe.", "sub": "Chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers na small phones. Ibicuruzwa nyazo, ibiciro bisobanutse mu RWF." },
       { "badge": "Audio", "title": "Amakufi adafatishije umugozi kuri akazi no ku rugendo.", "sub": "Ijwi ryiza na bateri iramba. Ibicuruzwa nyazo bifite garanti." },
       { "badge": "Radiyo", "title": "Radiyo zo mu rugo no mu bucuruzi.", "sub": "Radiyo zizewe zifite kwakira neza. Bitwarwa mu Rwanda hose." },
-      { "badge": "Amatara ya solar", "title": "Amatara ya solar LED akiza amashanyarazi.", "sub": "Urumuri rudasanzwe kandi rukora neza. Nta kwiba ry'insinga rikenewe." },
       { "badge": "Power bank", "title": "Power bank kugira uhorane amashanyarazi.", "sub": "Komeza ufite amashanyarazi aho uri hose. Ibicuruzwa nyazo bifite garanti." }
     ]
   },

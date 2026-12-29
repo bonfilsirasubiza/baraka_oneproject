@@ -1,24 +1,73 @@
 -- DEVELOPMENT ONLY. Idempotent. Loaded only when SPRING_PROFILES_ACTIVE=dev. All records are labelled DEMO.
-INSERT INTO brands(name) VALUES('Tecno'),('Itel'),('Oraimo'),('Hisense'),('HP') ON CONFLICT DO NOTHING;
+INSERT INTO brands(name) VALUES('Tecno'),('Itel'),('Oraimo'),('Hisense'),('HP'),('Samsung'),('Xiaomi'),('Anker'),('JBL'),('Generic') ON CONFLICT DO NOTHING;
 INSERT INTO warehouses(name,location) VALUES('Main Shop','Rwanda'),('Kigali Store','Kigali') ON CONFLICT DO NOTHING;
 INSERT INTO suppliers(name,phone,demo) SELECT 'DEMO Kigali Electronics Supply','+250788000000',true WHERE NOT EXISTS(SELECT 1 FROM suppliers WHERE name='DEMO Kigali Electronics Supply');
 INSERT INTO products(sku,name,description,category_id,brand_id,price,discount_price,purchase_cost,warranty_months,featured,published,demo)
 SELECT v.sku,v.name,'DEMO product for development.',c.id,b.id,v.price,v.dp,v.cost,v.w,v.f,true,true
-FROM (VALUES ('DEMO-PH-01','DEMO Tecno Spark smartphone','smartphones','Tecno',135000,125000,100000,12,true),
- ('DEMO-PH-02','DEMO Itel feature phone','smartphones','Itel',15000,NULL,11000,6,true),
+FROM (VALUES
+ ('DEMO-CH-01','DEMO USB charger cable','chargers',NULL,3500,NULL,2000,6,false),
+ ('DEMO-CH-02','DEMO fast wall charger 20W','chargers',NULL,8500,NULL,5200,12,false),
+ ('DEMO-CH-03','DEMO USB-C to USB-C cable 1m','chargers',NULL,4500,NULL,2600,6,false),
+ ('DEMO-CH-04','DEMO Micro-USB cable 1.5m','chargers',NULL,3000,NULL,1800,6,false),
+ ('DEMO-CH-05','DEMO 3-in-1 charging cable','chargers',NULL,5500,NULL,3200,6,false),
+ ('DEMO-CH-06','DEMO car charger dual port','chargers',NULL,7500,NULL,4500,12,false),
+ ('DEMO-CH-07','DEMO wireless charging pad','chargers',NULL,15000,NULL,9000,12,false),
+ ('DEMO-CH-08','DEMO 65W GaN charger','chargers',NULL,25000,NULL,16000,12,true),
+ ('DEMO-MC-01','DEMO lapel microphone wired','microphones',NULL,6500,NULL,4000,6,false),
+ ('DEMO-MC-02','DEMO USB condenser mic','microphones',NULL,22000,NULL,14000,12,false),
+ ('DEMO-MC-03','DEMO wireless handheld mic','microphones',NULL,28000,NULL,18000,12,false),
+ ('DEMO-MC-04','DEMO desktop podcast mic','microphones',NULL,35000,NULL,22000,12,false),
+ ('DEMO-MC-05','DEMO lavalier clip mic','microphones',NULL,9500,NULL,6000,6,false),
+ ('DEMO-MC-06','DEMO karaoke mic bluetooth','microphones',NULL,18000,NULL,11000,6,false),
+ ('DEMO-EB-01','DEMO Oraimo wireless earbuds','earphones','Oraimo',22000,19500,14000,3,false),
+ ('DEMO-EP-01','DEMO wired earphones 3.5mm','earphones',NULL,5500,NULL,3200,3,false),
+ ('DEMO-EP-02','DEMO USB-C earphones','earphones',NULL,7500,NULL,4500,3,false),
+ ('DEMO-EP-03','DEMO bluetooth neckband','earphones',NULL,18000,NULL,11000,6,false),
+ ('DEMO-EP-04','DEMO over-ear headphones','earphones','JBL',45000,41000,28000,12,true),
+ ('DEMO-EP-05','DEMO gaming headset','earphones',NULL,32000,NULL,20000,12,false),
+ ('DEMO-EP-06','DEMO TWS earbuds pro','earphones','Oraimo',28000,25000,17000,6,false),
+ ('DEMO-BT-01','DEMO AA batteries 4-pack','batteries',NULL,3500,NULL,2200,0,false),
+ ('DEMO-BT-02','DEMO AAA batteries 4-pack','batteries',NULL,3500,NULL,2200,0,false),
+ ('DEMO-BT-03','DEMO 9V battery','batteries',NULL,2500,NULL,1500,0,false),
+ ('DEMO-BT-04','DEMO rechargeable AA 4-pack','batteries',NULL,9500,NULL,6000,6,false),
+ ('DEMO-BT-05','DEMO button cell CR2032','batteries',NULL,2000,NULL,1200,0,false),
+ ('DEMO-BT-06','DEMO smartphone battery Tecno','batteries','Tecno',12000,NULL,7500,6,false),
+ ('DEMO-BT-07','DEMO power bank 20000mAh','batteries','Anker',35000,NULL,22000,12,false),
+ ('DEMO-SP-01','DEMO tempered glass 6.5 inch','screen-protectors',NULL,4500,NULL,2600,0,false),
+ ('DEMO-SP-02','DEMO full cover glass','screen-protectors',NULL,5500,NULL,3200,0,false),
+ ('DEMO-SP-03','DEMO privacy screen protector','screen-protectors',NULL,7500,NULL,4500,0,false),
+ ('DEMO-SP-04','DEMO matte anti-glare film','screen-protectors',NULL,4000,NULL,2400,0,false),
+ ('DEMO-SP-05','DEMO camera lens protector','screen-protectors',NULL,3500,NULL,2100,0,false),
+ ('DEMO-SP-06','DEMO hydrogel film','screen-protectors',NULL,6500,NULL,4000,0,false),
+ ('DEMO-PP-01','DEMO waist pouch','phone-pouches',NULL,6500,NULL,4000,0,false),
+ ('DEMO-PP-02','DEMO belt pouch','phone-pouches',NULL,5500,NULL,3300,0,false),
+ ('DEMO-PP-03','DEMO neck pouch','phone-pouches',NULL,7500,NULL,4500,0,false),
+ ('DEMO-PP-04','DEMO crossbody pouch','phone-pouches',NULL,9500,NULL,5800,0,false),
+ ('DEMO-PP-05','DEMO sleeve pouch','phone-pouches',NULL,4500,NULL,2700,0,false),
+ ('DEMO-PP-06','DEMO waterproof pouch','phone-pouches',NULL,8500,NULL,5200,0,false),
+ ('DEMO-PC-01','DEMO silicone cover','phone-covers',NULL,5500,NULL,3200,0,false),
+ ('DEMO-PC-02','DEMO transparent cover','phone-covers',NULL,4500,NULL,2700,0,false),
+ ('DEMO-PC-03','DEMO leather flip cover','phone-covers',NULL,12000,NULL,7500,0,false),
+ ('DEMO-PC-04','DEMO shockproof case','phone-covers',NULL,9500,NULL,5800,0,false),
+ ('DEMO-PC-05','DEMO wallet cover','phone-covers',NULL,11000,NULL,6800,0,false),
+ ('DEMO-PC-06','DEMO hard shell case','phone-covers',NULL,6500,NULL,4000,0,false),
+ ('DEMO-PH-02','DEMO Itel feature phone','small-phones','Itel',15000,NULL,11000,6,true),
+ ('DEMO-SPH-01','DEMO Tecno button phone','small-phones','Tecno',18000,NULL,12000,6,false),
+ ('DEMO-SPH-02','DEMO Itel keypad phone','small-phones','Itel',16000,NULL,10500,6,false),
+ ('DEMO-SPH-03','DEMO feature phone dual SIM','small-phones',NULL,20000,NULL,13000,6,false),
+ ('DEMO-SPH-04','DEMO long battery phone','small-phones',NULL,22000,NULL,14500,12,false),
+ ('DEMO-SPH-05','DEMO basic phone with torch','small-phones',NULL,14000,NULL,9000,6,false),
+ ('DEMO-PH-01','DEMO Tecno Spark smartphone','smartphones','Tecno',135000,125000,100000,12,true),
  ('DEMO-PB-01','DEMO Oraimo 10000mAh power bank','power-banks','Oraimo',18000,NULL,12000,6,true),
- ('DEMO-EB-01','DEMO Oraimo wireless earbuds','headphones','Oraimo',22000,19500,14000,3,false),
- ('DEMO-PH-03','DEMO solar LED light','solar-led-lights',NULL,6500,NULL,4200,12,false),
  ('DEMO-TC-01','DEMO solar torch','torches',NULL,4500,NULL,2800,0,false),
  ('DEMO-MS-01','DEMO multi-socket','multi-sockets',NULL,8000,NULL,5200,6,false),
  ('DEMO-TL-01','DEMO TV telecommand','telecommands',NULL,5000,NULL,3000,3,false),
- ('DEMO-RD-01','DEMO rechargeable radio','radios',NULL,12000,NULL,8000,3,false),
- ('DEMO-CH-01','DEMO USB charger cable','chargers-and-cables',NULL,3500,NULL,2000,6,false)) v(sku,name,cat,brand,price,dp,cost,w,f)
+ ('DEMO-RD-01','DEMO rechargeable radio','radios',NULL,12000,NULL,8000,3,false)) v(sku,name,cat,brand,price,dp,cost,w,f)
 JOIN categories c ON c.slug=v.cat LEFT JOIN brands b ON b.name=v.brand ON CONFLICT(sku) DO NOTHING;
 -- The demo seed runs after the migrations, so make the categories of these demo products visible.
-UPDATE categories SET active=true WHERE slug IN ('smartphones','radios','telecommands','solar-led-lights','torches','multi-sockets','power-banks','headphones','chargers-and-cables');
+UPDATE categories SET active=true WHERE slug IN ('smartphones','small-phones','radios','telecommands','torches','multi-sockets','power-banks','headphones','earphones','microphones','chargers','chargers-and-cables','batteries','screen-protectors','phone-pouches','phone-covers');
 INSERT INTO stock_movements(product_id,warehouse_id,quantity,type,unit_cost,reference,reason)
-SELECT p.id,w.id,20,'PURCHASE',p.purchase_cost,'DEMO-OPENING','DEMO opening stock' FROM products p JOIN warehouses w ON w.name='Main Shop'
+SELECT p.id,w.id,50,'PURCHASE',p.purchase_cost,'DEMO-OPENING','DEMO opening stock' FROM products p JOIN warehouses w ON w.name='Main Shop'
 WHERE p.demo AND NOT EXISTS(SELECT 1 FROM stock_movements m WHERE m.product_id=p.id AND m.reference='DEMO-OPENING');
 INSERT INTO delivery_zones(name,district,fee,free_over,eta_days,cod_allowed) SELECT * FROM (VALUES
  ('Southern town','Southern',1000,50000,1,true),('Kigali city','Kigali',3000,200000,2,true),('Other districts','Other',5000,NULL::int,4,false)) v

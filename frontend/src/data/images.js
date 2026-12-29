@@ -45,16 +45,6 @@ export const HERO_SLIDES = [
     secondary: { label: "See all services", to: "/services#services-list" },
   },
   {
-    key: "solar",
-    title: "Solar lights and power",
-    text: "Solar LED lights, multi-sockets and power banks for home and work.",
-    image: SOLAR_FIELD,
-    fallback: SOLAR_FIELD_2,
-    alt: "Rows of solar panels under a clear sky",
-    primary: { label: "Shop power", to: "/shop" },
-    secondary: { label: "Our services", to: "/services" },
-  },
-  {
     key: "money",
     title: "Mobile Money and bank agent",
     text: "MTN MoMo, Airtel Money, BK, BPR, Equity, I&M and others.",
@@ -74,27 +64,40 @@ export const CATEGORY_IMAGES = {
   smartphones: { image: E("Best mobile phone.jpg"), fallback: LOCAL("smartphones"), alt: "A smartphone" },
   radios: { image: E("radio-tendak.jpg"), fallback: LOCAL("radios"), alt: "A rechargeable radio" },
   telecommands: { image: LOCAL("telecommands"), fallback: LOCAL("telecommands"), alt: "A TV remote control" },
-  "solar-led-lights": { image: E("battery powered led lights in 2013 тАУ LED Lighting Blog.jpg"), fallback: LOCAL("solar-led-lights"), alt: "A solar LED lamp" },
   torches: { image: E("Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"), fallback: LOCAL("torches"), alt: "An LED torch" },
   "multi-sockets": { image: E("Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"), fallback: LOCAL("multi-sockets"), alt: "A multi-socket power strip" },
   "power-banks": { image: E("power-bank-anker-zolo.jpg"), fallback: LOCAL("power-banks", "jpg"), alt: "A power bank" },
   headphones: { image: E("Airpods Max Wireless.jpg"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
   earbuds: { image: E("JBL Waterproof Earbuds.jpg"), fallback: LOCAL("headphones"), alt: "Wireless headphones" },
   "chargers-and-cables": { image: E("charger-fast-usb-c.jpg"), fallback: LOCAL("multi-sockets"), alt: "Chargers and USB cables" },
+  chargers: { image: E("charger-fast-usb-c.jpg"), fallback: LOCAL("multi-sockets"), alt: "Phone chargers" },
+  microphones: { image: E("Airpods Max Wireless.jpg"), fallback: LOCAL("headphones"), alt: "A microphone" },
+  earphones: { image: E("JBL Waterproof Earbuds.jpg"), fallback: LOCAL("headphones"), alt: "Wireless earphones" },
+  batteries: { image: E("power-bank-anker-zolo.jpg"), fallback: LOCAL("power-banks", "jpg"), alt: "Batteries" },
+  "screen-protectors": { image: E("Best mobile phone.jpg"), fallback: LOCAL("smartphones"), alt: "A screen protector" },
+  "phone-pouches": { image: E("Best mobile phone.jpg"), fallback: LOCAL("smartphones"), alt: "A phone pouch" },
+  "phone-covers": { image: E("Best mobile phone.jpg"), fallback: LOCAL("smartphones"), alt: "A phone cover" },
+  "small-phones": { image: E("Best mobile phone.jpg"), fallback: LOCAL("smartphones"), alt: "A small phone" },
 };
 
 const byCategory = {
   smartphones: CATEGORY_IMAGES.smartphones,
   radios: CATEGORY_IMAGES.radios,
   telecommands: CATEGORY_IMAGES.telecommands,
-  "solar-led-lights": CATEGORY_IMAGES["solar-led-lights"],
   torches: CATEGORY_IMAGES.torches,
   "multi-sockets": CATEGORY_IMAGES["multi-sockets"],
   "power-banks": CATEGORY_IMAGES["power-banks"],
   headphones: CATEGORY_IMAGES.headphones,
-  earbuds: CATEGORY_IMAGES.headphones,
-  earphones: CATEGORY_IMAGES.headphones,
-  "chargers-and-cables": CATEGORY_IMAGES["chargers-and-cables"],
+  earbuds: CATEGORY_IMAGES.earphones,
+  earphones: CATEGORY_IMAGES.earphones,
+  "chargers-and-cables": CATEGORY_IMAGES.chargers,
+  chargers: CATEGORY_IMAGES.chargers,
+  microphones: CATEGORY_IMAGES.microphones,
+  batteries: CATEGORY_IMAGES.batteries,
+  "screen-protectors": CATEGORY_IMAGES["screen-protectors"],
+  "phone-pouches": CATEGORY_IMAGES["phone-pouches"],
+  "phone-covers": CATEGORY_IMAGES["phone-covers"],
+  "small-phones": CATEGORY_IMAGES["small-phones"],
 };
 
 /** Pick a matching uploaded photo for a product, falling back to the category photo. */
@@ -110,8 +113,6 @@ const UPLOADED_MATCHES = [
   ["power bank", "power-bank-anker-zolo.jpg"],
   ["earbud", "Airpods Max Wireless.jpg"], ["headphone", "Airpods Max Wireless.jpg"], ["headset", "Airpods Max Wireless.jpg"],
   ["watch", "Premium Smartwatch with Elegant Tan Strap _ Modern Minimalist Design.jpg"],
-  ["solar", "battery powered led lights in 2013 тАУ LED Lighting Blog.jpg"],
-  ["led light", "battery powered led lights in 2013 тАУ LED Lighting Blog.jpg"],
   ["charger", "charger-fast-usb-c.jpg"],
   ["cable", "charger-fast-usb-c.jpg"],
   ["adapter", "charger-fast-usb-c.jpg"],
@@ -129,13 +130,18 @@ function categoryImageFor(product) {
   const text = `${product?.category || ""} ${product?.name || ""}`.toLowerCase();
   if (/radio/.test(text)) return CATEGORY_IMAGES.radios;
   if (/torch|flashlight/.test(text)) return CATEGORY_IMAGES.torches;
-  if (/power ?bank|charg|battery/.test(text)) return CATEGORY_IMAGES["power-banks"];
-  if (/solar|led/.test(text)) return CATEGORY_IMAGES["solar-led-lights"];
   if (/multi|socket|plug/.test(text)) return CATEGORY_IMAGES["multi-sockets"];
   if (/telecommand|remote/.test(text)) return CATEGORY_IMAGES.telecommands;
-  if (/earbud|headphone|earphone|headset/.test(text) || /earbud|headphone|earphone|headset/.test(key)) return CATEGORY_IMAGES.headphones;
-  if (/smartphone|feature phone|tecno|itel|infinix|samsung|redmi/.test(text)) return CATEGORY_IMAGES.smartphones;
-  if (/charger|charging|usb|cable/.test(text)) return CATEGORY_IMAGES["chargers-and-cables"];
+  if (/microphone|mic/.test(text)) return CATEGORY_IMAGES.microphones;
+  if (/earbud|headphone|earphone|headset/.test(text) || /earbud|headphone|earphone|headset/.test(key)) return CATEGORY_IMAGES.earphones;
+  if (/screen ?protector|antibroke|glass/.test(text)) return CATEGORY_IMAGES["screen-protectors"];
+  if (/pouch|poshete/.test(text)) return CATEGORY_IMAGES["phone-pouches"];
+  if (/cover|case/.test(text)) return CATEGORY_IMAGES["phone-covers"];
+  if (/small phone|gatushi|feature phone/.test(text)) return CATEGORY_IMAGES["small-phones"];
+  if (/power ?bank/.test(text)) return CATEGORY_IMAGES["power-banks"];
+  if (/battery/.test(text)) return CATEGORY_IMAGES.batteries;
+  if (/charger|charging|usb|cable/.test(text)) return CATEGORY_IMAGES.chargers;
+  if (/smartphone|tecno|itel|infinix|samsung|redmi/.test(text)) return CATEGORY_IMAGES.smartphones;
   return null;
 }
 

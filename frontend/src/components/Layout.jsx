@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone, Usb } from "lucide-react";
+import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone, Usb, Mic, Battery, Shield, Briefcase, CaseUpper } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
 import { useApi } from "../lib/api";
@@ -39,9 +39,11 @@ function categoryImage(name) {
 
 const CATEGORY_ICON = {
   Smartphones: Smartphone, Telephones: Smartphone, Radios: Radio, Telecommands: SlidersHorizontal,
-  "Solar LED lights": Lightbulb, Torches: Flashlight, "Multi-sockets": PlugZap, "Power banks": BatteryCharging,
-  "Chargers and cables": Usb,
-  Accessories: Headphones, Headphones: Headphones,
+  Torches: Flashlight, "Multi-sockets": PlugZap, "Power banks": BatteryCharging,
+  "Chargers and cables": Usb, Chargers: Usb,
+  Accessories: Headphones, Headphones: Headphones, Earphones: Headphones, Microphones: Mic,
+  Batteries: Battery, "Screen protectors": Shield, "Phone pouches": Briefcase,
+  "Phone covers": CaseUpper, "Small phones": Smartphone,
 };
 
 /** Cycles English → Kinyarwanda → French. Choice is saved in localStorage. */
@@ -262,6 +264,7 @@ function Header() {
           <NavItem to="/promotions">{t("nav.promotions")}</NavItem>
           <NavItem to="/support">{t("nav.support")}</NavItem>
         </nav>
+        <div className="hidden md:block mx-2"><SearchBox /></div>
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
           <div className="hidden 2xl:block"><LanguageSwitcher /></div>
           <div className="hidden xs:block"><ThemeToggle /></div>

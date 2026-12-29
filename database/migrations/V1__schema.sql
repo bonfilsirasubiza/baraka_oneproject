@@ -20,12 +20,13 @@ CREATE TABLE products(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sku te
   brand_id bigint REFERENCES brands, category_id bigint NOT NULL REFERENCES categories, supplier_id bigint REFERENCES suppliers,
   price numeric(14,2) NOT NULL CHECK(price>=0), discount_price numeric(14,2) CHECK(discount_price>=0), purchase_cost numeric(14,2) NOT NULL DEFAULT 0 CHECK(purchase_cost>=0),
   condition text NOT NULL DEFAULT 'NEW' CHECK(condition IN('NEW','USED','REFURBISHED')), warranty_months int NOT NULL DEFAULT 0 CHECK(warranty_months>=0),
-  min_stock int NOT NULL DEFAULT 3, image_url text, specifications text, featured boolean NOT NULL DEFAULT false, published boolean NOT NULL DEFAULT false,
+  min_stock int NOT NULL DEFAULT 3, image_url text, specifications text, compatible_models text, featured boolean NOT NULL DEFAULT false, published boolean NOT NULL DEFAULT false,
   active boolean NOT NULL DEFAULT true, demo boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
-  search tsvector GENERATED ALWAYS AS (to_tsvector('simple', name || ' ' || sku || ' ' || description)) STORED,
+  search tsvector GENERATED ALWAYS AS (to_tsvector('simple', name || ' ' || sku || ' ' || description || ' ' || coalesce(compatible_models, ''))) STORED,
   CHECK(discount_price IS NULL OR discount_price < price));
 CREATE INDEX products_search_ix ON products USING gin(search);
 CREATE INDEX products_name_trgm ON products USING gin(name gin_trgm_ops);
+
 CREATE INDEX products_cat_ix ON products(category_id) WHERE published AND active;
 CREATE TABLE product_images(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, product_id bigint NOT NULL REFERENCES products ON DELETE CASCADE, url text NOT NULL, sort_order int NOT NULL DEFAULT 0);
 

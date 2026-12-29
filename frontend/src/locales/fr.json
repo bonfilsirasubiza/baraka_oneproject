@@ -107,10 +107,9 @@
       "powerbanks": "Une batterie externe pour rester charge."
     },
     "heroSlides": [
-      { "badge": "Smartphones", "title": "Les derniers smartphones, authentiques et abordables.", "sub": "Achetez des telephones avec garantie. Payez par MTN MoMo, Airtel Money ou en especes a la livraison partout au Rwanda." },
+      { "badge": "Baraka", "title": "Baraka: Tout pour votre telephone.", "sub": "Chargeurs, microphones, ecouteurs, batteries, protecteurs d'ecran, pochettes, coques et petits telephones. Produits authentiques, prix clairs en RWF." },
       { "badge": "Audio", "title": "Casques sans fil pour le travail et le voyage.", "sub": "Son clair et longue autonomie. Produits authentiques avec garantie." },
       { "badge": "Radios", "title": "Radios pour la maison et le commerce.", "sub": "Radios fiables avec bonne reception. Livraison partout au Rwanda." },
-      { "badge": "Lampes solaires", "title": "Lampes LED solaires qui economisent l'energie.", "sub": "Eclairage puissant et efficace pour la maison et le magasin. Aucun cablage necessaire." },
       { "badge": "Batteries externes", "title": "Batteries externes pour rester charge.", "sub": "Restez alimente en deplacement. Produits authentiques avec garantie." }
     ]
   },

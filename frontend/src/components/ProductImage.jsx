@@ -6,7 +6,6 @@ import { productImageFor } from "../data/images";
 const RULES = [
   [/phone|smart|mobile|iphone|android|tecno|itel|infinix|samsung a|redmi/i, Smartphone],
   [/telecommand|remote/i, SlidersHorizontal],
-  [/solar|led light/i, Lightbulb],
   [/torch|flashlight/i, Flashlight],
   [/multi.?socket|plug|extension/i, PlugZap],
   [/radio|fm|am\//i, Radio],
