@@ -140,3 +140,8 @@ Status: `[x]` done, `[~]` partly done, `[ ]` not done. Updated after each phase.
 - Tools: `scripts/i18n-merge.mjs` (merge JSON into the three locales) and `scripts/check-i18n-keys.mjs` (checks 780 used keys exist in all locales; 0 missing).
 - Not translated yet: admin screens, staff dashboard, rider page (`pages/delivery/DeliveryDashboard.jsx`), and data from the database (product names, category names, settings).
 - rw/fr text is machine-assisted and needs human review (see `_review` note in each locale file).
+
+## Delivery flow test on /delivery (Dec 2026)
+- Test rider account created in dev DB: `rider.test@baraka.test` (password `Test12345!`), role DELIVERY_AGENT with only `DELIVERY_EXECUTE`, verified. It signs in straight to `/delivery`.
+- Flow checked in the real browser against the real backend on deliveries 1 and 2 (orders BRK-20261229-00003 and -00004): accept, reject, pick up, start, delivered with the 6-digit code (wrong code rejected with "Wrong delivery code"), failed with a note, restart after failure. Both orders ended DELIVERED, PAID (COD payment recorded) and the jobs moved to the History tab.
+- Fixes: delivery toast now shows the server message (`r.message`); a failed action's error clears when the form closes; `/delivery/jobs` now returns `orderId`; the "Open order" link shows only when the user has `ORDER_MANAGE` (riders get "Not found" on `/orders/{id}`).

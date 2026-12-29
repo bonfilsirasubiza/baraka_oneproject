@@ -76,7 +76,7 @@ public class DeliveryController {
     @GetMapping("/delivery/jobs")
     @PreAuthorize("hasAuthority('DELIVERY_EXECUTE')")
     public ApiResponse<List<Map<String, Object>>> jobs(@AuthenticationPrincipal AuthUser user) {
-        return ApiResponse.ok(db.list("SELECT d.id,o.number,d.status,d.attempts,"
+        return ApiResponse.ok(db.list("SELECT d.id,o.id AS order_id,o.number,d.status,d.attempts,"
                 + "CASE WHEN d.status IN('DELIVERED','CANCELLED') THEN NULL ELSE o.contact_name END AS contact_name,"
                 + "CASE WHEN d.status IN('DELIVERED','CANCELLED') THEN NULL ELSE o.contact_phone END AS contact_phone,"
                 + "CASE WHEN d.status IN('DELIVERED','CANCELLED') THEN NULL ELSE o.address END AS address,"

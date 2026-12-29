@@ -6,6 +6,7 @@ import Shell from "../dashboard/Shell";
 import { DELIVERY_MENU } from "../dashboard/menus";
 import { deliveryApi } from "../../services";
 import { useApi, useAction, errorText } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { money, words } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import { Badge, Empty, ErrorState, Loading } from "../../components/ui";
@@ -17,9 +18,10 @@ const ACTIVE = ["PENDING", "ASSIGNED", "ACCEPTED", "COLLECTED", "IN_TRANSIT", "F
  * code and cash to collect. Uses the existing /delivery/jobs endpoints.
  */
 export default function DeliveryDashboard() {
+  const { can } = useAuth();
   const q = useApi("/delivery/jobs", null, { refetchInterval: 30_000 });
   const act = useAction(({ id, body }) => deliveryApi.action(id, body), (r, vars) => {
-    toast.success(r.data?.message || "Delivery updated");
+    toast.success(r?.message || "Delivery updated");
     setOpen(null);
     setCode("");
     setNote("");
@@ -119,8 +121,8 @@ export default function DeliveryDashboard() {
                   {["COLLECTED", "FAILED"].includes(job.status) && <button type="button" className="btn-primary btn-sm" disabled={act.isPending} onClick={() => send(job, "START")}>Start delivery</button>}
                   {job.status === "IN_TRANSIT" && (
                     <>
-                      <button type="button" className="btn-primary btn-sm" onClick={() => { setOpen(open?.job.id === job.id && open.kind === "deliver" ? null : { job, kind: "deliver" }); setCode(""); }}>Mark delivered</button>
-                      <button type="button" className="btn-danger btn-sm" onClick={() => { setOpen(open?.job.id === job.id && open.kind === "fail" ? null : { job, kind: "fail" }); setNote(""); }}>Delivery failed</button>
+                      <button type="button" className="btn-primary btn-sm" onClick={() => { const closing = open?.job.id === job.id && open.kind === "deliver"; setOpen(closing ? null : { job, kind: "deliver" }); setCode(""); act.reset(); }}>Mark delivered</button>
+                      <button type="button" className="btn-danger btn-sm" onClick={() => { const closing = open?.job.id === job.id && open.kind === "fail"; setOpen(closing ? null : { job, kind: "fail" }); setNote(""); act.reset(); }}>Delivery failed</button>
                     </>
                   )}
                 </div>
@@ -133,7 +135,7 @@ export default function DeliveryDashboard() {
                   <p className="text-2xs text-ink-muted">Ask the customer for the code only after they have the goods. The order is marked paid if it is cash on delivery.</p>
                   <div className="flex flex-wrap gap-2">
                     <button type="submit" className="btn-primary btn-sm" disabled={act.isPending || code.trim().length !== 6}>Confirm delivery</button>
-                    <button type="button" className="btn-outline btn-sm" onClick={() => setOpen(null)}>Cancel</button>
+                    <button type="button" className="btn-outline btn-sm" onClick={() => { setOpen(null); act.reset(); }}>Cancel</button>
                   </div>
                 </form>
               )}
@@ -144,14 +146,14 @@ export default function DeliveryDashboard() {
                   <textarea id={`note-${job.id}`} rows={3} required value={note} onChange={(e) => setNote(e.target.value)} className="input" placeholder="Example: customer not at home, phone off" />
                   <div className="flex flex-wrap gap-2">
                     <button type="submit" className="btn-danger btn-sm" disabled={act.isPending || note.trim().length < 3}>Save failed attempt</button>
-                    <button type="button" className="btn-outline btn-sm" onClick={() => setOpen(null)}>Cancel</button>
+                    <button type="button" className="btn-outline btn-sm" onClick={() => { setOpen(null); act.reset(); }}>Cancel</button>
                   </div>
                 </form>
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-2xs text-ink-muted">
                 <span>Status: <b className="text-ink">{words(job.status)}</b></span>
-                {job.orderId && <Link to={`/orders/${job.orderId}`} className="link">Open order</Link>}
+                {job.orderId && can("ORDER_MANAGE") && <Link to={`/orders/${job.orderId}`} className="link">Open order</Link>}
               </div>
             </article>
           );
