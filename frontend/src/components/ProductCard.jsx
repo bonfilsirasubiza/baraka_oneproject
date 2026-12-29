@@ -74,7 +74,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
     return (
       <article className="card-flat flex gap-3 p-3 transition hover:shadow-e2">
         <Link to={`/product/${item.id}`} className="relative block h-24 w-24 shrink-0 overflow-hidden rounded-control bg-elevated">
-          <ProductImage product={item} className="transition duration-300 hover:scale-105" />
+          <ProductImage product={item} className="transition duration-300 hover:scale-125" />
         </Link>
         <div className="flex min-w-0 flex-col">
           <p className="truncate text-2xs font-semibold uppercase tracking-wide text-ink-muted">{item.brand || item.category}</p>
@@ -105,7 +105,7 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
           <HoverPreview preview={previewNode} onTap={() => setQuick(true)} label={t("common.preview", { name: item.name })} className="h-full w-full">
             <Link to={`/product/${item.id}`} aria-label={item.name} className="block h-full w-full">
               <FloatImage className="h-full">
-                <ProductImage product={item} priority={priority} className="h-full transition duration-500 ease-out group-hover:scale-[1.06]" />
+                <ProductImage product={item} priority={priority} className="h-full transition duration-500 ease-out group-hover:scale-125" />
               </FloatImage>
             </Link>
           </HoverPreview>

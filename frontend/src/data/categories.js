@@ -39,7 +39,7 @@ export const CATEGORIES = [
   },
   {
     slug: "earphones",
-    name: "Earphones (EKUTERI)",
+    name: "Earphones",
     icon: Headphones,
     tagline: "Enjoy your music and calls.",
     description: "Wired and wireless earphones, headphones and headsets.",

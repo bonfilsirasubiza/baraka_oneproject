@@ -24,7 +24,7 @@ import { money, words } from "../lib/format";
 const CATEGORY_META = {
   chargers: { icon: Zap, label: "Chargers" },
   microphones: { icon: Mic, label: "Microphones" },
-  earphones: { icon: Headphones, label: "Earphones (EKUTERI)" },
+  earphones: { icon: Headphones, label: "Earphones" },
   batteries: { icon: Battery, label: "Batteries" },
   "screen-protectors": { icon: Shield, label: "Screen protectors" },
   "phone-pouches": { icon: Briefcase, label: "Phone pouches" },

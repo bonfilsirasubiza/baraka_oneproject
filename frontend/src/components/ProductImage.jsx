@@ -37,7 +37,7 @@ export function ProductImage({ product, src, alt, className, imgClass, priority 
         <img src={url} alt={altText} loading={priority ? "eager" : "lazy"} decoding="async"
           onLoad={() => setLoaded(true)}
           onError={() => { setLoaded(false); setStage((s) => s + 1); }}
-          className={cn("absolute inset-0 h-full w-full object-cover transition duration-500", loaded ? "opacity-100" : "opacity-0", imgClass, "hover:scale-110 transition-transform")} />
+          className={cn("absolute inset-0 h-full w-full object-cover transition duration-500", loaded ? "opacity-100" : "opacity-0", imgClass, "hover:scale-125 transition-transform")} />
       </span>
     );
   }
