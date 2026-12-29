@@ -12,10 +12,11 @@ FROM (VALUES ('DEMO-PH-01','DEMO Tecno Spark smartphone','smartphones','Tecno',1
  ('DEMO-TC-01','DEMO solar torch','torches',NULL,4500,NULL,2800,0,false),
  ('DEMO-MS-01','DEMO multi-socket','multi-sockets',NULL,8000,NULL,5200,6,false),
  ('DEMO-TL-01','DEMO TV telecommand','telecommands',NULL,5000,NULL,3000,3,false),
- ('DEMO-RD-01','DEMO rechargeable radio','radios',NULL,12000,NULL,8000,3,false)) v(sku,name,cat,brand,price,dp,cost,w,f)
+ ('DEMO-RD-01','DEMO rechargeable radio','radios',NULL,12000,NULL,8000,3,false),
+ ('DEMO-CH-01','DEMO USB charger cable','chargers-and-cables',NULL,3500,NULL,2000,6,false)) v(sku,name,cat,brand,price,dp,cost,w,f)
 JOIN categories c ON c.slug=v.cat LEFT JOIN brands b ON b.name=v.brand ON CONFLICT(sku) DO NOTHING;
 -- The demo seed runs after the migrations, so make the categories of these demo products visible.
-UPDATE categories SET active=true WHERE slug IN ('smartphones','radios','telecommands','solar-led-lights','torches','multi-sockets','power-banks','headphones');
+UPDATE categories SET active=true WHERE slug IN ('smartphones','radios','telecommands','solar-led-lights','torches','multi-sockets','power-banks','headphones','chargers-and-cables');
 INSERT INTO stock_movements(product_id,warehouse_id,quantity,type,unit_cost,reference,reason)
 SELECT p.id,w.id,20,'PURCHASE',p.purchase_cost,'DEMO-OPENING','DEMO opening stock' FROM products p JOIN warehouses w ON w.name='Main Shop'
 WHERE p.demo AND NOT EXISTS(SELECT 1 FROM stock_movements m WHERE m.product_id=p.id AND m.reference='DEMO-OPENING');
