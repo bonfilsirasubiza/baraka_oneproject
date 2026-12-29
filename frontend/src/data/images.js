@@ -98,18 +98,29 @@ const byCategory = {
 };
 
 /** Pick a matching uploaded photo for a product, falling back to the category photo. */
+/* Each row: a keyword to look for, and the uploaded photo to use. */
 const UPLOADED_MATCHES = [
-  [/iphone/i, "iphone 15 Pro Max - Best Features in 2025.jpg"],
-  [/tecno|itel|infinix|samsung|redmi|xiaomi|motorola|smartphone|feature phone|mobile/i, "Best mobile phone.jpg"],
-  [/radio|fm radio|am radio/i, "Tendak FM UKW AM Radio Klein Mit Gro├Яem Display, Timing-Funktion, Wecker - Transistorradio Mit USB-Stromversorgung_Batteriebetrieb.jpg"],
-  [/torch|flashlight/i, "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
-  [/power ?bank/i, "Anker Zolo Magnetic Power Bank, Compact 10,000mAhтАж.jpg"],
-  [/earbud|headphone|headset/i, "Airpods Max Wireless.jpg"],
-  [/smartwatch|smart watch|watch/i, "Premium Smartwatch with Elegant Tan Strap _ Modern Minimalist Design.jpg"],
-  [/solar|led light/i, "battery powered led lights in 2013 тАУ LED Lighting Blog.jpg"],
-  [/charger|charging|cable|adapter/i, "Best Fast Charger for Android & iPhone _ USB-C Fast Charging.jpg"],
-  [/usb flash|pendrive|memory card|flash drive/i, "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
-  [/multi.?socket|extension|power strip/i, "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
+  ["iphone", "iphone 15 Pro Max - Best Features in 2025.jpg"],
+  ["tecno", "Best mobile phone.jpg"], ["itel", "Best mobile phone.jpg"], ["infinix", "Best mobile phone.jpg"],
+  ["samsung", "Best mobile phone.jpg"], ["redmi", "Best mobile phone.jpg"], ["xiaomi", "Best mobile phone.jpg"],
+  ["motorola", "Best mobile phone.jpg"], ["smartphone", "Best mobile phone.jpg"], ["mobile", "Best mobile phone.jpg"],
+  ["radio", "Tendak FM UKW AM Radio Klein Mit Gro├Яem Display, Timing-Funktion, Wecker - Transistorradio Mit USB-Stromversorgung_Batteriebetrieb.jpg"],
+  ["torch", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
+  ["flashlight", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
+  ["power bank", "Anker Zolo Magnetic Power Bank, Compact 10,000mAhтАж.jpg"],
+  ["earbud", "Airpods Max Wireless.jpg"], ["headphone", "Airpods Max Wireless.jpg"], ["headset", "Airpods Max Wireless.jpg"],
+  ["watch", "Premium Smartwatch with Elegant Tan Strap _ Modern Minimalist Design.jpg"],
+  ["solar", "battery powered led lights in 2013 тАУ LED Lighting Blog.jpg"],
+  ["led light", "battery powered led lights in 2013 тАУ LED Lighting Blog.jpg"],
+  ["charger", "Best Fast Charger for Android & iPhone _ USB-C Fast Charging.jpg"],
+  ["cable", "Best Fast Charger for Android & iPhone _ USB-C Fast Charging.jpg"],
+  ["adapter", "Best Fast Charger for Android & iPhone _ USB-C Fast Charging.jpg"],
+  ["usb flash", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
+  ["pendrive", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
+  ["flash drive", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
+  ["multi-socket", "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
+  ["extension", "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
+  ["power strip", "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
 ];
 
 function categoryImageFor(product) {
@@ -129,10 +140,10 @@ function categoryImageFor(product) {
 }
 
 export function productImageFor(product) {
-  const text = `${product?.category || ""} ${product?.name || ""} ${product?.brand || ""}`;
+  const text = `${product?.category || ""} ${product?.name || ""} ${product?.brand || ""}`.toLowerCase();
   const base = categoryImageFor(product);
-  for (const [re, file] of UPLOADED_MATCHES) {
-    if (re.test(text)) {
+  for (const [needle, file] of UPLOADED_MATCHES) {
+    if (text.includes(needle)) {
       return { image: E(file), fallback: base?.image || base?.fallback || null, alt: base?.alt || product?.name || "Product photo" };
     }
   }
