@@ -51,7 +51,7 @@ function canUseWebGL() {
 
 /**
  * Lightweight CSS 3D hero scene (no WebGL, so the page stays fast):
- * a phone in front of a power bank, built from layered divs with soft
+ * a phone in front of a charger, built from layered divs with soft
  * gray shadows and a gentle float. Moving the mouse over the scene
  * rotates it a little; on touch devices, small screens and for
  * reduced-motion users it falls back to a still phone photo.
@@ -108,11 +108,11 @@ export default function Hero3D() {
           animate={{ y: [0, -10, 0] }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
         >
-          {/* power bank behind, turned a little */}
+          {/* charger behind, turned a little */}
           <div className="absolute bottom-8 left-2 flex h-40 w-24 flex-col justify-between rounded-card border border-line bg-elevated p-3 shadow-depth2 [transform:translateZ(-30px)_rotate(-8deg)]">
             <BatteryCharging className="h-6 w-6 text-ink-muted" strokeWidth={1.75} />
             <div>
-              <p className="text-2xs font-bold uppercase tracking-wide text-ink-muted">Power bank</p>
+              <p className="text-2xs font-bold uppercase tracking-wide text-ink-muted">Charger</p>
               <p className="text-sm font-extrabold">20,000 mAh</p>
             </div>
           </div>
@@ -127,10 +127,10 @@ export default function Hero3D() {
               </div>
             </div>
           </div>
-          {/* small floating solar card */}
+          {/* small floating accessory card */}
           <div className="absolute right-0 top-4 flex items-center gap-2 rounded-card border border-line bg-card/95 px-3 py-2 shadow-depth2 backdrop-blur [transform:translateZ(72px)]">
             <Lightbulb className="h-5 w-5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-            <span className="text-xs font-bold">Solar light</span>
+            <span className="text-xs font-bold">USB Cable</span>
           </div>
         </motion.div>
       </motion.div>

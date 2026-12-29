@@ -16,7 +16,7 @@
     "signOut": "Sohoka",
     "deliveries": "Ibintu ngeza",
     "staff": "Aho abakozi",
-    "search": "Shakisha telefone, radiyo, power bank...",
+    "search": "Shakisha telefone, radiyo...",
     "home": "Ahabanza",
     "menu": "Menyu",
     "theme": "Hindura ijoro n'umurango"
@@ -35,7 +35,7 @@
     "contact": "Vugana natwe",
     "heroBadge": "Iduka na serivisi · U Rwanda",
     "heroTitle": "Iby'ikoranabuhanga na serivisi za digitale mu Rwanda.",
-    "heroSub": "Telefone, amatara y'izuba na power bank, n'ubufasha nyabwo kuri Irembo, RRA, RDB na Mobile Money. Bitwarwa mu Rwanda hose.",
+    "heroSub": "Telefone, amatara y'izuba n'ubufasha nyabwo kuri Irembo, RRA, RDB na Mobile Money. Bitwarwa mu Rwanda hose.",
     "bookService": "Saba serivisi",
     "genuine": "Ibicuruzwa by'ukuri",
     "momo": "MTN MoMo na Airtel Money",
@@ -110,7 +110,7 @@
       { "badge": "Baraka", "title": "Baraka: Byose ku telefone yawe.", "sub": "Chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers na small phones. Ibicuruzwa nyazo, ibiciro bisobanutse mu RWF." },
       { "badge": "Audio", "title": "Amakufi adafatishije umugozi kuri akazi no ku rugendo.", "sub": "Ijwi ryiza na bateri iramba. Ibicuruzwa nyazo bifite garanti." },
       { "badge": "Radiyo", "title": "Radiyo zo mu rugo no mu bucuruzi.", "sub": "Radiyo zizewe zifite kwakira neza. Bitwarwa mu Rwanda hose." },
-      { "badge": "Power bank", "title": "Power bank kugira uhorane amashanyarazi.", "sub": "Komeza ufite amashanyarazi aho uri hose. Ibicuruzwa nyazo bifite garanti." }
+      { "badge": "Charger", "title": "Chaja kugira uhorane amashanyarazi.", "sub": "Komeza ufite amashanyarazi aho uri hose. Ibicuruzwa nyazo bifite garanti." }
     ]
   },
   "footer": {
@@ -195,7 +195,7 @@
     "tryAgain": "Ongera ugerageze"
   },
   "search": {
-    "placeholder": "Shakisha telefone, amatara y'izuba, power bank…",
+    "placeholder": "Shakisha telefone, amatara y'izuba...",
     "label": "Shakisha ibicuruzwa",
     "clear": "Siba ubushakashatsi",
     "suggestions": "Ibyagaragajwe mu bushakashatsi",
@@ -596,7 +596,7 @@
     "ret1Pre": "Ushobora gusaba kugarura igicuruzwa ku ipaji y'ubuguzi nyuma yuko ubuguzi bwanditswe nk'ubwagejejwe. Jya kuri",
     "ret1Mid": ", fungura ubuguzi uhitemo",
     "requestReturn": "Saba kugarura",
-    "ret1P2": "Ibicuruzwa bigomba kuba mu mimerere wabihawe, hamwe n'akazu, chaja n'ibikoresho kuri telefone, radiyo, amatara na power bank.",
+    "ret1P2": "Ibicuruzwa bigomba kuba mu mimerere wabihawe, hamwe n'akazu, chaja n'ibikoresho kuri telefone, radiyo.",
     "ret2Title": "Igihe twemera kugarura",
     "ret2a": "Igicuruzwa cyaje cyangiritse cyangwa ntikikora nk'uko byasobanuwe.",
     "ret2b": "Habaye gutanga ikintu kitari cyo.",
@@ -650,7 +650,7 @@
     "aboutTitle": "Ibiri kuri BARAKA RWANDA",
     "aboutDesc": "Iduka nyarwanda ry'iby'ikoranabuhanga bihendutse n'ubufasha bwiza kuri serivisi za interineti.",
     "ab1Title": "Ibyo tugurisha",
-    "ab1P1": "Telefone, radiyo, remote, amatara y'izuba ya LED, itara, multi-sockets, power bank n'ibikoresho. Buri paji y'igicuruzwa igaragaza ububiko nyabwo, imiterere n'igiciro mu RWF.",
+    "ab1P1": "Telefone, radiyo, remote, amatara y'izuba ya LED, itara, multi-sockets. Buri paji y'igicuruzwa igaragaza ububiko nyabwo, imiterere n'igiciro mu RWF.",
     "ab1P2": "Dutwara mu Rwanda hose. Amafaranga n'igihe byo gutwara by'akarere kawe bigaragazwa mu kwishyura mbere yo kwishyura.",
     "ab2Title": "Ibyo dufasha",
     "ab2P1": "Irembo, RRA, RDB, RSSB, RURA, serivisi za banki, Mobile Money n'ama sahani y'amashanyarazi n'amazi. Ohereza ubusabe twemeze igiciro mbere yuko akazi katangira.",

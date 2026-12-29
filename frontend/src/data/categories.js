@@ -65,7 +65,7 @@ export const CATEGORIES = [
   },
   {
     slug: "screen-protectors",
-    name: "Screen Protectors (ANTIBROKE)",
+    name: "Screen Protectors",
     icon: Shield,
     tagline: "Protect your screen from scratches and cracks.",
     description: "Tempered glass, full cover, privacy, matte and film protectors.",
@@ -78,7 +78,7 @@ export const CATEGORIES = [
   },
   {
     slug: "phone-pouches",
-    name: "Phone Pouches (POSHETE)",
+    name: "Phone Pouches",
     icon: Briefcase,
     tagline: "Carry your phone safely and in style.",
     description: "Waist, belt, neck, crossbody and sleeve pouches.",
@@ -102,7 +102,7 @@ export const CATEGORIES = [
   },
   {
     slug: "small-phones",
-    name: "Small Phones (GATUSHI)",
+    name: "Small Phones",
     icon: Smartphone,
     tagline: "Simple, strong and affordable.",
     description: "Button phones and basic feature phones.",

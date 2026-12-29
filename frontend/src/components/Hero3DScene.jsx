@@ -3,8 +3,8 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Float, OrbitControls, RoundedBox } from "@react-three/drei";
 
 /**
- * Real 3D model for the home hero only: a phone, a power bank and a small
- * solar lamp shape, built from rounded boxes in white and gray with soft
+ * Real 3D model for the home hero only: a phone, a charger and a small
+ * accessory shape, built from rounded boxes in white and gray with soft
  * lighting. Loaded lazily (see Hero3D) so it never blocks the first paint.
  * Drag to rotate. dpr is capped and the frame loop is shared, so it stays
  * light on a slow phone.
@@ -60,7 +60,7 @@ export default function Hero3DScene() {
       dpr={[1, 1.5]}
       camera={{ position: [0, 0.6, 5.2], fov: 38 }}
       gl={{ antialias: true, alpha: true }}
-      aria-label="Interactive 3D model of a phone and power bank. Drag to rotate."
+      aria-label="Interactive 3D model of a phone and charger. Drag to rotate."
       role="img"
     >
       <ambientLight intensity={1.4} />

@@ -25,7 +25,7 @@ export const HERO_SLIDES = [
   {
     key: "electronics",
     title: "Phones and everyday electronics",
-    text: "Telephones, radios, torches and power banks, checked and ready.",
+    text: "Telephones, radios, torches and chargers, checked and ready.",
     image: PHONE_TABLE,
     fallback: PHONE_IN_HAND,
     alt: "A smartphone showing its home screen",
