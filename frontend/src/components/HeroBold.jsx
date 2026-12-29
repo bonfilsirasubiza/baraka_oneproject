@@ -72,7 +72,7 @@ function Device({ device, className, floatDelay = 0, calm }) {
   );
 }
 
-function DeviceStage({ slide, calm }) {
+function DeviceStage({ slide, calm, heroImage }) {
   const { t } = useTranslation();
   const px = useMotionValue(0);
   const py = useMotionValue(0);
@@ -93,7 +93,8 @@ function DeviceStage({ slide, calm }) {
 
   const alt = t(`home.heroAlt.${slide.id}`);
 
-  const [d0, d1] = slide.devices;
+  const d0 = heroImage ? { ...slide.devices[0], image: heroImage } : slide.devices[0];
+  const d1 = slide.devices[1];
 
   return (
     <div
@@ -128,7 +129,7 @@ function DeviceStage({ slide, calm }) {
   );
 }
 
-export default function HeroBold() {
+export default function HeroBold({ heroImage }) {
   const { t } = useTranslation();
   const calm = useCalmMotion();
   const [active, setActive] = useState(0);
@@ -199,7 +200,7 @@ export default function HeroBold() {
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               className="w-full"
             >
-              <DeviceStage slide={slide} calm={calm} />
+              <DeviceStage slide={slide} calm={calm} heroImage={heroImage} />
             </motion.div>
           </AnimatePresence>
         </div>
