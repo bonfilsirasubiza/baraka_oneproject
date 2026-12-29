@@ -53,14 +53,7 @@ export default function Home() {
   const featured = useMemo(() => (store.featured || []).slice(0, 4), [store.featured]);
   const testimonials = store.testimonials || [];
   const showcaseImages = useMemo(() => Object.values(CATEGORY_IMAGES).map((c) => ({ src: c.image })), []);
-  const categories = useMemo(() => {
-    const fromStore = (store.categories || []).filter((c) => CATEGORY_IMAGES[c.slug] || CATEGORY_META[c.slug]);
-    const have = new Set(fromStore.map((c) => c.slug));
-    const fallback = Object.keys(CATEGORY_META)
-      .filter((slug) => !have.has(slug))
-      .map((slug) => ({ slug, name: CATEGORY_META[slug].label, id: slug }));
-    return [...fromStore, ...fallback];
-  }, [store.categories]);
+  const categories = useMemo(() => (store.categories || []).filter((c) => CATEGORY_IMAGES[c.slug] || CATEGORY_META[c.slug]), [store.categories]);
   const zones = store.zones || [];
   const minFee = zones.length ? Math.min(...zones.map((z) => Number(z.fee))) : null;
   const minEta = zones.length ? Math.min(...zones.map((z) => Number(z.etaDays))) : null;
@@ -86,14 +79,7 @@ export default function Home() {
       return list.slice(0, 4);
     }
     const cat = (store.categories || []).find((c) => c.slug === chip);
-    let inCat = [];
-    if (cat) {
-      inCat = catalogue.filter((p) => (p.categoryId === cat.id || p.category === cat.name) || p.categorySlug === chip);
-    } else if (chip === "chargers-and-cables") {
-      inCat = catalogue.filter((p) => /charger|usb|cable/i.test(`${p.name || ""} ${p.category || ""}`));
-    } else {
-      inCat = catalogue.filter((p) => p.categorySlug === chip);
-    }
+    const inCat = catalogue.filter((p) => (cat && (p.categoryId === cat.id || p.category === cat.name)) || p.categorySlug === chip);
     return inCat.length ? inCat.slice(0, 4) : featured.filter((p) => p.categorySlug === chip || p.category === cat?.name);
   }, [chip, featured, catalogue, store.categories]);
 

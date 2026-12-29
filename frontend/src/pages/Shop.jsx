@@ -95,22 +95,14 @@ export function Shop() {
   const [params, setParams] = useSearchParams();
   const store = useApi("/public/store", null, { staleTime: 300_000 }).data;
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const categoryParam = params.get("category");
-  const isVirtualCategory = !!categoryParam && !(store?.categories || []).some((c) => String(c.id) === categoryParam);
   const page = Number(params.get("page") ?? 0);
   const view = params.get("view") === "list" ? "list" : "grid";
   const query = useMemo(() => {
     const allowed = ["q", "category", "brand", "minPrice", "maxPrice", "condition", "inStock", "minRating", "sort", "page", "size"];
     const out = Object.fromEntries([...params.entries()].filter(([k]) => allowed.includes(k)));
-    if (isVirtualCategory) delete out.category;
     return out;
-  }, [params, isVirtualCategory]);
+  }, [params]);
   const q = useApi("/products", query, { placeholderData: (prev) => prev });
-  const filteredQ = useMemo(() => {
-    if (!isVirtualCategory || !q.data) return q;
-    const items = (q.data.items || []).filter((p) => /charger|usb|cable/i.test(`${p.name || ""} ${p.category || ""}`));
-    return { ...q, data: { ...q.data, items, total: items.length } };
-  }, [q, isVirtualCategory]);
 
   const set = (k, v) => {
     const next = new URLSearchParams(params);
@@ -122,11 +114,7 @@ export function Shop() {
 
   const activeFilters = [];
   const add = (key, label) => activeFilters.push({ key, label });
-  if (params.get("category") && store) {
-    const found = store.categories.find((c) => String(c.id) === params.get("category"));
-    const label = found?.name || (params.get("category") === "chargers-and-cables" ? "Chargers and cables" : t("shop.category"));
-    add("category", label);
-  }
+  if (params.get("category") && store) add("category", store.categories.find((c) => String(c.id) === params.get("category"))?.name ?? t("shop.category"));
   if (params.get("brand") && store) add("brand", store.brands.find((b) => String(b.id) === params.get("brand"))?.name ?? t("shop.brand"));
   if (params.get("condition")) add("condition", words(params.get("condition")));
   if (params.get("minRating")) add("minRating", t("shop.starsUp", { n: params.get("minRating") }));
@@ -180,7 +168,7 @@ export function Shop() {
         </aside>
 
         <div className="min-w-0">
-          <Query q={filteredQ} skeleton={<GridSkeleton count={8} />}>
+          <Query q={q} skeleton={<GridSkeleton count={8} />}>
             {(d) => d.items.length === 0 ? (
               <Empty icon={SearchX} message={t("shop.noMatch")}
                 action={<div className="mt-2 flex flex-wrap justify-center gap-2"><button type="button" className="btn-outline btn-sm" onClick={clearAll}>{t("shop.clearFilters")}</button><Link to="/shop" className="btn-primary btn-sm">{t("shop.browseAll")}</Link></div>} />
