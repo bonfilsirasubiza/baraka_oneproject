@@ -1,4 +1,5 @@
 import axios from "axios";
+import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api/v1";
@@ -48,10 +49,22 @@ export const api = {
 
 export const useApi = (url, params, options) => useQuery({ queryKey: [url, params ?? null], queryFn: () => api.get(url, params), ...options });
 
-/** Mutation that refreshes all server data afterwards, so stock and order views never go stale. */
+/** Mutation that refreshes all server data afterwards, so stock and order views never go stale. Shows a loading toast while it runs, then an error toast on failure. */
 export function useAction(fn, onDone) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: fn, onSuccess: (data, vars) => { client.invalidateQueries(); onDone?.(data, vars); } });
+  return useMutation({
+    mutationFn: fn,
+    onMutate: () => ({ toastId: toast.loading("Working…") }),
+    onSuccess: (data, vars, ctx) => {
+      if (ctx?.toastId) toast.dismiss(ctx.toastId);
+      client.invalidateQueries();
+      onDone?.(data, vars);
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.toastId) toast.dismiss(ctx.toastId);
+      toast.error(errorText(err));
+    },
+  });
 }
 
 export async function download(url, filename, params) {

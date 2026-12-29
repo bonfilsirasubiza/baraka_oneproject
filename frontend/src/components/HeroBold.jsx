@@ -7,10 +7,10 @@ import ScrambleText from "./effects/ScrambleText";
 import { useCalmMotion } from "../lib/theme";
 
 /**
- * Interactive 3D device stage: a real phone photo, real headphone photo and
- * real black radio photo, layered at different depths. Moving the pointer
- * over the stage tilts the scene, and each device floats a little. The photos
- * have clear backgrounds, so only the device and its soft shadow show.
+ * Interactive 3D device stage: a real phone photo and a real headphone photo,
+ * layered at different depths. Moving the pointer over the stage tilts the
+ * scene, and each device floats a little. The photos have clear backgrounds,
+ * so only the device and its soft shadow show.
  */
 function DeviceStage() {
   const { t } = useTranslation();
@@ -82,26 +82,9 @@ function DeviceStage() {
           />
         </motion.div>
 
-        {/* Radio (real photo), in front and closest to the viewer */}
-        <motion.div
-          className="absolute bottom-[1%] left-[23%] z-30 w-[37%] [transform:translateZ(110px)]"
-          animate={calm ? undefined : { y: [0, -9, 0] }}
-          transition={{ duration: 6.2, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <img
-            src="/images/hero-radio.png"
-            alt=""
-            width="560"
-            height="744"
-            className="h-auto w-full select-none drop-shadow-[0_26px_30px_rgba(10,61,42,0.22)]"
-            draggable={false}
-          />
-        </motion.div>
-
         {/* Floor shadows */}
         <div aria-hidden="true" className="absolute bottom-[20%] left-[8%] h-4 w-28 rounded-full bg-black/15 blur-xl" />
         <div aria-hidden="true" className="absolute bottom-[8%] right-[14%] h-5 w-36 rounded-full bg-black/15 blur-xl" />
-        <div aria-hidden="true" className="absolute bottom-[0%] left-[24%] h-5 w-44 rounded-full bg-black/20 blur-xl" />
       </motion.div>
     </div>
   );
