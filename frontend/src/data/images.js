@@ -136,10 +136,10 @@ function categoryImageFor(product) {
   if (/telecommand|remote/.test(text)) return CATEGORY_IMAGES.telecommands;
   if (/microphone|mic/.test(text)) return CATEGORY_IMAGES.microphones;
   if (/earbud|headphone|earphone|headset/.test(text) || /earbud|headphone|earphone|headset/.test(key)) return CATEGORY_IMAGES.earphones;
-  if (/screen ?protector|antibroke|glass/.test(text)) return CATEGORY_IMAGES["screen-protectors"];
-  if (/pouch|poshete/.test(text)) return CATEGORY_IMAGES["phone-pouches"];
+  if (/screen ?protector|glass/.test(text)) return CATEGORY_IMAGES["screen-protectors"];
+  if (/pouch/.test(text)) return CATEGORY_IMAGES["phone-pouches"];
   if (/cover|case/.test(text)) return CATEGORY_IMAGES["phone-covers"];
-  if (/small phone|gatushi|feature phone/.test(text)) return CATEGORY_IMAGES["small-phones"];
+  if (/small phone|feature phone/.test(text)) return CATEGORY_IMAGES["small-phones"];
   if (/battery/.test(text)) return CATEGORY_IMAGES.batteries;
   if (/charger|charging|usb|cable/.test(text)) return CATEGORY_IMAGES.chargers;
   if (/smartphone|tecno|itel|infinix|samsung|redmi/.test(text)) return CATEGORY_IMAGES.smartphones;
