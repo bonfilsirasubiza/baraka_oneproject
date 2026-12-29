@@ -98,7 +98,21 @@
       "momo": "Mobile Money help.",
       "utility": "REG electricity and WASAC water bills."
     },
-    "heroImageAlt": "Real photos of a smartphone and wireless headphones in an interactive 3D view. Move the pointer to tilt them."
+    "heroImageAlt": "Real photos of a smartphone and wireless headphones in an interactive 3D view. Move the pointer to tilt them.",
+    "heroAlt": {
+      "phones": "A smartphone in an interactive 3D view.",
+      "headphones": "Wireless headphones in an interactive 3D view.",
+      "radios": "A radio for home and business.",
+      "solar": "A solar LED light.",
+      "powerbanks": "A power bank to keep you charged."
+    },
+    "heroSlides": [
+      { "badge": "Smartphones", "title": "Latest smartphones, genuine and affordable.", "sub": "Shop phones with warranty. Pay with MTN MoMo, Airtel Money or cash on delivery across Rwanda." },
+      { "badge": "Audio", "title": "Wireless headphones for work and travel.", "sub": "Clear sound and long battery life. Genuine products with warranty." },
+      { "badge": "Radios", "title": "Radios for home and business.", "sub": "Reliable radios with clear reception. Delivered across Rwanda." },
+      { "badge": "Solar lights", "title": "Solar LED lights that save power.", "sub": "Bright, efficient lighting for home and shop. No wiring needed." },
+      { "badge": "Power banks", "title": "Power banks to keep you charged.", "sub": "Stay powered on the go. Genuine products with warranty." }
+    ]
   },
   "footer": {
     "tagline": "Affordable electronics and friendly help with online services, delivered across Rwanda.",

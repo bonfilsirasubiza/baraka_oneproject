@@ -98,7 +98,21 @@
       "momo": "Aide Mobile Money.",
       "utility": "Factures d'électricité REG et d'eau WASAC."
     },
-    "heroImageAlt": "De vraies photos d'un smartphone et d'un casque sans fil dans une vue 3D interactive. Deplacez la souris pour les incliner."
+    "heroImageAlt": "De vraies photos d'un smartphone et d'un casque sans fil dans une vue 3D interactive. Deplacez la souris pour les incliner.",
+    "heroAlt": {
+      "phones": "Un smartphone dans une vue 3D interactive.",
+      "headphones": "Un casque sans fil dans une vue 3D interactive.",
+      "radios": "Une radio pour la maison et le commerce.",
+      "solar": "Une lampe LED solaire.",
+      "powerbanks": "Une batterie externe pour rester charge."
+    },
+    "heroSlides": [
+      { "badge": "Smartphones", "title": "Les derniers smartphones, authentiques et abordables.", "sub": "Achetez des telephones avec garantie. Payez par MTN MoMo, Airtel Money ou en especes a la livraison partout au Rwanda." },
+      { "badge": "Audio", "title": "Casques sans fil pour le travail et le voyage.", "sub": "Son clair et longue autonomie. Produits authentiques avec garantie." },
+      { "badge": "Radios", "title": "Radios pour la maison et le commerce.", "sub": "Radios fiables avec bonne reception. Livraison partout au Rwanda." },
+      { "badge": "Lampes solaires", "title": "Lampes LED solaires qui economisent l'energie.", "sub": "Eclairage puissant et efficace pour la maison et le magasin. Aucun cablage necessaire." },
+      { "badge": "Batteries externes", "title": "Batteries externes pour rester charge.", "sub": "Restez alimente en deplacement. Produits authentiques avec garantie." }
+    ]
   },
   "footer": {
     "tagline": "Électronique abordable et aide sympathique pour les services en ligne, livrés partout au Rwanda.",
