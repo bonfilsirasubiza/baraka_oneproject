@@ -74,7 +74,7 @@ export default function App() {
       <Suspense fallback={<div className="page-wrap py-16"><Loading /></div>}>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
+            <Route path="home" element={<Home />} />
             <Route path="shop" element={<Shop />} />
             <Route path="product/:id" element={<Product />} />
           <Route path="category/:slug" element={<Category />} />
@@ -95,7 +95,8 @@ export default function App() {
             <Route path="requests/:id" element={guard(<RequestDetail />)} />
             <Route path="*" element={<NotFound />} />
           </Route>
-          {/* Baraka Treasury landing page: full page with its own header and footer. */}
+          {/* Baraka Treasury landing page is the home page: full page with its own header and footer. */}
+          <Route path="/" element={<Treasury />} />
           <Route path="treasury" element={<Treasury />} />
           {/* Auth pages are full pages with no site header, footer or side panel. */}
           <Route path="login" element={<Login />} />
