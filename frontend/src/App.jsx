@@ -32,6 +32,7 @@ const About = lazy(() => import("./pages/Info").then((m) => ({ default: m.About 
 const DeliveryDashboard = lazy(() => import("./pages/delivery/DeliveryDashboard"));
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
 const CustomerDashboard = lazy(() => import("./pages/dashboard/CustomerDashboard"));
+const Treasury = lazy(() => import("./pages/Treasury"));
 
 class Boundary extends Component {
   state = { failed: false };
@@ -94,6 +95,8 @@ export default function App() {
             <Route path="requests/:id" element={guard(<RequestDetail />)} />
             <Route path="*" element={<NotFound />} />
           </Route>
+          {/* Baraka Treasury landing page: full page with its own header and footer. */}
+          <Route path="treasury" element={<Treasury />} />
           {/* Auth pages are full pages with no site header, footer or side panel. */}
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
