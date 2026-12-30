@@ -101,29 +101,29 @@ const byCategory = {
 const UPLOADED_MATCHES = [
   ["iphone", "iphone 15 Pro Max - Best Features in 2025.jpg"],
   ["tecno", "Best mobile phone.jpg"], ["itel", "Best mobile phone.jpg"],
-  ["samsung", "Motorola edge.jpg"], ["redmi", "TTfone TT240 smart phone.jpg"], ["xiaomi", "YINGTAI K5 Unlocked GSM Dual-SIM Senior Phone.jpg"],
+  ["samsung", "Motorola edge.jpg"], ["redmi", "TTfone TT240 smart phone.jpg"], ["xiaomi", "YINGTAI K5 Unlocked GSM Dual-SIM Senior PhoneтАж.jpg"],
   ["motorola", "Motorola a70 keypad mobile Dual Sim with expandable memory upto 32GB,Camera, 2_4 inch.jpg"], ["smartphone", "Best mobile phone.jpg"], ["mobile", "Best mobile phone.jpg"],
   ["radio", "radio-tendak.jpg"],
   ["torch", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
   ["flashlight", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
   ["earbud", "Airpods Max Wireless.jpg"], ["headphone", "Airpods Max Wireless.jpg"], ["headset", "Airpods Max Wireless.jpg"],
-  ["watch", "Premium Smartwatch with Elegant Tan Strap.jpg"],
+  ["watch", "Premium Smartwatch with Elegant Tan Strap _ Modern Minimalist Design.jpg"],
   ["charger", "charger-fast-usb-c.jpg"],
   ["cable", "charger-fast-usb-c.jpg"],
   ["adapter", "charger-fast-usb-c.jpg"],
-  ["usb flash", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive.jpg"],
-  ["pendrive", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive.jpg"],
-  ["flash drive", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive.jpg"],
-  ["multi-socket", "Amazon_com_ AmazonBasics 3-Button USB Wired.jpg"],
-  ["extension", "Amazon_com_ AmazonBasics 3-Button USB Wired.jpg"],
-  ["power strip", "Amazon_com_ AmazonBasics 3-Button USB Wired.jpg"],
+  ["usb flash", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
+  ["pendrive", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
+  ["flash drive", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
+  ["multi-socket", "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
+  ["extension", "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
+  ["power strip", "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
   ["battery", "Best Portable Chargers for Emergency Phone Battery Power.jpg"],
   ["pouch", "Memoria USB Adata 128 GB 3_2.jpg"],
   ["cover", "Sleek Black USB Flash Drive High-Capacity Data Storage Solution.jpg"],
   ["protector", "Feature Phones.jpg"],
   ["phone", "Best mobile phone.jpg"],
-  ["microphone", "Mokata Headphones Bluetooth Wireless_Wired Kids.jpg"],
-  ["mic", "Mokata Headphones Bluetooth Wireless_Wired Kids.jpg"],
+  ["microphone", "Mokata Headphones Bluetooth Wireless_Wired KidsтАж.jpg"],
+  ["mic", "Mokata Headphones Bluetooth Wireless_Wired KidsтАж.jpg"],
 ];
 
 function categoryImageFor(product) {
@@ -210,9 +210,13 @@ const IMAGE_POOL = [
 
 
 export function productImageFor(product) {
+  const text = `${product?.category || ""} ${product?.name || ""} ${product?.brand || ""}`.toLowerCase();
   const base = categoryImageFor(product);
-  // Use product id to pick a distinct image from the full pool so every card looks different
-  const id = Number(product?.id) || 0;
-  const idx = ((id * 31 + 17) % IMAGE_POOL.length + IMAGE_POOL.length) % IMAGE_POOL.length;
-  return { image: IMAGE_POOL[idx], fallback: base?.image || base?.fallback || null, alt: base?.alt || product?.name || "Product photo" };
+  // Match the photo to the product name, category and brand.
+  for (const [needle, file] of UPLOADED_MATCHES) {
+    if (text.includes(needle)) {
+      return { image: E(file), fallback: base?.image || base?.fallback || null, alt: base?.alt || product?.name || "Product photo" };
+    }
+  }
+  return base;
 }
