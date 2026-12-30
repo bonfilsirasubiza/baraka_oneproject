@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone, Usb, Mic, Battery, Shield, Briefcase, CaseUpper } from "lucide-react";
+import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone, Usb, Mic, Battery, Shield, Briefcase, CaseUpper, Bluetooth, MemoryStick } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
 import { useApi } from "../lib/api";
@@ -44,6 +44,7 @@ const CATEGORY_ICON = {
   Accessories: Headphones, Headphones: Headphones, Earphones: Headphones, Microphones: Mic,
   Batteries: Battery, "Screen protectors": Shield, "Phone pouches": Briefcase,
   "Phone covers": CaseUpper, "Small phones": Smartphone,
+  Bluetooth: Bluetooth, "USB flash drives": Usb, "Memory cards": MemoryStick,
 };
 
 /** Cycles English → Kinyarwanda → French. Choice is saved in localStorage. */

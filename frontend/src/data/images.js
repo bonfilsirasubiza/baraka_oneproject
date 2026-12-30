@@ -71,10 +71,13 @@ export const CATEGORY_IMAGES = {
   microphones: { image: E("Mokata Headphones Bluetooth Wireless_Wired KidsтАж.jpg"), fallback: LOCAL("headphones"), alt: "A microphone" },
   earphones: { image: E("JBL Waterproof Earbuds.jpg"), fallback: LOCAL("headphones"), alt: "Wireless earphones" },
   batteries: { image: E("Best Portable Chargers for Emergency Phone Battery Power.jpg"), fallback: LOCAL("power-banks", "jpg"), alt: "Batteries" },
-  "screen-protectors": { image: E("Feature Phones.jpg"), fallback: LOCAL("smartphones"), alt: "A screen protector" },
-  "phone-pouches": { image: E("Memoria USB Adata 128 GB 3_2.jpg"), fallback: LOCAL("smartphones"), alt: "A phone pouch" },
-  "phone-covers": { image: E("Sleek Black USB Flash Drive High-Capacity Data Storage Solution.jpg"), fallback: LOCAL("smartphones"), alt: "A phone cover" },
+  "screen-protectors": { image: E("Best mobile phone.jpg"), fallback: LOCAL("smartphones"), alt: "A screen protector" },
+  "phone-pouches": { image: E("Best mobile phone.jpg"), fallback: LOCAL("smartphones"), alt: "A phone pouch" },
+  "phone-covers": { image: E("Best mobile phone.jpg"), fallback: LOCAL("smartphones"), alt: "A phone cover" },
   "small-phones": { image: E("TTfone TT240 smart phone.jpg"), fallback: LOCAL("smartphones"), alt: "A small phone" },
+  bluetooth: { image: E("Acoustic Cylinder.jpg"), fallback: LOCAL("headphones"), alt: "A Bluetooth speaker" },
+  usb: { image: E("SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"), fallback: LOCAL("multi-sockets"), alt: "A USB flash drive" },
+  "memory-cards": { image: E("Memoria USB Adata 128 GB 3_2.jpg"), fallback: LOCAL("multi-sockets"), alt: "A memory card" },
 };
 
 const byCategory = {
@@ -94,36 +97,75 @@ const byCategory = {
   "phone-pouches": CATEGORY_IMAGES["phone-pouches"],
   "phone-covers": CATEGORY_IMAGES["phone-covers"],
   "small-phones": CATEGORY_IMAGES["small-phones"],
+  bluetooth: CATEGORY_IMAGES.bluetooth,
+  usb: CATEGORY_IMAGES.usb,
+  "memory-cards": CATEGORY_IMAGES["memory-cards"],
 };
 
 /** Pick a matching uploaded photo for a product, falling back to the category photo. */
 /* Each row: a keyword to look for, and the uploaded photo to use. */
 const UPLOADED_MATCHES = [
-  ["iphone", "iphone 15 Pro Max - Best Features in 2025.jpg"],
-  ["tecno", "Best mobile phone.jpg"], ["itel", "Best mobile phone.jpg"],
-  ["samsung", "Motorola edge.jpg"], ["redmi", "TTfone TT240 smart phone.jpg"], ["xiaomi", "YINGTAI K5 Unlocked GSM Dual-SIM Senior PhoneтАж.jpg"],
-  ["motorola", "Motorola a70 keypad mobile Dual Sim with expandable memory upto 32GB,Camera, 2_4 inch.jpg"], ["smartphone", "Best mobile phone.jpg"], ["mobile", "Best mobile phone.jpg"],
-  ["radio", "radio-tendak.jpg"],
-  ["torch", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
-  ["flashlight", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
-  ["earbud", "Airpods Max Wireless.jpg"], ["headphone", "Airpods Max Wireless.jpg"], ["headset", "Airpods Max Wireless.jpg"],
-  ["watch", "Premium Smartwatch with Elegant Tan Strap _ Modern Minimalist Design.jpg"],
+  ["small phone", "Feature Phones.jpg"],
+  ["feature phone", "Feature Phones.jpg"],
+  ["button phone", "TTfone TT240 smart phone.jpg"],
+  ["keypad", "Motorola a70 keypad mobile Dual Sim with expandable memory upto 32GB,Camera, 2_4 inch.jpg"],
+  ["senior phone", "YINGTAI K5 Unlocked GSM Dual-SIM Senior PhoneтАж.jpg"],
+  ["yingtai", "YINGTAI K5 Unlocked GSM Dual-SIM Senior PhoneтАж.jpg"],
+  ["itel", "Itel IT5262 (Green, 4 MB).jpg"],
+  ["long battery phone", "Feature Phones.jpg"],
+  ["basic phone", "Feature Phones.jpg"],
+  ["memory card", "Memoria USB Adata 128 GB 3_2.jpg"],
+  ["microsd", "Memoria USB Adata 128 GB 3_2.jpg"],
+  ["micro sd", "Memoria USB Adata 128 GB 3_2.jpg"],
+  ["sd card", "Memoria USB Adata 128 GB 3_2.jpg"],
+  ["power bank", "power-bank-anker-zolo.jpg"],
+  ["powerbank", "power-bank-anker-zolo.jpg"],
+  ["wireless charging", "i-Phone Charger [DESIGN].jpg"],
+  ["charging pad", "i-Phone Charger [DESIGN].jpg"],
   ["charger", "charger-fast-usb-c.jpg"],
+  ["charging cable", "charger-fast-usb-c.jpg"],
   ["cable", "charger-fast-usb-c.jpg"],
   ["adapter", "charger-fast-usb-c.jpg"],
+  ["microphone", "Fone De Ouvido Headset Gamer Havit H2002d P3 Para PS3_PS4_PS5_XBOX_PC Cor Preto - R$ 169,90.jpg"],
+  [" mic", "Fone De Ouvido Headset Gamer Havit H2002d P3 Para PS3_PS4_PS5_XBOX_PC Cor Preto - R$ 169,90.jpg"],
+  ["blue tooth speaker", "Acoustic Cylinder.jpg"],
+  ["speaker", "Acoustic Cylinder.jpg"],
+  ["bluetooth headset", "WORRICOW Branded Wireless Headphones, P47 Bluetooth Over Ear Foldable Headset with Microphone___.jpg"],
+  ["neckband", "936959897502630143.jpg"],
+  ["tws", "1144688430298378617.jpg"],
+  ["earbud", "1144688430298378617.jpg"],
+  ["headphone", "Airpods Max Wireless.jpg"],
+  ["headset", "Fone De Ouvido Headset Gamer Havit H2002d P3 Para PS3_PS4_PS5_XBOX_PC Cor Preto - R$ 169,90.jpg"],
+  ["earphone", "JBL Waterproof Earbuds.jpg"],
+  ["bluetooth", "WORRICOW Branded Wireless Headphones, P47 Bluetooth Over Ear Foldable Headset with Microphone___.jpg"],
+  ["usb-c flash", "Memoria USB Adata 128 GB 3_2.jpg"],
   ["usb flash", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
   ["pendrive", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
   ["flash drive", "SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"],
+  ["ssd", "SanDisk SDDDE1-1T00-G46 pami─Щ─З Usb 1 Tb Usb Type-C_USB Type-A 3_2 Gen.jpg"],
   ["multi-socket", "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
   ["extension", "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
   ["power strip", "Amazon_com_ AmazonBasics 3-Button USB WiredтАж.jpg"],
+  ["batteries", "Best Portable Chargers for Emergency Phone Battery Power.jpg"],
   ["battery", "Best Portable Chargers for Emergency Phone Battery Power.jpg"],
-  ["pouch", "Memoria USB Adata 128 GB 3_2.jpg"],
-  ["cover", "Sleek Black USB Flash Drive High-Capacity Data Storage Solution.jpg"],
-  ["protector", "Feature Phones.jpg"],
+  ["button cell", "Best Portable Chargers for Emergency Phone Battery Power.jpg"],
+  ["pouch", "Best mobile phone.jpg"],
+  ["cover", "Best mobile phone.jpg"],
+  ["case", "Best mobile phone.jpg"],
+  ["protector", "Best mobile phone.jpg"],
+  ["glass", "Best mobile phone.jpg"],
+  ["torch", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
+  ["flashlight", "Lifesystems Intensity 545 Lumen Rechargeable LED Hand Torch.jpg"],
+  ["radio", "radio-tendak.jpg"],
+  ["watch", "Premium Smartwatch with Elegant Tan Strap _ Modern Minimalist Design.jpg"],
+  ["iphone", "iphone 15 Pro Max - Best Features in 2025.jpg"],
+  ["motorola edge", "Motorola edge.jpg"],
+  ["samsung", "Motorola edge.jpg"],
+  ["redmi", "Best mobile phone.jpg"],
+  ["xiaomi", "Best mobile phone.jpg"],
+  ["smartphone", "Best mobile phone.jpg"],
+  ["mobile", "Best mobile phone.jpg"],
   ["phone", "Best mobile phone.jpg"],
-  ["microphone", "Mokata Headphones Bluetooth Wireless_Wired KidsтАж.jpg"],
-  ["mic", "Mokata Headphones Bluetooth Wireless_Wired KidsтАж.jpg"],
 ];
 
 function categoryImageFor(product) {
@@ -140,9 +182,12 @@ function categoryImageFor(product) {
   if (/pouch/.test(text)) return CATEGORY_IMAGES["phone-pouches"];
   if (/cover|case/.test(text)) return CATEGORY_IMAGES["phone-covers"];
   if (/small phone|feature phone/.test(text)) return CATEGORY_IMAGES["small-phones"];
-  if (/battery/.test(text)) return CATEGORY_IMAGES.batteries;
+  if (/bluetooth|speaker/.test(text)) return CATEGORY_IMAGES.bluetooth;
+  if (/memory ?card|micro ?sd|sd card/.test(text)) return CATEGORY_IMAGES["memory-cards"];
+  if (/usb flash|pendrive|flash drive/.test(text)) return CATEGORY_IMAGES.usb;
+  if (/batter(y|ies)/.test(text)) return CATEGORY_IMAGES.batteries;
   if (/charger|charging|usb|cable/.test(text)) return CATEGORY_IMAGES.chargers;
-  if (/smartphone|tecno|itel|infinix|samsung|redmi/.test(text)) return CATEGORY_IMAGES.smartphones;
+  if (/smartphone|tecno|itel|infinix|samsung|redmi|small phone/.test(text)) return CATEGORY_IMAGES["small-phones"] || CATEGORY_IMAGES.smartphones;
   return null;
 }
 
@@ -210,13 +255,14 @@ const IMAGE_POOL = [
 
 
 export function productImageFor(product) {
-  const text = `${product?.category || ""} ${product?.name || ""} ${product?.brand || ""}`.toLowerCase();
   const base = categoryImageFor(product);
-  // Match the photo to the product name, category and brand.
+  // 1. Match the photo to the product name and brand first.
+  const nameText = `${product?.name || ""} ${product?.brand || ""}`.toLowerCase();
   for (const [needle, file] of UPLOADED_MATCHES) {
-    if (text.includes(needle)) {
+    if (nameText.includes(needle)) {
       return { image: E(file), fallback: base?.image || base?.fallback || null, alt: base?.alt || product?.name || "Product photo" };
     }
   }
+  // 2. Otherwise use the category photo.
   return base;
 }

@@ -5,7 +5,8 @@
  * Run: node e2e/dev-preview-server.mjs
  */
 import http from "node:http";
-import { CHECKOUT_ORDER_ID, DASHBOARD, PRODUCTS, STORE, orderDetail } from "./fixtures.js";
+import { CHECKOUT_ORDER_ID, DASHBOARD, orderDetail } from "./fixtures.js";
+import { PRODUCTS, STORE } from "./preview-catalog.js";
 
 const ok = (res, data) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ success: true, data })); };
 const fail = (res, status, message) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify({ success: false, message })); };

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Building2, Cog, FileText, Flashlight, Landmark, MessageCircle, Phone,
-  PlugZap, BatteryCharging, Radio, Receipt, ShieldCheck, ShoppingBag, SlidersHorizontal, Smartphone, Truck, Wallet, Zap, Usb, Mic, Battery, Shield, Headphones, Briefcase, CaseUpper } from "lucide-react";
+  PlugZap, BatteryCharging, Radio, Receipt, ShieldCheck, ShoppingBag, SlidersHorizontal, Smartphone, Truck, Wallet, Zap, Usb, Mic, Battery, Shield, Headphones, Briefcase, CaseUpper, Bluetooth, MemoryStick } from "lucide-react";
 import { useApi } from "../lib/api";
 import { cn } from "../lib/cn";
 import ProductCard from "../components/ProductCard";
@@ -30,6 +30,9 @@ const CATEGORY_META = {
   "phone-pouches": { icon: Briefcase, label: "Phone pouches" },
   "phone-covers": { icon: CaseUpper, label: "Phone covers" },
   "small-phones": { icon: Smartphone, label: "Small phones" },
+  bluetooth: { icon: Bluetooth, label: "Bluetooth" },
+  usb: { icon: Usb, label: "USB flash drives" },
+  "memory-cards": { icon: MemoryStick, label: "Memory cards" },
   radios: { icon: Radio, label: "Radios" },
   telecommands: { icon: SlidersHorizontal, label: "Telecommands" },
   torches: { icon: Flashlight, label: "Torches" },

@@ -5,7 +5,7 @@
  * Subcategory filters match words in the product name, description or specifications,
  * so no product data is invented.
  */
-import { Zap, Mic, Headphones, Battery, Shield, Briefcase, CaseUpper, Smartphone } from "lucide-react";
+import { Zap, Mic, Headphones, Battery, Shield, Briefcase, CaseUpper, Smartphone, Bluetooth, Usb, MemoryStick } from "lucide-react";
 import { CATEGORY_IMAGES } from "./images";
 
 const E = (name) => `/electronicimage/${encodeURIComponent(name)}`;
@@ -98,6 +98,42 @@ export const CATEGORIES = [
     groups: [
       { label: "Style", options: ["silicone", "transparent", "leather", "hard"] },
       { label: "Type", options: ["flip", "wallet", "shockproof"] },
+    ],
+  },
+  {
+    slug: "bluetooth",
+    name: "Bluetooth",
+    icon: Bluetooth,
+    tagline: "Wireless sound and hands-free calling.",
+    description: "Bluetooth speakers, headsets and hands-free kits for your phone.",
+    banner: E("Acoustic Cylinder.jpg"),
+    groups: [
+      { label: "Type", options: ["speaker", "headset", "earphone", "hands-free"] },
+      { label: "Use", options: ["home", "car", "outdoor", "office"] },
+    ],
+  },
+  {
+    slug: "usb",
+    name: "USB Flash Drives",
+    icon: Usb,
+    tagline: "Store and carry your files anywhere.",
+    description: "USB flash drives and pendrives in different sizes and ports.",
+    banner: E("SanDisk 32 GB Cruzer Blade USB 2_0 Flash Drive - Black.jpg"),
+    groups: [
+      { label: "Port", options: ["USB-A", "USB-C", "2-in-1"] },
+      { label: "Capacity", options: ["16GB", "32GB", "64GB", "128GB", "256GB", "1TB"] },
+    ],
+  },
+  {
+    slug: "memory-cards",
+    name: "Memory Cards",
+    icon: MemoryStick,
+    tagline: "More space for photos, music and apps.",
+    description: "microSD and memory cards for phones, radios, cameras and speakers.",
+    banner: E("Memoria USB Adata 128 GB 3_2.jpg"),
+    groups: [
+      { label: "Capacity", options: ["8GB", "16GB", "32GB", "64GB", "128GB", "256GB"] },
+      { label: "Type", options: ["microSD", "microSDHC", "microSDXC"] },
     ],
   },
   {

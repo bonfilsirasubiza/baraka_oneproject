@@ -62,10 +62,34 @@ FROM (VALUES
  ('DEMO-TC-01','DEMO solar torch','torches',NULL,4500,NULL,2800,0,false),
  ('DEMO-MS-01','DEMO multi-socket','multi-sockets',NULL,8000,NULL,5200,6,false),
  ('DEMO-TL-01','DEMO TV telecommand','telecommands',NULL,5000,NULL,3000,3,false),
+ ('DEMO-BL-01','DEMO portable bluetooth speaker','bluetooth','JBL',28000,NULL,18000,12,true),
+ ('DEMO-BL-02','DEMO mini bluetooth speaker','bluetooth',NULL,15000,NULL,9500,6,false),
+ ('DEMO-BL-03','DEMO bluetooth party speaker','bluetooth',NULL,55000,NULL,36000,12,false),
+ ('DEMO-BL-04','DEMO bluetooth headset with mic','bluetooth',NULL,12000,NULL,7500,6,false),
+ ('DEMO-BL-05','DEMO bluetooth FM radio speaker','bluetooth',NULL,20000,NULL,13000,12,false),
+ ('DEMO-BL-06','DEMO bluetooth hands-free car kit','bluetooth',NULL,9500,NULL,6000,6,false),
+ ('DEMO-BL-07','DEMO bluetooth neckband earphones','bluetooth','Oraimo',18000,NULL,11000,6,false),
+ ('DEMO-USB-01','DEMO USB flash drive 32GB','usb',NULL,6500,NULL,4000,6,false),
+ ('DEMO-USB-02','DEMO USB flash drive 64GB','usb',NULL,9500,NULL,6000,6,false),
+ ('DEMO-USB-03','DEMO USB-C flash drive 128GB','usb',NULL,18000,NULL,11500,12,false),
+ ('DEMO-USB-04','DEMO USB 3.0 flash drive 256GB','usb',NULL,28000,NULL,18000,12,true),
+ ('DEMO-USB-05','DEMO 1TB USB-C portable SSD','usb',NULL,120000,NULL,85000,12,false),
+ ('DEMO-USB-06','DEMO 2-in-1 USB-A and USB-C flash drive','usb',NULL,12500,NULL,8000,6,false),
+ ('DEMO-MC-01','DEMO memory card 16GB','memory-cards',NULL,5500,NULL,3300,0,false),
+ ('DEMO-MC-02','DEMO memory card 32GB','memory-cards',NULL,8500,NULL,5400,0,false),
+ ('DEMO-MC-03','DEMO microSD card 64GB','memory-cards',NULL,15000,NULL,9500,0,false),
+ ('DEMO-MC-04','DEMO microSD card 128GB','memory-cards',NULL,26000,NULL,17000,6,false),
+ ('DEMO-MC-05','DEMO memory card 256GB','memory-cards',NULL,45000,NULL,30000,12,false),
+ ('DEMO-MC-06','DEMO 8GB microSD card','memory-cards',NULL,4000,NULL,2400,0,false),
+ ('DEMO-CH-09','DEMO wireless charging pad 15W','chargers',NULL,18000,NULL,11000,12,false),
+ ('DEMO-CH-10','DEMO iPhone lightning charger cable','chargers',NULL,6500,NULL,4000,6,false),
+ ('DEMO-PC-07','DEMO phone case anti-shock','phone-covers',NULL,7500,NULL,4600,0,false),
+ ('DEMO-PC-08','DEMO phone cover with screen protector','phone-covers',NULL,8500,NULL,5200,0,false),
+ ('DEMO-SP-07','DEMO 9H tempered glass','screen-protectors',NULL,4500,NULL,2600,0,false),
  ('DEMO-RD-01','DEMO rechargeable radio','radios',NULL,12000,NULL,8000,3,false)) v(sku,name,cat,brand,price,dp,cost,w,f)
 JOIN categories c ON c.slug=v.cat LEFT JOIN brands b ON b.name=v.brand ON CONFLICT(sku) DO NOTHING;
 -- The demo seed runs after the migrations, so make the categories of these demo products visible.
-UPDATE categories SET active=true WHERE slug IN ('smartphones','small-phones','radios','telecommands','torches','multi-sockets','power-banks','headphones','earphones','microphones','chargers','chargers-and-cables','batteries','screen-protectors','phone-pouches','phone-covers');
+UPDATE categories SET active=true WHERE slug IN ('smartphones','small-phones','radios','telecommands','torches','multi-sockets','power-banks','headphones','earphones','microphones','chargers','chargers-and-cables','batteries','screen-protectors','phone-pouches','phone-covers','bluetooth','usb','memory-cards');
 INSERT INTO stock_movements(product_id,warehouse_id,quantity,type,unit_cost,reference,reason)
 SELECT p.id,w.id,50,'PURCHASE',p.purchase_cost,'DEMO-OPENING','DEMO opening stock' FROM products p JOIN warehouses w ON w.name='Main Shop'
 WHERE p.demo AND NOT EXISTS(SELECT 1 FROM stock_movements m WHERE m.product_id=p.id AND m.reference='DEMO-OPENING');
