@@ -2,6 +2,8 @@ import { Component, lazy, Suspense, useEffect } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import { ErrorState, Loading } from "./components/ui";
+import { AccountShellSkeleton } from "./components/PageSkeletons";
+import FirstVisitSplash from "./components/FirstVisitSplash";
 import { Protected } from "./lib/auth";
 
 const Home = lazy(() => import("./pages/Home"));
@@ -66,11 +68,19 @@ function NotFound() {
 
 const guard = (element, props) => <Protected {...props}>{element}</Protected>;
 
+/** Fallback for routes outside the site layout (auth, dashboard). */
+function AppFallback() {
+  const { pathname } = useLocation();
+  if (pathname === "/account" || pathname.startsWith("/admin") || pathname === "/delivery") return <AccountShellSkeleton />;
+  return <div className="page-wrap py-16"><Loading /></div>;
+}
+
 export default function App() {
   return (
     <Boundary>
+      <FirstVisitSplash />
       <ScrollTop />
-      <Suspense fallback={<div className="page-wrap py-16"><Loading /></div>}>
+      <Suspense fallback={<AppFallback />}>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />

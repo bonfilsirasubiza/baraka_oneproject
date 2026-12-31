@@ -150,14 +150,10 @@ export default function HeroBold() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="hero-3d relative isolate -mx-4 -mt-6 overflow-hidden bg-gradient-to-b from-white via-white to-[#F1F7F3] text-[#0B1712] sm:-mx-8 lg:-mx-12"
+      className="hero-3d relative isolate -mx-4 -mt-6 overflow-hidden bg-surface text-ink sm:-mx-8 lg:-mx-12"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => { setPaused(false); reset(); }}
     >
-      {/* Soft colour light behind the products for depth */}
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-0 h-[28rem] w-[28rem] rounded-full bg-brand/10 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-accent/10 blur-3xl" />
-
       <div
         ref={stageRef}
         onPointerMove={track}
@@ -178,10 +174,10 @@ export default function HeroBold() {
             <motion.p variants={itemVariants} className="inline-flex min-h-8 items-center gap-2 rounded-full border border-brand/20 bg-brand/5 px-3 py-1 text-2xs font-bold uppercase tracking-wider text-brand">
               <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />{t(`home.heroSlides.${tIndex}.badge`)}
             </motion.p>
-            <motion.h1 variants={itemVariants} id="hero-title" className="mt-4 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-[#0B1712] sm:text-5xl lg:text-6xl">
+            <motion.h1 variants={itemVariants} id="hero-title" className="mt-4 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl">
               <ScrambleText text={t(`home.heroSlides.${tIndex}.title`)} />
             </motion.h1>
-            <motion.p variants={itemVariants} className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#4B5A53] sm:text-lg lg:mx-0">
+            <motion.p variants={itemVariants} className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg lg:mx-0">
               {t(`home.heroSlides.${tIndex}.sub`)}
             </motion.p>
             <motion.div variants={itemVariants} className="mt-7 flex flex-col gap-3 xs:flex-row xs:items-center xs:justify-center lg:xs:justify-start">
@@ -192,7 +188,7 @@ export default function HeroBold() {
                 {t("home.bookService")} <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </motion.div>
-            <motion.p variants={itemVariants} className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs font-semibold text-[#4B5A53] lg:justify-start">
+            <motion.p variants={itemVariants} className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs font-semibold text-ink-muted lg:justify-start">
               <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-brand" aria-hidden="true" />{t("home.genuine")}</span>
               <span>{t("home.momo")}</span>
               <span>{t("home.cod")}</span>

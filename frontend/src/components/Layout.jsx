@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { ArrowUp, Bell, ChevronDown, ChevronRight, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone, Usb, Mic, Battery, Shield, Briefcase, CaseUpper, Bluetooth, MemoryStick, FileText, Receipt, Building2, ShieldCheck, Cog, Landmark, Wallet, Zap } from "lucide-react";
+import { ArrowUp, Bell, ChevronDown, ChevronRight, Globe, Heart, Home as HomeIcon, LayoutDashboard, Loader2, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, Flashlight, Headphones, PlugZap, Radio, SlidersHorizontal, Smartphone, Usb, Mic, Battery, Shield, Briefcase, CaseUpper, Bluetooth, MemoryStick, FileText, Receipt, Building2, ShieldCheck, Cog, Landmark, Wallet, Zap } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
 import { useApi } from "../lib/api";
 import { useTheme } from "../lib/theme";
 import { analytics } from "../lib/analytics";
 import { cn } from "../lib/cn";
-import SmartImage from "./SmartImage";
-import { categoryImageFor } from "../data/images";
-import { CATEGORY_BY_SLUG, subLabel } from "../data/categories";
+
 import { SERVICES } from "../data/services";
 import { visibleCategories } from "../lib/catalog";
 import { catalogApi } from "../services";
@@ -22,13 +20,14 @@ import CartDrawer from "./CartDrawer";
 import CompareTray from "./CompareTray";
 import ScrollProgress from "./ScrollProgress";
 import RippleLayer from "./Ripple";
+import { RouteSkeleton } from "./PageSkeletons";
 
 /** Baraka logo: the B mark (icon.svg), with the name when there is room. On small phones only the B mark shows. */
 export const Logo = ({ light = false, compact = false }) => (
   <Link to="/" className="group flex shrink-0 items-center gap-2 font-display font-extrabold tracking-tight xs:gap-2.5" aria-label="BARAKA RWANDA home">
     <img src="/icon.svg" alt="" width="36" height="36" className="h-9 w-9 rounded-xl ring-1 ring-line transition duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none" />
     {!compact && (
-      <span className={cn("text-[13px] leading-none tracking-wide xs:text-[15px] sm:text-base", light ? "text-on-brand" : "text-ink")}>
+      <span className={cn("hidden text-[13px] leading-none tracking-wide min-[360px]:inline xs:text-[15px] sm:text-base", light ? "text-on-brand" : "text-ink")}>
         BARAKA <span className="text-brand">RWANDA</span>
       </span>
     )}
@@ -169,134 +168,131 @@ function useHoverMenu() {
   return { open, setOpen, ref, handlers };
 }
 
-/** Desktop "Shop" menu: click opens /shop, hover or keyboard focus shows all
- * categories and their subcategories. No separate category menu exists. */
+/* One shared desktop menu shell and row style for Shop and Digital Services. */
+const menuRow = "group flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm font-semibold text-ink transition duration-200 hover:bg-elevated focus-visible:bg-elevated";
+
+function MenuIcon({ icon: Icon }) {
+  return (
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand ring-1 ring-brand/10 transition duration-200 group-hover:bg-brand group-hover:text-on-brand">
+      <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+    </span>
+  );
+}
+
+function MenuLink({ to, icon, title, subtitle }) {
+  return (
+    <Link to={to} className={menuRow}>
+      <MenuIcon icon={icon} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{title}</span>
+        {subtitle && <span className="block truncate text-2xs font-normal text-ink-muted">{subtitle}</span>}
+      </span>
+      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-muted transition duration-200 group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden="true" />
+    </Link>
+  );
+}
+
+function MenuFooterLink({ to, children }) {
+  return (
+    <Link to={to} className="mt-2 flex min-h-11 items-center justify-between rounded-control bg-elevated px-3 text-sm font-bold text-brand transition hover:bg-brand/10 focus-visible:bg-brand/10">
+      {children} <ChevronRight className="h-4 w-4" aria-hidden="true" />
+    </Link>
+  );
+}
+
+/** Shared desktop dropdown: same container, width, padding, shadow and open
+ * animation for both menus. It opens on hover or keyboard focus, stays open
+ * while the pointer moves into the panel, and is clamped inside the viewport. */
+function MenuShell({ label, to, children }) {
+  const { open, ref, handlers } = useHoverMenu();
+  const [shift, setShift] = useState(0);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const update = () => {
+      const wrap = ref.current;
+      if (!wrap) return;
+      const r = wrap.getBoundingClientRect();
+      const margin = 12;
+      const panelW = Math.min(768, window.innerWidth - margin * 2);
+      const desired = r.left + r.width / 2 - panelW / 2;
+      const clamped = Math.max(margin, Math.min(desired, window.innerWidth - panelW - margin));
+      setShift(clamped - r.left);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, { passive: true });
+    return () => { window.removeEventListener("resize", update); window.removeEventListener("scroll", update); };
+  }, [open, ref]);
+
+  return (
+    <div ref={ref} className="relative" {...handlers}>
+      <NavLink to={to} end className={({ isActive }) => cn("group relative flex items-center gap-1 whitespace-nowrap px-1.5 py-2.5 font-display text-sm font-semibold text-ink-muted transition hover:text-ink xl:px-2.5 2xl:px-3", isActive && "text-ink")}>
+        {label}
+        <ChevronDown className={cn("h-3.5 w-3.5 transition duration-200", open && "rotate-180")} aria-hidden="true" />
+      </NavLink>
+      {open && (
+        <div className="absolute top-full z-dropdown pt-2 animate-pop" style={{ left: shift }}>
+          <div className="max-h-[min(78vh,44rem)] w-[min(48rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-card border border-line bg-card p-3 text-ink shadow-e3">
+            {children}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Desktop "Shop" menu: click opens /shop, hover or keyboard focus shows every
+ * category with an icon and a name, matching the Digital Services menu. */
 function ShopMenu() {
   const { t } = useTranslation();
   const storeQ = useApi("/public/store", null, { staleTime: 300_000 });
   const categories = visibleCategories(storeQ.data?.categories ?? []);
-  const { open, ref, handlers } = useHoverMenu();
-  const [activeSlug, setActiveSlug] = useState("");
-  const active = categories.find((c) => c.slug === activeSlug) || categories[0] || null;
-  const groups = active ? (CATEGORY_BY_SLUG[active.slug]?.groups ?? []) : [];
 
   return (
-    <div ref={ref} className="relative" {...handlers}>
-      <NavLink to="/shop" end className={({ isActive }) => cn("group relative flex items-center gap-1 whitespace-nowrap px-1.5 py-2.5 font-display text-sm font-semibold text-ink-muted transition hover:text-ink xl:px-2.5 2xl:px-3", isActive && "text-ink")}>
-        {t("nav.shop")}
-        <ChevronDown className={cn("h-3.5 w-3.5 transition duration-200", open && "rotate-180")} aria-hidden="true" />
-      </NavLink>
-      {open && categories.length > 0 && (
-        <div className="absolute left-0 top-full z-dropdown pt-2 animate-pop">
-          <div className="w-[min(58rem,calc(100vw-2rem))] rounded-card border border-line bg-card p-4 text-ink shadow-e3">
-            <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-              <div>
-                <p className="mb-2 px-2 text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("chrome.shopByCategory")}</p>
-                <ul className="space-y-0.5">
-                  <li>
-                    <Link to="/shop" className="flex min-h-11 items-center gap-2 rounded-control px-2.5 text-sm font-semibold text-brand hover:bg-elevated">
-                      <ShoppingBag className="h-4 w-4" aria-hidden="true" />All products
-                      <ChevronRight className="ml-auto h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  </li>
-                  {categories.map((c) => {
-                    const Icon = iconForCategory(c);
-                    const isActive = active?.slug === c.slug;
-                    return (
-                      <li key={c.id} onMouseEnter={() => setActiveSlug(c.slug)} onFocus={() => setActiveSlug(c.slug)}>
-                        <Link to={`/shop?category=${c.slug}`}
-                          className={cn("flex min-h-11 items-center gap-2 rounded-control px-2.5 text-sm font-medium transition hover:bg-elevated", isActive ? "bg-elevated font-semibold text-ink" : "text-ink-muted")}>
-                          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                          <span className="truncate">{c.name}</span>
-                          <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-              <div className="rounded-control border border-line bg-elevated/60 p-4">
-                {active ? (
-                  <>
-                    <div className="mb-3 flex items-center justify-between gap-2">
-                      <p className="font-display text-sm font-bold">{active.name}</p>
-                      <Link to={`/shop?category=${active.slug}`} className="text-xs font-bold text-brand hover:underline">{t("chrome.viewProducts")}</Link>
-                    </div>
-                    {groups.length === 0 ? (
-                      <p className="text-xs text-ink-muted">All {active.name.toLowerCase()} products.</p>
-                    ) : (
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {groups.map((g) => (
-                          <div key={g.label}>
-                            <p className="mb-1 text-2xs font-bold uppercase tracking-wider text-ink-muted">{g.label}</p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {g.options.map((opt) => (
-                                <Link key={opt} to={`/shop?category=${active.slug}&sub=${encodeURIComponent(opt)}`}
-                                  className="inline-flex min-h-9 items-center rounded-full border border-line bg-card px-3 text-xs font-semibold text-ink-muted transition duration-200 hover:border-brand hover:text-brand active:scale-95">
-                                  {subLabel(opt)}
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    <MenuShell label={t("nav.shop")} to="/shop">
+      <p className="mb-2 px-2 text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("chrome.shopByCategory")}</p>
+      <ul className="grid gap-0.5 sm:grid-cols-2 lg:grid-cols-3">
+        {categories.map((c) => (
+          <li key={c.id}>
+            <MenuLink to={`/shop?category=${c.slug}`} icon={iconForCategory(c)} title={c.name} />
+          </li>
+        ))}
+      </ul>
+      <MenuFooterLink to="/shop">{t("chrome.viewProducts")}</MenuFooterLink>
+    </MenuShell>
   );
 }
 
 /** Desktop "Services" menu: click opens /services, hover or focus lists every
- * digital service, each linking to its own service page. */
+ * digital service with the same menu shell, row style and animation as Shop. */
 function ServicesMenu() {
   const { t } = useTranslation();
-  const { open, ref, handlers } = useHoverMenu();
   return (
-    <div ref={ref} className="relative" {...handlers}>
-      <NavLink to="/services" className={({ isActive }) => cn("group relative flex items-center gap-1 whitespace-nowrap px-1.5 py-2.5 font-display text-sm font-semibold text-ink-muted transition hover:text-ink xl:px-2.5 2xl:px-3", isActive && "text-ink")}>
-        {t("nav.services")}
-        <ChevronDown className={cn("h-3.5 w-3.5 transition duration-200", open && "rotate-180")} aria-hidden="true" />
-      </NavLink>
-      {open && (
-        <div className="absolute left-0 top-full z-dropdown pt-2 animate-pop">
-          <div className="w-[min(36rem,calc(100vw-2rem))] rounded-card border border-line bg-card p-3 text-ink shadow-e3">
-            <ul className="grid gap-0.5 sm:grid-cols-2">
-              {SERVICES.map((s) => {
-                const Icon = SERVICE_ICON[s.key] || FileText;
-                return (
-                  <li key={s.slug}>
-                    <Link to={`/services?service=${s.slug}`} className="flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm font-semibold text-ink transition duration-200 hover:bg-elevated">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand"><Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></span>
-                      <span className="min-w-0"><span className="block truncate">{s.name}</span><span className="block truncate text-2xs font-normal text-ink-muted">{t(`home.svc.${s.key}`)}</span></span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-            <Link to="/services" className="mt-1 flex min-h-11 items-center justify-between rounded-control bg-elevated px-3 text-sm font-bold text-brand hover:underline">
-              {t("chrome.digitalServices")} <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      )}
-    </div>
+    <MenuShell label={t("nav.services")} to="/services">
+      <p className="mb-2 px-2 text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("chrome.digitalServices")}</p>
+      <ul className="grid gap-0.5 sm:grid-cols-2">
+        {SERVICES.map((s) => {
+          const Icon = SERVICE_ICON[s.key] || FileText;
+          return (
+            <li key={s.slug}>
+              <MenuLink to={`/services?service=${s.slug}`} icon={Icon} title={s.name} />
+            </li>
+          );
+        })}
+      </ul>
+      <MenuFooterLink to="/services">{t("chrome.digitalServices")}</MenuFooterLink>
+    </MenuShell>
   );
 }
 
 /** Mobile Shop row: tapping "Shop" opens the shop page. The arrow opens the
- * category and subcategory list. */
+ * category list, shown with an icon and a name like the Services menu. */
 function MobileShop({ onNavigate }) {
   const { t } = useTranslation();
   const storeQ = useApi("/public/store", null, { staleTime: 300_000 });
   const categories = visibleCategories(storeQ.data?.categories ?? []);
   const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState("");
   return (
     <div>
       <div className="flex items-center gap-1">
@@ -309,41 +305,18 @@ function MobileShop({ onNavigate }) {
         </button>
       </div>
       {open && (
-        <div className="ml-2 mt-1 space-y-0.5 border-l border-line pl-2">
-          <Link to="/shop" onClick={onNavigate} className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-brand hover:bg-elevated">All products</Link>
+        <ul className="ml-2 mt-1 space-y-0.5 border-l border-line pl-2">
           {categories.map((c) => {
-            const groups = CATEGORY_BY_SLUG[c.slug]?.groups ?? [];
-            const isOpen = expanded === c.slug;
             const Icon = iconForCategory(c);
             return (
-              <div key={c.id}>
-                <div className="flex items-center gap-1">
-                  <Link to={`/shop?category=${c.slug}`} onClick={onNavigate} className="flex min-h-11 flex-1 items-center gap-2 rounded-control px-3 text-sm font-medium text-ink-muted hover:bg-elevated hover:text-ink">
-                    <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{c.name}
-                  </Link>
-                  {groups.length > 0 && (
-                    <button type="button" aria-expanded={isOpen} aria-label={`${c.name} subcategories`} onClick={() => setExpanded(isOpen ? "" : c.slug)} className="btn-icon h-11 w-11">
-                      <ChevronDown className={cn("h-4 w-4 transition duration-200", isOpen && "rotate-180")} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-                {isOpen && (
-                  <div className="ml-3 border-l border-line pl-2">
-                    {groups.map((g) => (
-                      <div key={g.label}>
-                        <p className="px-3 py-1 text-2xs font-bold uppercase tracking-wider text-ink-muted">{g.label}</p>
-                        {g.options.map((opt) => (
-                          <Link key={opt} to={`/shop?category=${c.slug}&sub=${encodeURIComponent(opt)}`} onClick={onNavigate}
-                            className="flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-elevated hover:text-brand">{subLabel(opt)}</Link>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <li key={c.id}>
+                <Link to={`/shop?category=${c.slug}`} onClick={onNavigate} className="flex min-h-11 items-center gap-2 rounded-control px-3 text-sm text-ink-muted hover:bg-elevated hover:text-ink">
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{c.name}
+                </Link>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );
@@ -429,7 +402,7 @@ function Header() {
   return (
     <header className={cn("glass-dark safe-top isolate sticky top-0 z-header border-b border-line text-ink transition-shadow duration-300", scrolled ? "shadow-e2" : "")}>
       {/* One single navbar row on desktop: logo, menu links, cart and account. */}
-      <div className={cn("page-wrap relative flex items-center gap-2 transition-all duration-200 sm:gap-3", scrolled ? "py-2" : "py-3")}>
+      <div className={cn("page-wrap relative flex flex-wrap items-center gap-2 transition-all duration-200 sm:gap-3", scrolled ? "py-2" : "py-3")}>
         <button type="button" className="btn-icon text-ink lg:hidden" aria-label={t("nav.menu")} onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></button>
         <Logo />
         <nav aria-label={t("chrome.mainNav")} className="mx-auto hidden shrink-0 items-center gap-0.5 lg:flex">
@@ -438,7 +411,7 @@ function Header() {
           <NavItem to="/promotions">{t("nav.promotions")}</NavItem>
           <NavItem to="/support">{t("nav.support")}</NavItem>
         </nav>
-        <div className="hidden md:block mx-2"><SearchBox /></div>
+        <div className="hidden md:block mx-2 min-w-0 flex-1 max-w-sm"><SearchBox /></div>
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
           <div className="hidden 2xl:block"><LanguageSwitcher /></div>
           <div className="hidden xs:block"><ThemeToggle /></div>
@@ -496,13 +469,16 @@ function MainFooter() {
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
   const subscribe = async (e) => {
     e.preventDefault();
+    if (busy) return;
     if (!email || !consent) { setStatus(t("chrome.footerNeedEmail")); return; }
+    setBusy(true);
     try {
       await catalogApi.newsletter({ email, consent });
       setStatus(t("chrome.footerSubscribed")); setEmail("");
-    } catch { setStatus(t("chrome.footerFailed")); }
+    } catch { setStatus(t("chrome.footerFailed")); } finally { setBusy(false); }
   };
   return (
     <footer className="mt-16 border-t border-line bg-card text-ink-muted">
@@ -548,7 +524,9 @@ function MainFooter() {
             <label className="sr-only" htmlFor="newsletter-email">Email address</label>
             <input id="newsletter-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gmail.com" className="input" />
             <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-brand" />{t("chrome.footerConsent")}</label>
-            <button type="submit" className="btn-primary btn-sm w-full">{t("footer.subscribe")}</button>
+            <button type="submit" className="btn-primary btn-sm w-full" disabled={busy} aria-busy={busy}>
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{t("footer.subscribe")}
+            </button>
             {status && <p role="status" className="text-xs text-ink">{status}</p>}
           </form>
           <div className="mt-4">
@@ -590,7 +568,7 @@ function BackToTop() {
   return (
     <button type="button" aria-label={t("chrome.backToTop")}
       onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
-      className="float-contact fixed bottom-24 left-5 z-dropdown flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-ink shadow-e3 transition hover:bg-elevated active:scale-95 lg:bottom-6">
+      className="float-contact fixed bottom-24 right-5 z-dropdown flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-ink shadow-e3 transition hover:bg-elevated active:scale-95 lg:bottom-6 lg:right-6">
       <ArrowUp className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
     </button>
   );
@@ -630,7 +608,9 @@ export default function Layout() {
       <Header />
       <main id="main" tabIndex={-1} className="page-wrap flex-1 py-6 pb-28 outline-none lg:pb-10">
         <motion.div key={location.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22, ease: "easeOut" }}>
-          <Outlet />
+          <Suspense fallback={<RouteSkeleton />}>
+            <Outlet />
+          </Suspense>
         </motion.div>
       </main>
       <MainFooter />
