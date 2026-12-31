@@ -104,13 +104,30 @@
       "headphones": "Un casque sans fil dans une vue 3D interactive.",
       "radios": "Une radio pour la maison et le commerce.",
       "solar": "Un accessoire pour telephone.",
-      "powerbanks": "Un accessoire pour telephone."
+      "powerbanks": "Un accessoire pour telephone.",
+      "accessories": "Accessoires de téléphone dans une vue 3D interactive."
     },
     "heroSlides": [
-      { "badge": "Baraka", "title": "Baraka: Tout pour votre telephone.", "sub": "Chargeurs, microphones, ecouteurs, batteries, protecteurs d'ecran, pochettes, coques et petits telephones. Produits authentiques, prix clairs en RWF." },
-      { "badge": "Audio", "title": "Casques sans fil pour le travail et le voyage.", "sub": "Son clair et longue autonomie. Produits authentiques avec garantie." },
-      { "badge": "Radios", "title": "Radios pour la maison et le commerce.", "sub": "Radios fiables avec bonne reception. Livraison partout au Rwanda." },
-      { "badge": "Batteries externes", "title": "Batteries externes pour rester charge.", "sub": "Restez alimente en deplacement. Produits authentiques avec garantie." }
+      {
+        "badge": "Baraka",
+        "title": "Baraka: Tout pour votre telephone.",
+        "sub": "Chargeurs, microphones, ecouteurs, batteries, protecteurs d'ecran, pochettes, coques et petits telephones. Produits authentiques, prix clairs en RWF."
+      },
+      {
+        "badge": "Audio",
+        "title": "Casques sans fil pour le travail et le voyage.",
+        "sub": "Son clair et longue autonomie. Produits authentiques avec garantie."
+      },
+      {
+        "badge": "Radios",
+        "title": "Radios pour la maison et le commerce.",
+        "sub": "Radios fiables avec bonne reception. Livraison partout au Rwanda."
+      },
+      {
+        "badge": "Batteries externes",
+        "title": "Batteries externes pour rester charge.",
+        "sub": "Restez alimente en deplacement. Produits authentiques avec garantie."
+      }
     ]
   },
   "footer": {
@@ -443,7 +460,15 @@
     "promoEmpty": "Aucune promotion active pour le moment. Revenez bientôt.",
     "onOffer": "{{n}} produit(s) en promotion",
     "under": "Moins de {{amount}}",
-    "from": "À partir de {{amount}}"
+    "from": "À partir de {{amount}}",
+    "sortRecommended": "Recommandé",
+    "subcategory": "Sous-catégorie",
+    "allSubcategories": "Tout : {{name}}",
+    "noProductsFound": "Aucun produit trouvé",
+    "showAll": "Tout afficher",
+    "product": "produit",
+    "products": "produits",
+    "clearFilter": "Effacer le filtre"
   },
   "product": {
     "zoomFine": "Passez la souris sur la photo pour zoomer",

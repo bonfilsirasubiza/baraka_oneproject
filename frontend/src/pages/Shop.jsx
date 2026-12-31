@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQueries } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownUp, Filter, Grid2X2, Heart, List, SearchX, ShoppingCart, SlidersHorizontal, Trash2, X, Zap } from "lucide-react";
-import { motion } from "framer-motion";
 import SearchBox from "../components/SearchBox";
 import { toast } from "sonner";
 import { useApi } from "../lib/api";
@@ -15,22 +15,28 @@ import { cn } from "../lib/cn";
 import { Badge, Breadcrumbs, Chip, Drawer, Empty, GridSkeleton, PageHeader, Pager, Query, Skeleton } from "../components/ui";
 import ProductCard, { ProductGrid, addToCart } from "../components/ProductCard";
 import { ProductImage, RatingStars } from "../components/ProductImage";
-import { CATEGORY_BY_SLUG } from "../data/categories";
+import { CATEGORY_BY_SLUG, subLabel } from "../data/categories";
+import { visibleCategories, findCategory, isExcludedProduct, productMatchesSub } from "../lib/catalog";
 import { useWishlistToggle } from "../lib/wishlist";
 import Seo from "../components/Seo";
 
+/* "new" is the default order: most wanted category first (phones, then
+ * accessories, then other items). */
 const SORTS = [
-  ["new", "shop.sortNew"], ["popular", "shop.sortPopular"], ["rating", "shop.sortRating"], ["price_asc", "shop.sortAsc"], ["price_desc", "shop.sortDesc"], ["name", "shop.sortName"],
+  ["new", "shop.sortRecommended"], ["popular", "shop.sortPopular"], ["rating", "shop.sortRating"], ["price_asc", "shop.sortAsc"], ["price_desc", "shop.sortDesc"], ["name", "shop.sortName"],
 ];
 const CONDITIONS = [["NEW", "New"], ["USED", "Used"], ["REFURBISHED", "Refurbished"]];
 const PRICE_MAX = 1_000_000;
 
-function FilterPanel({ store, params, set, clearAll }) {
+function FilterPanel({ categories, activeCat, sub, setCategory, setSub, params, set, clearAll }) {
   const { t } = useTranslation();
-  const categories = store?.categories ?? [];
+  const store = useApi("/public/store", null, { staleTime: 300_000 }).data;
   const brands = store?.brands ?? [];
   const get = (k) => params.get(k) ?? "";
   const maxPrice = Number(get("maxPrice") || PRICE_MAX);
+  const meta = activeCat ? CATEGORY_BY_SLUG[activeCat.slug] : null;
+  const groups = meta?.groups ?? [];
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -39,42 +45,36 @@ function FilterPanel({ store, params, set, clearAll }) {
       </div>
       <fieldset>
         <legend className="label">{t("shop.category")}</legend>
-        <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
-          <label className="flex cursor-pointer items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-elevated">
-            <input type="radio" name="category" className="accent-brand" checked={!get("category")} onChange={() => set("category", "")} />{t("shop.allCategories")}
+        <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-elevated">
+            <input type="radio" name="category" className="accent-brand" checked={!activeCat} onChange={() => setCategory("")} />{t("shop.allCategories")}
           </label>
           {categories.map((c) => (
-            <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-elevated">
-              <input type="radio" name="category" className="accent-brand" checked={get("category") === String(c.id)} onChange={() => set("category", String(c.id))} />{c.name}
+            <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-1.5 py-1 text-sm hover:bg-elevated">
+              <input type="radio" name="category" className="accent-brand" checked={activeCat?.slug === c.slug} onChange={() => setCategory(c.slug)} />{c.name}
             </label>
           ))}
         </div>
       </fieldset>
+      {activeCat && groups.length > 0 && (
+        <div>
+          <label className="label" htmlFor="filter-sub">{t("shop.subcategory")}</label>
+          <select id="filter-sub" className="input" value={sub} onChange={(e) => setSub(e.target.value)}>
+            <option value="">{t("shop.allSubcategories", { name: activeCat.name })}</option>
+            {groups.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.options.map((o) => <option key={o} value={o}>{subLabel(o)}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+      )}
       <div>
         <label className="label" htmlFor="filter-brand">{t("shop.brand")}</label>
         <select id="filter-brand" className="input" value={get("brand")} onChange={(e) => set("brand", e.target.value)}>
           <option value="">{t("shop.allBrands")}</option>
           {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
-      </div>
-      <div>
-        <label className="label" htmlFor="filter-type">Type</label>
-        {(() => {
-          const c = categories.find((x) => String(x.id) === get("category"));
-          const meta = c ? CATEGORY_BY_SLUG[c.slug] : null;
-          const opts = meta ? meta.groups.flatMap((g) => g.options) : [];
-          if (opts.length) {
-            return (
-              <select id="filter-type" className="input" value={get("type")} onChange={(e) => set("type", e.target.value)}>
-                <option value="">Any type</option>
-                {opts.map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
-            );
-          }
-          return (
-            <input id="filter-type" className="input" placeholder="e.g. USB-C, wireless" value={get("type")} onChange={(e) => set("type", e.target.value)} />
-          );
-        })()}
       </div>
       <div>
         <p className="label">{t("shop.maxPrice")}</p>
@@ -89,7 +89,7 @@ function FilterPanel({ store, params, set, clearAll }) {
         <div className="flex flex-wrap gap-1.5">
           {CONDITIONS.map(([v]) => (
             <button key={v} type="button" aria-pressed={get("condition") === v} onClick={() => set("condition", get("condition") === v ? "" : v)}
-              className={cn("chip transition", get("condition") === v && "border-brand bg-brand/10 text-brand")}>{words(v)}</button>
+              className={cn("chip min-h-11 transition duration-200 active:scale-95", get("condition") === v && "border-brand bg-brand/10 text-brand")}>{words(v)}</button>
           ))}
         </div>
       </fieldset>
@@ -102,7 +102,7 @@ function FilterPanel({ store, params, set, clearAll }) {
           <option value="2">{t("shop.starsUp", { n: 2 })}</option>
         </select>
       </div>
-      <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
         <input type="checkbox" className="h-4 w-4 accent-brand" checked={get("inStock") === "true"} onChange={(e) => set("inStock", e.target.checked ? "true" : "")} />
         {t("shop.inStockOnly")}
       </label>
@@ -113,67 +113,92 @@ function FilterPanel({ store, params, set, clearAll }) {
 export function Shop() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const store = useApi("/public/store", null, { staleTime: 300_000 }).data;
+  const storeQ = useApi("/public/store", null, { staleTime: 300_000 });
+  const store = storeQ.data;
+  const categories = useMemo(() => visibleCategories(store?.categories ?? []), [store]);
+
   const [filtersOpen, setFiltersOpen] = useState(false);
   const page = Number(params.get("page") ?? 0);
   const view = params.get("view") === "list" ? "list" : "grid";
+  const catParam = params.get("category") ?? "";
+  const sub = params.get("sub") ?? "";
+  const activeCat = useMemo(() => findCategory(categories, catParam), [categories, catParam]);
+  const meta = activeCat ? CATEGORY_BY_SLUG[activeCat.slug] : null;
+
   const query = useMemo(() => {
-    const allowed = ["q", "category", "brand", "minPrice", "maxPrice", "condition", "inStock", "minRating", "sort", "page", "size"];
+    const allowed = ["q", "category", "sub", "brand", "minPrice", "maxPrice", "condition", "inStock", "minRating", "sort", "page", "size"];
     const out = Object.fromEntries([...params.entries()].filter(([k]) => allowed.includes(k)));
-    // Allow /shop?category=<slug> links from "Shop by Category" cards.
-    if (out.category && !/^\d+$/.test(out.category) && store) {
-      const c = store.categories.find((x) => x.slug === out.category);
-      if (c) out.category = String(c.id);
+    // The API takes the numeric category id. The URL keeps the readable slug.
+    if (out.category) {
+      const c = findCategory(categories, out.category);
+      if (c) out.category = String(c.id); else delete out.category;
     }
+    if (out.sub) out.sub = out.sub.trim(); else delete out.sub;
     return out;
-  }, [params, store]);
-  const q = useApi("/products", query, { placeholderData: (prev) => prev });
+  }, [params, categories]);
+  const q = useApi("/products", query);
 
   const set = (k, v) => {
     const next = new URLSearchParams(params);
     if (v === "" || v == null || v === false) next.delete(k); else next.set(k, v);
     if (k !== "page") next.delete("page");
-    setParams(next, { replace: true });
+    setParams(next);
   };
-  const clearAll = () => { const next = new URLSearchParams(); if (params.get("q")) next.set("q", params.get("q")); setParams(next, { replace: true }); };
+  const setCategory = (slug) => {
+    const next = new URLSearchParams(params);
+    next.delete("category"); next.delete("sub"); next.delete("page");
+    if (slug) next.set("category", slug);
+    setParams(next);
+  };
+  const setSub = (value) => {
+    const next = new URLSearchParams(params);
+    next.delete("sub"); next.delete("page");
+    if (value) next.set("sub", value);
+    setParams(next);
+  };
+  const clearAll = () => {
+    const next = new URLSearchParams();
+    if (params.get("q")) next.set("q", params.get("q"));
+    setParams(next);
+  };
 
   const activeFilters = [];
-  const add = (key, label) => activeFilters.push({ key, label });
-  const catParam = params.get("category");
-  const catId = catParam && !/^\d+$/.test(catParam) && store ? store.categories.find((c) => c.slug === catParam)?.id : catParam;
-  if (catId && store) add("category", store.categories.find((c) => String(c.id) === String(catId))?.name ?? t("shop.category"));
-  if (params.get("brand") && store) add("brand", store.brands.find((b) => String(b.id) === params.get("brand"))?.name ?? t("shop.brand"));
-  if (params.get("type")) add("type", params.get("type"));
-  if (params.get("condition")) add("condition", words(params.get("condition")));
-  if (params.get("minRating")) add("minRating", t("shop.starsUp", { n: params.get("minRating") }));
-  if (params.get("maxPrice")) add("maxPrice", t("shop.under", { amount: money(params.get("maxPrice")) }));
-  if (params.get("minPrice")) add("minPrice", t("shop.from", { amount: money(params.get("minPrice")) }));
-  if (params.get("inStock") === "true") add("inStock", t("shop.inStockOnly"));
+  const add = (key, label, remove) => activeFilters.push({ key, label, remove });
+  if (activeCat) add("category", activeCat.name, () => setCategory(""));
+  if (sub) add("sub", subLabel(sub), () => setSub(""));
+  if (params.get("brand") && store) add("brand", store.brands.find((b) => String(b.id) === params.get("brand"))?.name ?? t("shop.brand"), () => set("brand", ""));
+  if (params.get("condition")) add("condition", words(params.get("condition")), () => set("condition", ""));
+  if (params.get("minRating")) add("minRating", t("shop.starsUp", { n: params.get("minRating") }), () => set("minRating", ""));
+  if (params.get("maxPrice")) add("maxPrice", t("shop.under", { amount: money(params.get("maxPrice")) }), () => set("maxPrice", ""));
+  if (params.get("minPrice")) add("minPrice", t("shop.from", { amount: money(params.get("minPrice")) }), () => set("minPrice", ""));
+  if (params.get("inStock") === "true") add("inStock", t("shop.inStockOnly"), () => set("inStock", ""));
 
   const searchTerm = params.get("q");
-  const filterProps = { store, params, set, clearAll };
+  const filterProps = { categories, activeCat, sub, setCategory, setSub, params, set, clearAll };
+  /* Fade and reorder key: changes when the filter, sort, page or data changes. */
+  const resultKey = `${activeCat?.slug ?? "all"}|${sub}|${params.get("q") ?? ""}|${params.get("sort") ?? "new"}|${page}|${view}|${q.dataUpdatedAt}`;
 
   return (
     <>
-      <Seo title={searchTerm ? `Search: ${searchTerm}` : "Shop electronics"} description="Shop genuine chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers, small phones and accessories at BARAKA RWANDA. Real stock, clear prices in RWF and delivery across Rwanda." path="/shop" />
-      <Breadcrumbs items={[{ label: t("nav.home"), to: "/" }, { label: t("nav.shop") }]} />
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="h1">{searchTerm ? t("shop.resultsFor", { q: searchTerm }) : t("shop.title")}</h1>
-          <p className="mt-1 text-sm text-ink-muted">{t("shop.subtitle")}</p>
+      <Seo title={searchTerm ? `Search: ${searchTerm}` : activeCat ? activeCat.name : "Shop electronics"} description="Shop genuine smartphones, chargers, earphones, batteries, screen protectors, phone pouches, covers, small phones and accessories at BARAKA RWANDA. Real stock, clear prices in RWF and delivery across Rwanda." path="/shop" />
+      <Breadcrumbs items={[{ label: t("nav.home"), to: "/" }, { label: t("nav.shop"), to: activeCat ? "/shop" : undefined }, ...(activeCat ? [{ label: activeCat.name }] : [])]} />
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="h1">{searchTerm ? t("shop.resultsFor", { q: searchTerm }) : activeCat ? activeCat.name : t("shop.title")}</h1>
+          <p className="mt-1 text-sm text-ink-muted">{activeCat ? (meta?.tagline || t("shop.subtitle")) : t("shop.subtitle")}</p>
           <div className="mt-3 max-w-xl"><SearchBox key={searchTerm ?? ""} /></div>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" className="btn-outline btn-sm lg:hidden" onClick={() => setFiltersOpen(true)}><Filter className="h-3.5 w-3.5" />{t("shop.filters")}{activeFilters.length > 0 && ` (${activeFilters.length})`}</button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn-outline btn-sm min-h-11 lg:hidden" onClick={() => setFiltersOpen(true)}><Filter className="h-3.5 w-3.5" />{t("shop.filters")}{activeFilters.length > 0 && ` (${activeFilters.length})`}</button>
           <div className="relative hidden rounded-control border border-line bg-card p-0.5 sm:flex" role="group" aria-label={t("shop.layout")}>
             {[["", "grid", Grid2X2, "Grid view"], ["list", "list", List, "List view"]].map(([val, key, Icon, label]) => (
-              <button key={key} type="button" aria-label={label} aria-pressed={view === key} onClick={() => set("view", val)} className={cn("relative grid h-8 w-8 place-items-center rounded-[0.4rem]", view === key ? "text-on-brand" : "text-ink-muted hover:text-ink")}>
+              <button key={key} type="button" aria-label={label} aria-pressed={view === key} onClick={() => set("view", val)} className={cn("relative grid h-11 w-11 place-items-center rounded-[0.4rem]", view === key ? "text-on-brand" : "text-ink-muted hover:text-ink")}>
                 {view === key && <motion.span layoutId="shop-view-indicator" className="absolute inset-0 rounded-[0.4rem] bg-brand shadow-e1" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
                 <Icon className="relative z-10 h-4 w-4" aria-hidden="true" />
               </button>
             ))}
           </div>
-          <label className="flex items-center gap-2 rounded-control border border-line bg-card px-2.5 py-1.5 text-xs font-semibold">
+          <label className="flex min-h-11 items-center gap-2 rounded-control border border-line bg-card px-2.5 py-1.5 text-xs font-semibold">
             <ArrowDownUp className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
             <span className="sr-only">{t("shop.sortLabel")}</span>
             <select aria-label={t("shop.sortLabel")} value={params.get("sort") === "newest" ? "new" : params.get("sort") ?? "new"} onChange={(e) => set("sort", e.target.value === "new" ? "" : e.target.value)} className="bg-transparent text-xs font-semibold outline-none">
@@ -183,10 +208,48 @@ export function Shop() {
         </div>
       </div>
 
+      {/* Category row: swipeable on phones, wraps on larger screens. */}
+      <div className="mb-3 -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label={t("shop.category")}>
+        <div className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+          <button type="button" onClick={() => setCategory("")} aria-pressed={!activeCat}
+            className={cn("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition duration-200 active:scale-95", !activeCat ? "border-brand bg-brand text-on-brand shadow-e1" : "border-line bg-card text-ink-muted hover:border-brand hover:text-ink")}>
+            <Zap className="h-3.5 w-3.5" aria-hidden="true" />{t("home.all")}
+          </button>
+          {categories.map((c) => (
+            <button key={c.id} type="button" onClick={() => setCategory(c.slug)} aria-pressed={activeCat?.slug === c.slug}
+              className={cn("inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition duration-200 active:scale-95", activeCat?.slug === c.slug ? "border-brand bg-brand text-on-brand shadow-e1" : "border-line bg-card text-ink-muted hover:border-brand hover:text-ink")}>
+              {c.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Subcategories of the active category. */}
+      {activeCat && meta?.groups?.length > 0 && (
+        <div className="mb-4 space-y-2 rounded-card border border-line bg-card p-3">
+          {meta.groups.map((g) => (
+            <div key={g.label} className="flex flex-col gap-1 sm:flex-row sm:items-center">
+              <p className="shrink-0 text-2xs font-bold uppercase tracking-wider text-ink-muted sm:w-28">{g.label}</p>
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+                {g.options.map((opt) => (
+                  <button key={opt} type="button" onClick={() => setSub(sub === opt ? "" : opt)} aria-pressed={sub === opt}
+                    className={cn("inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold transition duration-200 active:scale-95", sub === opt ? "border-brand bg-brand/10 text-brand" : "border-line bg-elevated text-ink-muted hover:border-brand hover:text-ink")}>
+                    {subLabel(opt)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {sub && (
+            <button type="button" onClick={() => setSub("")} className="min-h-11 text-xs font-bold text-brand hover:underline">{t("shop.clearFilter")}: {subLabel(sub)}</button>
+          )}
+        </div>
+      )}
+
       {activeFilters.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-1.5">
-          {activeFilters.map((f) => <Chip key={f.key} onRemove={() => set(f.key, "")}>{f.label}</Chip>)}
-          <button type="button" className="text-xs font-bold text-danger hover:underline" onClick={clearAll}>{t("shop.clearAll")}</button>
+          {activeFilters.map((f) => <Chip key={f.key} onRemove={f.remove || (() => set(f.key, ""))}>{f.label}</Chip>)}
+          <button type="button" className="min-h-11 text-xs font-bold text-danger hover:underline" onClick={clearAll}>{t("shop.clearAll")}</button>
         </div>
       )}
 
@@ -196,24 +259,35 @@ export function Shop() {
         </aside>
 
         <div className="min-w-0">
-          <Query q={q} skeleton={<GridSkeleton count={8} />}>
+          <Query q={q} skeleton={<div><div className="mb-3 h-5 w-48 skeleton" /><GridSkeleton count={8} /></div>}>
             {(d) => {
-              const type = (params.get("type") || "").toLowerCase();
-              const visible = type ? d.items.filter((p) => `${p.name || ""} ${p.description || ""} ${p.compatibleModels || ""}`.toLowerCase().includes(type)) : d.items;
-              if (d.items.length === 0) {
-                return <Empty icon={SearchX} message={t("shop.noMatch")}
-                  action={<div className="mt-2 flex flex-wrap justify-center gap-2"><button type="button" className="btn-outline btn-sm" onClick={clearAll}>{t("shop.clearFilters")}</button><Link to="/shop" className="btn-primary btn-sm">{t("shop.browseAll")}</Link></div>} />;
-              }
-              if (type && visible.length === 0) {
-                return <Empty icon={SearchX} message={t("shop.noMatch")}
-                  action={<button type="button" className="btn-outline btn-sm" onClick={() => set("type", "")}>Clear type filter</button>} />;
+              const items = (d.items ?? []).filter((p) => !isExcludedProduct(p) && productMatchesSub(p, sub));
+              const total = Number(d.total ?? items.length);
+              const title = activeCat ? activeCat.name : t("shop.allCategories");
+              if (items.length === 0) {
+                return (
+                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+                    <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-bold text-ink">{title}{sub ? ` › ${subLabel(sub)}` : ""}</span>
+                      <span className="chip">0 {t("shop.products")}</span>
+                    </div>
+                    <Empty icon={SearchX} message={t("shop.noProductsFound")}
+                      action={<button type="button" className="btn-primary btn-sm min-h-11" onClick={clearAll}>{t("shop.showAll")}</button>} />
+                  </motion.div>
+                );
               }
               return (
-                <>
-                  <p className="mb-3 text-xs text-ink-muted">{t("shop.showing", { shown: visible.length, total: d.total })}</p>
-                  <ProductGrid products={visible} variant={view} />
-                  <Pager data={d} page={page} setPage={(p) => set("page", String(p))} />
-                </>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div key={resultKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+                    <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-bold text-ink">{title}{sub ? ` › ${subLabel(sub)}` : ""}</span>
+                      <span className="chip">{total} {total === 1 ? t("shop.product") : t("shop.products")}</span>
+                      <span className="text-xs text-ink-muted">{t("shop.showing", { shown: items.length, total })}</span>
+                    </div>
+                    <ProductGrid products={items} variant={view} />
+                    <Pager data={{ ...d, total }} page={page} setPage={(p) => set("page", String(p))} />
+                  </motion.div>
+                </AnimatePresence>
               );
             }}
           </Query>
@@ -221,7 +295,7 @@ export function Shop() {
       </div>
 
       <Drawer open={filtersOpen} onClose={() => setFiltersOpen(false)} title={t("shop.filters")} side="left"
-        footer={<button type="button" className="btn-primary w-full" onClick={() => setFiltersOpen(false)}>{t("shop.showResults")}</button>}>
+        footer={<button type="button" className="btn-primary min-h-11 w-full" onClick={() => setFiltersOpen(false)}>{t("shop.showResults")}</button>}>
         <FilterPanel {...filterProps} />
       </Drawer>
     </>
@@ -300,8 +374,8 @@ export function Compare() {
                 {products.map((p) => (
                   <td key={p.id} className="min-w-40 p-3 align-top">
                     <div className="relative">
-                      <button type="button" className="absolute right-0 top-0 grid h-7 w-7 place-items-center rounded-full bg-elevated text-ink-muted hover:text-danger" aria-label={`Remove ${p.name}`} onClick={() => remove(p.id)}><X className="h-3.5 w-3.5" /></button>
-                      <Link to={`/product/${p.id}`} className="mx-auto block h-24 w-24 overflow-hidden rounded-control bg-elevated"><ProductImage product={p} /></Link>
+                      <button type="button" className="absolute right-0 top-0 z-10 grid h-11 w-11 place-items-center rounded-full bg-elevated text-ink-muted hover:text-danger" aria-label={`Remove ${p.name}`} onClick={() => remove(p.id)}><X className="h-3.5 w-3.5" /></button>
+                      <Link to={`/product/${p.id}`} className="mx-auto block h-24 w-24 overflow-hidden rounded-control bg-elevated p-1"><ProductImage product={p} /></Link>
                       <Link to={`/product/${p.id}`} className="mt-2 line-clamp-2 block text-center text-sm font-bold hover:text-brand">{p.name}</Link>
                     </div>
                   </td>
@@ -378,7 +452,7 @@ export function Promotions() {
                 <>
                   <p className="mb-3 text-sm text-ink-muted">{t("shop.onOffer", { n: offers.length })}</p>
                   <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                    {offers.map((p) => <ProductCard key={p.id} p={p} />)}
+                    {offers.map((p, i) => <ProductCard key={p.id} p={p} index={i} />)}
                   </div>
                 </>
               )}

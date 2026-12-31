@@ -18,6 +18,8 @@ import TiltCard from "../components/TiltCard";
 import Seo from "../components/Seo";
 import ScrambleText from "../components/effects/ScrambleText";
 import { CATEGORY_IMAGES } from "../data/images";
+import { SERVICES as SERVICE_LIST } from "../data/services";
+import { visibleCategories, isExcludedProduct, categoryRank } from "../lib/catalog";
 import { money, words } from "../lib/format";
 
 /* Kept electronics only — icons and labels for the category chips. */
@@ -37,21 +39,20 @@ const CATEGORY_META = {
   telecommands: { icon: SlidersHorizontal, label: "Telecommands" },
   torches: { icon: Flashlight, label: "Torches" },
   "multi-sockets": { icon: PlugZap, label: "Multi-sockets" },
-  "power-banks": { icon: BatteryCharging, label: "Power banks" },
   smartphones: { icon: Smartphone, label: "Smartphones" },
+  radios: { icon: Radio, label: "Radios" },
+  telecommands: { icon: SlidersHorizontal, label: "Telecommands" },
+  torches: { icon: Flashlight, label: "Torches" },
+  "small-phones": { icon: Smartphone, label: "Small phones" },
+  "memory-cards": { icon: MemoryStick, label: "Memory cards" },
 };
 
-/* The eight services. Kept in sync with the database; easy to extend. */
-const SERVICES = [
-  { key: "irembo", title: "Irembo", icon: FileText },
-  { key: "rra", title: "RRA", icon: Receipt },
-  { key: "rdb", title: "RDB", icon: Building2 },
-  { key: "rssb", title: "RSSB", icon: ShieldCheck },
-  { key: "rura", title: "RURA", icon: Cog },
-  { key: "bank", title: "Bank Agent", icon: Landmark },
-  { key: "momo", title: "Mobile Money", icon: Wallet },
-  { key: "utility", title: "Utility bills", icon: Zap },
-];
+/* Icon per service. Every service from src/data/services.js is listed. */
+const SERVICE_ICON = {
+  irembo: FileText, rra: Receipt, rdb: Building2, rssb: ShieldCheck, rura: Cog,
+  bank: Landmark, momo: Wallet, utility: Zap,
+};
+const SERVICES = SERVICE_LIST.map((s) => ({ key: s.key, slug: s.slug, title: s.name, icon: SERVICE_ICON[s.key] || FileText }));
 
 export default function Home() {
   const { t } = useTranslation();
@@ -68,9 +69,16 @@ export default function Home() {
   const heroImage = heroContent?.imageUrl || heroContent?.image_url || null;
   const showcaseImages = useMemo(() => {
     const fromContent = (store.content || []).map((c) => c.imageUrl).filter(Boolean).map((src) => ({ src }));
-    return fromContent.length ? fromContent : Object.values(CATEGORY_IMAGES).map((c) => ({ src: c.image }));
-  }, [store.content]);
-  const categories = useMemo(() => (store.categories || []).filter((c) => CATEGORY_IMAGES[c.slug] || CATEGORY_META[c.slug]), [store.categories]);
+    if (fromContent.length) return fromContent;
+    return visibleCategories(store.categories || [])
+      .map((c) => CATEGORY_IMAGES[c.slug]?.image)
+      .filter(Boolean)
+      .map((src) => ({ src }));
+  }, [store.content, store.categories]);
+  const categories = useMemo(() => {
+    const fromStore = visibleCategories(store.categories || []).filter((c) => CATEGORY_IMAGES[c.slug] || CATEGORY_META[c.slug]);
+    return fromStore;
+  }, [store.categories]);
   const zones = store.zones || [];
   const minFee = zones.length ? Math.min(...zones.map((z) => Number(z.fee))) : null;
   const minEta = zones.length ? Math.min(...zones.map((z) => Number(z.etaDays))) : null;
@@ -78,17 +86,19 @@ export default function Home() {
 
   const [chip, setChip] = useState("All");
   const catalogueQ = useApi("/products", { size: 24 }, { staleTime: 60_000 });
-  const catalogue = useMemo(() => catalogueQ.data?.items || [], [catalogueQ.data]);
+  const catalogue = useMemo(() => (catalogueQ.data?.items || []).filter((p) => !isExcludedProduct(p)), [catalogueQ.data]);
+  const safeFeatured = useMemo(() => featured.filter((p) => !isExcludedProduct(p)), [featured]);
 
   const chips = useMemo(() => {
     const cats = categories.length ? categories : Object.keys(CATEGORY_META).map((slug) => ({ slug, name: CATEGORY_META[slug].label }));
-    return ["All", ...cats.map((c) => c.slug)];
+    const ordered = [...cats].sort((a, b) => categoryRank(a.slug) - categoryRank(b.slug));
+    return ["All", ...ordered.map((c) => c.slug)];
   }, [categories]);
 
   const shownFeatured = useMemo(() => {
     if (chip === "All") {
-      /* Always show 4 real products: featured first, then other published products. */
-      const list = [...featured];
+      /* Always show 4 real products: featured first, then other published products (no power banks). */
+      const list = [...safeFeatured];
       for (const p of catalogue) {
         if (list.length >= 4) break;
         if (!list.some((x) => x.id === p.id)) list.push(p);
@@ -97,8 +107,8 @@ export default function Home() {
     }
     const cat = (store.categories || []).find((c) => c.slug === chip);
     const inCat = catalogue.filter((p) => (cat && (p.categoryId === cat.id || p.category === cat.name)) || p.categorySlug === chip);
-    return inCat.length ? inCat.slice(0, 4) : featured.filter((p) => p.categorySlug === chip || p.category === cat?.name);
-  }, [chip, featured, catalogue, store.categories]);
+    return inCat.length ? inCat.slice(0, 4) : safeFeatured.filter((p) => p.categorySlug === chip || p.category === cat?.name);
+  }, [chip, safeFeatured, catalogue, store.categories]);
 
   const waLink = phone ? `https://wa.me/${phone.replace(/[^0-9]/g, "")}` : "";
 
@@ -118,12 +128,12 @@ export default function Home() {
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
       <Seo
         title="Electronics & digital services in Rwanda"
-        description="Shop chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers, small phones and more at BARAKA RWANDA. Delivery across Rwanda. MTN MoMo, Airtel Money and cash on delivery."
+        description="Shop smartphones, chargers, earphones, batteries, screen protectors, phone pouches, covers, small phones and more at BARAKA RWANDA. Delivery across Rwanda. MTN MoMo, Airtel Money and cash on delivery."
         path="/"
         jsonLd={jsonLd}
       />
 
-      {/* Hero: full-width pure white panel with the interactive 3D device stage */}
+      {/* Hero: full-width panel with transparent product cutouts, 3D float and pointer parallax */}
       <HeroBold />
 
       {/* Live limited-time offer strip (hidden when no timed offer is live) */}
@@ -292,7 +302,7 @@ function ServiceCard({ service }) {
         <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">{service.desc}</p>
         <p className="mt-3 text-sm font-bold text-ink">{t("home.servicePrice")}</p>
         <p className="mt-0.5 text-xs font-medium text-ink-muted">{t("home.servicePriceSub")}</p>
-        <Link to="/services" className="btn-primary btn-sm mt-4 self-start">{t("home.serviceBook")}</Link>
+        <Link to={service.slug ? `/services?service=${service.slug}` : "/services"} className="btn-primary btn-sm mt-4 self-start">{t("home.serviceBook")}</Link>
       </article>
     </TiltCard>
   );

@@ -3,7 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, SearchX } from "lucide-react";
 import { useApi } from "../lib/api";
 import { CATEGORY_BY_SLUG } from "../data/categories";
-import { productImageFor } from "../data/images";
+import { categoryImageFor } from "../data/images";
+import { isExcludedProduct, productMatchesSub } from "../lib/catalog";
 import ProductCard from "../components/ProductCard";
 import { Empty, GridSkeleton, Query } from "../components/ui";
 import { cn } from "../lib/cn";
@@ -33,9 +34,7 @@ export default function Category() {
   }
 
   const Icon = meta.icon;
-  const img = productImageFor({ categorySlug: slug, category: meta.name, name: meta.name });
-  const items = q.data?.items ?? [];
-  const filtered = sub ? items.filter((p) => productText(p).includes(sub.toLowerCase())) : items;
+  const img = categoryImageFor(slug);
 
   return (
     <>
@@ -74,7 +73,7 @@ export default function Category() {
                   onClick={() => setSub(sub === opt ? "" : opt)}
                   aria-pressed={sub === opt}
                   className={cn(
-                    "min-h-10 rounded-full border px-3.5 py-1.5 text-sm font-medium transition",
+                    "min-h-11 rounded-full border px-3.5 py-1.5 text-sm font-medium transition duration-200 active:scale-95",
                     sub === opt ? "border-accent bg-accent text-on-accent" : "border-line bg-card hover:border-accent",
                   )}
                 >
@@ -94,14 +93,15 @@ export default function Category() {
       {/* Product grid */}
       <Query q={q} skeleton={<GridSkeleton count={8} />}>
         {(d) => {
-          const list = sub ? d.items.filter((p) => productText(p).includes(sub.toLowerCase())) : d.items;
-          if (d.items.length === 0) {
-            return <Empty icon={SearchX} message="No products in this category yet."
-              action={<Link to="/shop" className="btn-primary btn-sm mt-2">Browse all products</Link>} />;
+          const base = d.items.filter((p) => !isExcludedProduct(p));
+          const list = sub ? base.filter((p) => productMatchesSub(p, sub)) : base;
+          if (base.length === 0) {
+            return <Empty icon={SearchX} message="No products found"
+              action={<Link to="/shop" className="btn-primary btn-sm mt-2">Show all</Link>} />;
           }
           if (list.length === 0) {
-            return <Empty icon={SearchX} message={`No products match "${sub}" in this category.`}
-              action={<button type="button" className="btn-outline btn-sm mt-2" onClick={() => setSub("")}>Clear filter</button>} />;
+            return <Empty icon={SearchX} message="No products found"
+              action={<button type="button" className="btn-primary btn-sm mt-2" onClick={() => setSub("")}>Show all</button>} />;
           }
           return (
             <>

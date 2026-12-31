@@ -49,6 +49,17 @@ public class CatalogController {
             + "(SELECT round(avg(rating),1) FROM reviews r WHERE r.product_id=p.id) AS rating";
     private static final String FROM = "FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id "
             + "WHERE p.published AND p.active";
+    /** Shop and search exclude power banks. Past orders keep their records. */
+    private static final String SHOP_ONLY = " AND c.slug <> 'power-banks'"
+            + " AND lower(p.name) NOT LIKE '%power bank%' AND lower(p.name) NOT LIKE '%powerbank%'";
+    /** Most wanted first: phones, then related accessories, then other items. */
+    private static final String CATEGORY_RANK = "CASE c.slug"
+            + " WHEN 'smartphones' THEN 0 WHEN 'small-phones' THEN 1 WHEN 'earphones' THEN 2"
+            + " WHEN 'chargers' THEN 3 WHEN 'batteries' THEN 4 WHEN 'bluetooth' THEN 5"
+            + " WHEN 'microphones' THEN 6 WHEN 'usb' THEN 7 WHEN 'memory-cards' THEN 8"
+            + " WHEN 'screen-protectors' THEN 9 WHEN 'phone-covers' THEN 10 WHEN 'phone-pouches' THEN 11"
+            + " WHEN 'radios' THEN 12 WHEN 'torches' THEN 13 WHEN 'telecommands' THEN 14"
+            + " WHEN 'multi-sockets' THEN 15 ELSE 99 END";
 
     public record Review(@Min(1) @Max(5) int rating, @Size(max = 1000) String comment) {
     }
@@ -72,15 +83,16 @@ public class CatalogController {
             @RequestParam(required = false) Long category, @RequestParam(required = false) Long brand,
             @RequestParam(required = false) BigDecimal minPrice, @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) String condition, @RequestParam(defaultValue = "false") boolean inStock,
-            @RequestParam(required = false) Integer minRating, @RequestParam(defaultValue = "new") String sort,
+            @RequestParam(required = false) Integer minRating, @RequestParam(required = false) String sub,
+            @RequestParam(defaultValue = "new") String sort,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size) {
         try {
-            return ApiResponse.ok(productPage(q, category, brand, minPrice, maxPrice, condition, inStock, minRating, sort, page, size, false));
+            return ApiResponse.ok(productPage(q, category, brand, minPrice, maxPrice, condition, inStock, minRating, sub, sort, page, size, false));
         } catch (DataAccessException e) {
             if (!q.isBlank() && Db.isSearchExtensionFailure(e)) {
                 log.warn("pg_trgm search is not available; retrying with a simple text match");
                 try {
-                    return ApiResponse.ok(productPage(q, category, brand, minPrice, maxPrice, condition, inStock, minRating, sort, page, size, true));
+                    return ApiResponse.ok(productPage(q, category, brand, minPrice, maxPrice, condition, inStock, minRating, sub, sort, page, size, true));
                 } catch (DataAccessException again) {
                     log.error("Product search failed even without pg_trgm", again);
                     throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Search is not available right now. Please try again later.");
@@ -92,9 +104,18 @@ public class CatalogController {
 
     /** Builds and runs the product list query. simpleSearch avoids the optional pg_trgm index. */
     private Map<String, Object> productPage(String q, Long category, Long brand, BigDecimal minPrice, BigDecimal maxPrice,
-            String condition, boolean inStock, Integer minRating, String sort, int page, int size, boolean simpleSearch) {
-        StringBuilder from = new StringBuilder(FROM);
+            String condition, boolean inStock, Integer minRating, String sub, String sort, int page, int size, boolean simpleSearch) {
+        StringBuilder from = new StringBuilder(FROM + SHOP_ONLY);
         List<Object> args = new ArrayList<>();
+        if (sub != null && !sub.isBlank()) {
+            String like = "%" + sub.trim().toLowerCase() + "%";
+            from.append(" AND (lower(p.name) LIKE ? OR lower(coalesce(p.description,'')) LIKE ?"
+                    + " OR lower(coalesce(p.specifications,'')) LIKE ? OR lower(coalesce(p.compatible_models,'')) LIKE ?)");
+            args.add(like);
+            args.add(like);
+            args.add(like);
+            args.add(like);
+        }
         if (!q.isBlank()) {
             if (simpleSearch) {
                 from.append(" AND (p.search @@ websearch_to_tsquery('simple', ?) OR strpos(lower(p.name), lower(?)) > 0)");
@@ -138,7 +159,7 @@ public class CatalogController {
             case "name" -> "p.name ASC";
             case "popular" -> "(SELECT coalesce(sum(oi.quantity),0) FROM order_items oi JOIN invoices v ON v.order_id=oi.order_id WHERE oi.product_id=p.id) DESC, p.id DESC";
             case "rating" -> "(SELECT coalesce(avg(r.rating),0) FROM reviews r WHERE r.product_id=p.id) DESC, p.id DESC";
-            default -> "p.created_at DESC, p.id DESC";
+            default -> CATEGORY_RANK + ", p.created_at DESC, p.id DESC";
         };
         return db.page(CARD, from.toString(), order, page, size, args);
     }
@@ -167,13 +188,19 @@ public class CatalogController {
     public ApiResponse<Map<String, Object>> store() {
         String live = " AND now()>=a.starts_at AND (a.ends_at IS NULL OR now()<a.ends_at)";
         Map<String, Object> out = new java.util.LinkedHashMap<>();
-        out.put("categories", db.list("SELECT id,name,slug,parent_id FROM categories WHERE active ORDER BY sort_order,name"));
+        out.put("categories", db.list("SELECT id,name,slug,parent_id FROM categories WHERE active AND slug <> 'power-banks'"
+                + " AND lower(name) NOT LIKE '%power bank%' ORDER BY CASE slug"
+                + " WHEN 'smartphones' THEN 0 WHEN 'small-phones' THEN 1 WHEN 'earphones' THEN 2 WHEN 'chargers' THEN 3"
+                + " WHEN 'batteries' THEN 4 WHEN 'bluetooth' THEN 5 WHEN 'microphones' THEN 6 WHEN 'usb' THEN 7"
+                + " WHEN 'memory-cards' THEN 8 WHEN 'screen-protectors' THEN 9 WHEN 'phone-covers' THEN 10"
+                + " WHEN 'phone-pouches' THEN 11 WHEN 'radios' THEN 12 WHEN 'torches' THEN 13"
+                + " WHEN 'telecommands' THEN 14 WHEN 'multi-sockets' THEN 15 ELSE 99 END, sort_order, name"));
         out.put("brands", db.list("SELECT id,name FROM brands WHERE active ORDER BY name"));
         out.put("zones", db.list("SELECT id,name,district,fee,free_over,eta_days,cod_allowed FROM delivery_zones WHERE active ORDER BY fee"));
         out.put("services", db.list("SELECT id,name,institution,description,price,official_url,image_url FROM digital_services WHERE active AND published ORDER BY name"));
-        out.put("featured", db.list(CARD + " " + FROM + " AND p.featured ORDER BY p.id DESC LIMIT 8"));
-        out.put("latest", db.list(CARD + " " + FROM + " ORDER BY p.created_at DESC,p.id DESC LIMIT 8"));
-        out.put("bestSellers", db.list(CARD + " " + FROM + " AND EXISTS(SELECT 1 FROM order_items oi JOIN invoices v ON v.order_id=oi.order_id "
+        out.put("featured", db.list(CARD + " " + FROM + SHOP_ONLY + " AND p.featured ORDER BY p.id DESC LIMIT 8"));
+        out.put("latest", db.list(CARD + " " + FROM + SHOP_ONLY + " ORDER BY p.created_at DESC,p.id DESC LIMIT 8"));
+        out.put("bestSellers", db.list(CARD + " " + FROM + SHOP_ONLY + " AND EXISTS(SELECT 1 FROM order_items oi JOIN invoices v ON v.order_id=oi.order_id "
                 + "WHERE oi.product_id=p.id) ORDER BY (SELECT sum(quantity) FROM order_items oi JOIN invoices v ON v.order_id=oi.order_id "
                 + "WHERE oi.product_id=p.id) DESC LIMIT 8"));
         out.put("content", db.list("SELECT slot,title,body,image_url FROM cms_content WHERE active ORDER BY sort_order"));
@@ -186,7 +213,8 @@ public class CatalogController {
         out.put("stats", Map.of(
                 "customers", db.value(Long.class, "SELECT count(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE r.code='CUSTOMER'"),
                 "servicesDone", db.value(Long.class, "SELECT count(*) FROM service_requests WHERE status='COMPLETED'"),
-                "products", db.value(Long.class, "SELECT count(*) FROM products WHERE published AND active")));
+                "products", db.value(Long.class, "SELECT count(*) FROM products p JOIN categories c ON c.id=p.category_id"
+                        + " WHERE p.published AND p.active" + SHOP_ONLY)));
         out.put("productsTotal", out.get("stats") instanceof Map<?, ?> m ? m.get("products") : 0);
         out.put("settings", db.list("SELECT key,value FROM system_settings WHERE key IN ('business_name','business_address','business_phone')"));
         return ApiResponse.ok(out);

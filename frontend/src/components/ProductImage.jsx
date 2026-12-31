@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BatteryCharging, Flashlight, Headphones, Lightbulb, Package, PlugZap, Radio, SlidersHorizontal, Smartphone, Star } from "lucide-react";
+import { BatteryCharging, Flashlight, Headphones, Package, PlugZap, Radio, SlidersHorizontal, Smartphone, Star } from "lucide-react";
 import { cn } from "../lib/cn";
 import { productImageFor } from "../data/images";
 
@@ -15,35 +15,53 @@ const RULES = [
 
 function iconFor(product) {
   const text = `${product?.category ?? ""} ${product?.name ?? ""}`;
-  return RULES.find(([re]) => re.test(text))?.[1] ?? (product?.category ? Package : Package);
+  return RULES.find(([re]) => re.test(text))?.[1] ?? Package;
 }
 
 /**
- * Product image with a category-specific fallback. Never shows an empty box:
- * missing photos get a designed tile with the right category icon.
+ * Product photo with a clean contained fit: the whole product is visible,
+ * with even padding in the frame. Uses the product's OWN photo only.
+ * If a product has no correct photo yet, it shows a clear "Photo coming soon"
+ * tile instead of a wrong or shared image.
  */
 export function ProductImage({ product, src, alt, className, imgClass, priority = false, iconClass }) {
-  const online = product ? productImageFor(product) : null;
-  const ownSrc = (src ?? product?.imageUrl) || null;
-  const sources = [ownSrc, online?.image, online?.fallback].filter((v, i, a) => v && a.indexOf(v) === i);
+  const ownSrc = src || product?.imageUrl || null;
+  const mapped = ownSrc ? null : productImageFor(product);
+  const url = ownSrc || mapped?.image || null;
   const altText = alt ?? (product?.name || "Product photo");
-  const [stage, setStage] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const url = sources[stage] ?? null;
-  if (url) {
+
+  if (url && !failed) {
     return (
       <span className={cn("relative block h-full w-full overflow-hidden bg-elevated", className)}>
         {!loaded && <span aria-hidden="true" className="skeleton absolute inset-0 rounded-none" />}
-        <img src={url} alt={altText} loading={priority ? "eager" : "lazy"} decoding="async"
+        <img
+          src={url}
+          alt={altText}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
           onLoad={() => setLoaded(true)}
-          onError={() => { setLoaded(false); setStage((s) => s + 1); }}
-          className={cn("absolute inset-0 h-full w-full object-cover transition duration-500", loaded ? "opacity-100" : "opacity-0", imgClass, "hover:scale-125 transition-transform")} />
+          onError={() => { setLoaded(false); setFailed(true); }}
+          className={cn(
+            "absolute inset-0 h-full w-full object-contain object-center p-2.5 transition-[opacity,transform] duration-500 ease-out sm:p-3.5",
+            loaded ? "opacity-100" : "opacity-0",
+            imgClass,
+          )}
+        />
       </span>
     );
   }
+
   const Icon = iconFor(product);
   return (
-    <div role="img" aria-label={alt ?? product?.name ?? "Product image"} className={cn("flex h-full w-full items-center justify-center bg-elevated p-6 text-ink-muted", className)}>      <Icon className={cn("h-1/3 w-1/3 max-h-6 max-w-6 h-6 w-6 opacity-80", iconClass)} strokeWidth={1.75} aria-hidden="true" />
+    <div
+      role="img"
+      aria-label={alt ?? product?.name ?? "Product image"}
+      className={cn("flex h-full w-full flex-col items-center justify-center gap-1.5 overflow-hidden bg-elevated p-2 text-center text-ink-muted", className)}
+    >
+      <Icon className={cn("h-8 w-8 shrink-0 opacity-60 sm:h-10 sm:w-10", iconClass)} strokeWidth={1.5} aria-hidden="true" />
+      <span className="max-w-full truncate text-[9px] font-semibold leading-tight sm:text-[10px]">Photo coming soon</span>
     </div>
   );
 }

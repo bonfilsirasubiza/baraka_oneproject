@@ -16,21 +16,34 @@ export const Loading = ({ label = "Loading" }) => (
 
 export const Skeleton = ({ className }) => <div aria-hidden="true" className={cn("skeleton h-4 w-full", className)} />;
 
+/** Skeleton that matches the real product card layout: image frame, badges,
+ * two-line title, rating, price and the order button. */
 export function ProductSkeleton() {
   return (
-    <div className="card-flat overflow-hidden p-0">
-      <Skeleton className="aspect-square w-full rounded-none" />
-      <div className="space-y-2 p-3">
-        <Skeleton className="h-3 w-1/3" />
-        <Skeleton className="h-4 w-5/6" />
-        <Skeleton className="h-5 w-1/2" />
-        <Skeleton className="h-9 w-full" />
+    <div className="card-flat flex h-full flex-col overflow-hidden rounded-card p-0" aria-hidden="true">
+      <div className="relative m-2 aspect-square overflow-hidden rounded-[1.15rem] bg-elevated p-8">
+        <Skeleton className="h-full w-full rounded-2xl" />
+        <Skeleton className="absolute left-2.5 top-2.5 h-5 w-12 rounded-full" />
+        <Skeleton className="absolute right-2.5 top-2.5 h-11 w-11 rounded-full" />
+        <Skeleton className="absolute inset-x-2 bottom-2 h-8 rounded-full" />
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-4 pt-2">
+        <Skeleton className="h-3 w-1/4" />
+        <Skeleton className="h-4 w-11/12" />
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-3 w-1/2" />
+        <div className="flex items-center justify-between gap-2">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-3 w-16" />
+        </div>
+        <Skeleton className="h-6 w-24" />
+        <Skeleton className="mt-auto h-9 w-full rounded-control" />
       </div>
     </div>
   );
 }
-export const GridSkeleton = ({ count = 8 }) => (
-  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" role="status" aria-label="Loading products">
+export const GridSkeleton = ({ count = 8, className }) => (
+  <div className={cn("grid grid-cols-1 items-stretch gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", className)} role="status" aria-label="Loading products">
     {Array.from({ length: count }, (_, i) => <ProductSkeleton key={i} />)}
   </div>
 );

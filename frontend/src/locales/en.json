@@ -104,13 +104,30 @@
       "headphones": "Wireless headphones in an interactive 3D view.",
       "radios": "A radio for home and business.",
       "solar": "A phone accessory.",
-      "powerbanks": "A phone accessory."
+      "powerbanks": "A phone accessory.",
+      "accessories": "Phone accessories in an interactive 3D view."
     },
     "heroSlides": [
-      { "badge": "Baraka", "title": "Baraka: Everything for Your Phone", "sub": "Chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers and small phones. Genuine products, clear prices in RWF." },
-      { "badge": "Audio", "title": "Wireless headphones for work and travel.", "sub": "Clear sound and long battery life. Genuine products with warranty." },
-      { "badge": "Radios", "title": "Radios for home and business.", "sub": "Reliable radios with clear reception. Delivered across Rwanda." },
-      { "badge": "Accessories", "title": "Chargers and cables for every phone.", "sub": "Fast charging and durable cables. Genuine products with warranty." }
+      {
+        "badge": "Baraka",
+        "title": "Baraka: Everything for Your Phone",
+        "sub": "Chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers and small phones. Genuine products, clear prices in RWF."
+      },
+      {
+        "badge": "Audio",
+        "title": "Wireless headphones for work and travel.",
+        "sub": "Clear sound and long battery life. Genuine products with warranty."
+      },
+      {
+        "badge": "Radios",
+        "title": "Radios for home and business.",
+        "sub": "Reliable radios with clear reception. Delivered across Rwanda."
+      },
+      {
+        "badge": "Accessories",
+        "title": "Chargers and cables for every phone.",
+        "sub": "Fast charging and durable cables. Genuine products with warranty."
+      }
     ]
   },
   "footer": {
@@ -443,7 +460,15 @@
     "promoEmpty": "No active promotions right now. Check back soon.",
     "onOffer": "{{n}} product(s) on offer",
     "under": "Under {{amount}}",
-    "from": "From {{amount}}"
+    "from": "From {{amount}}",
+    "sortRecommended": "Recommended",
+    "subcategory": "Subcategory",
+    "allSubcategories": "All {{name}}",
+    "noProductsFound": "No products found",
+    "showAll": "Show all",
+    "product": "product",
+    "products": "products",
+    "clearFilter": "Clear filter"
   },
   "product": {
     "zoomFine": "Move over the photo to zoom",

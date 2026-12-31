@@ -32,8 +32,6 @@ const About = lazy(() => import("./pages/Info").then((m) => ({ default: m.About 
 const DeliveryDashboard = lazy(() => import("./pages/delivery/DeliveryDashboard"));
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
 const CustomerDashboard = lazy(() => import("./pages/dashboard/CustomerDashboard"));
-const Treasury = lazy(() => import("./pages/Treasury"));
-const ShopHome = lazy(() => import("./pages/ShopHome"));
 
 class Boundary extends Component {
   state = { failed: false };
@@ -75,7 +73,7 @@ export default function App() {
       <Suspense fallback={<div className="page-wrap py-16"><Loading /></div>}>
         <Routes>
           <Route element={<Layout />}>
-            <Route path="home" element={<Home />} />
+            <Route index element={<Home />} />
             <Route path="shop" element={<Shop />} />
             <Route path="product/:id" element={<Product />} />
           <Route path="category/:slug" element={<Category />} />
@@ -96,10 +94,6 @@ export default function App() {
             <Route path="requests/:id" element={guard(<RequestDetail />)} />
             <Route path="*" element={<NotFound />} />
           </Route>
-          {/* Shop home page in the new 3D style: full page with its own header and footer. */}
-          <Route path="/" element={<ShopHome />} />
-          {/* Baraka Treasury page stays at /treasury. */}
-          <Route path="treasury" element={<Treasury />} />
           {/* Auth pages are full pages with no site header, footer or side panel. */}
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />

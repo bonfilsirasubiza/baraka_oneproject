@@ -71,7 +71,7 @@
 @layer components {
   /* Buttons: primary green, amber accent for high-emphasis CTAs. Squeeze on press. */
   .btn { @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap px-5 py-3 text-sm font-bold disabled:pointer-events-none disabled:opacity-50; border-radius: 0.75rem; min-height: 2.75rem; letter-spacing: -0.01em; box-shadow: 0 1px 2px rgb(var(--c-text) / .10), inset 0 1px 0 rgb(255 255 255 / .14); transition: transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
-  .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgb(var(--c-text) / .14), inset 0 1px 0 rgb(255 255 255 / .14); }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgb(var(--c-text) / .14), inset 0 1px 0 rgb(255 255 255 / .14); transition-duration: var(--motion-base); }
   .btn:active:not(:disabled) { transform: translateY(1px) scale(.955); box-shadow: 0 1px 3px rgb(var(--c-text) / .12); }
   .btn-primary { @apply btn bg-brand text-on-brand hover:bg-brand-dark; }
   .btn-secondary { @apply btn border border-line bg-elevated text-ink hover:border-brand hover:text-brand; }
@@ -79,14 +79,20 @@
   .btn-ghost { @apply btn border border-transparent bg-transparent text-ink-muted hover:bg-elevated hover:text-ink; }
   .btn-danger { @apply btn border border-danger/25 bg-card text-danger hover:bg-danger/10; }
   .btn-accent { @apply btn bg-accent text-on-accent hover:brightness-95; }
-  .btn-sm { @apply gap-1.5 px-3.5 py-2 text-xs; min-height: 2.25rem; }
+  .btn-sm { @apply gap-1.5 px-3.5 py-2 text-xs; min-height: 2.75rem; }
   .btn-lg { @apply px-7 py-3.5 text-base; min-height: 3.25rem; border-radius: 0.75rem; }
-  .btn-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-control text-ink-muted transition hover:bg-elevated hover:text-ink; border-radius: 0.625rem; }
+  .btn-icon { @apply inline-flex h-11 w-11 items-center justify-center rounded-control text-ink-muted transition hover:bg-elevated hover:text-ink; border-radius: 0.625rem; }
   .btn-icon:active:not(:disabled) { transform: scale(.92); }
 
   /* Touch screens: every control is at least 44x44 px */
   @media (pointer: coarse) {
     .btn, .btn-sm, .btn-lg, .btn-icon, .input, select.input, .chip, nav a, button { min-height: 44px; }
+    .btn-icon { min-width: 44px; }
+    .chip { min-width: 44px; }
+  }
+  /* On phones and tablets all controls keep a 44px touch height even on hybrid devices. */
+  @media (max-width: 1023px) {
+    .btn, .btn-sm, .btn-lg, .btn-icon, .input, select.input, .chip, button { min-height: 44px; }
     .btn-icon { min-width: 44px; }
     .chip { min-width: 44px; }
   }
@@ -108,6 +114,15 @@
   .eyebrow::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: rgb(var(--c-primary)); }
   .section { @apply mt-14; }
   .skeleton { @apply rounded-control bg-[linear-gradient(90deg,rgb(var(--c-border)/.45)_25%,rgb(var(--c-elevated))_50%,rgb(var(--c-border)/.45)_75%)] bg-[length:200%_100%] animate-shimmer; }
+  /* 3D float used by hero products and hovered cards (200-700ms, reduced-motion safe). */
+  .hero-3d { perspective: 1200px; }
+  .float-soft { animation: floatSoft 5.5s ease-in-out infinite; }
+  @keyframes floatSoft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .press { transition: transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
+  .press:active { transform: scale(.96); }
+  /* Smooth horizontal swipe row for mobile category filters. */
+  .scroll-row { scrollbar-width: thin; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  .scroll-row > * { scroll-snap-align: start; }
   .link { @apply font-semibold text-brand underline-offset-2 hover:underline; }
   .page-wrap { @apply mx-auto w-full max-w-page px-4 sm:px-8 lg:px-12; }
   .full-bleed { width: 100%; margin-left: 0; }
@@ -132,7 +147,8 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1 !important; transform: none !important; }
-  .btn:hover, .btn:active { transform: none !important; }
+  .btn:hover, .btn:active, .press:active { transform: none !important; }
+  .float-soft { animation: none !important; }
 }
 
 /* Print-friendly admin reports */

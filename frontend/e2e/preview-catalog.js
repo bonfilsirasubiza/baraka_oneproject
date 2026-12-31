@@ -1987,7 +1987,16 @@ export const STORE = {
   ],
   ads: [],
   content: [],
-  services: [],
+  services: [
+    { id: 1, name: "Bank Agent", institution: "BANK_AGENT", description: "Bank agent help with BK, BPR, Equity, I&M and others.", price: 0, officialUrl: null, imageUrl: null },
+    { id: 2, name: "Irembo", institution: "Irembo", description: "Help preparing and submitting online applications.", price: 0, officialUrl: "https://irembo.gov.rw", imageUrl: null },
+    { id: 3, name: "Mobile Money", institution: "MOBILE_MONEY", description: "Help with Mobile Money where the service allows it.", price: 0, officialUrl: null, imageUrl: null },
+    { id: 4, name: "RDB", institution: "RDB", description: "Business registration and other business services.", price: 0, officialUrl: "https://rdb.rw", imageUrl: null },
+    { id: 5, name: "RRA", institution: "RRA", description: "Declaration and payment help for taxes.", price: 0, officialUrl: "https://www.rra.gov.rw", imageUrl: null },
+    { id: 6, name: "RSSB", institution: "RSSB", description: "Help with social security and health insurance processes.", price: 0, officialUrl: "https://www.rssb.rw", imageUrl: null },
+    { id: 7, name: "RURA", institution: "RURA", description: "Motorcycle authorisation and other transport services.", price: 0, officialUrl: "https://rura.rw", imageUrl: null },
+    { id: 8, name: "Utility bills", institution: "UTILITY_BILLS", description: "Help paying REG electricity and WASAC water bills.", price: 0, officialUrl: null, imageUrl: null },
+  ],
   zones: [
     { id: 1, name: "Kigali city", district: "Kigali", fee: 1500, etaDays: 1, freeOver: 500000, codAllowed: true },
   ],

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { ArrowUp, Bell, ChevronDown, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone, Usb, Mic, Battery, Shield, Briefcase, CaseUpper, Bluetooth, MemoryStick } from "lucide-react";
+import { ArrowUp, Bell, ChevronDown, ChevronRight, Globe, Heart, Home as HomeIcon, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Package, Settings, ShoppingBag, ShoppingCart, Sparkles, Sun, User, UserCog, BatteryCharging, Flashlight, Headphones, Lightbulb, PlugZap, Radio, SlidersHorizontal, Smartphone, Usb, Mic, Battery, Shield, Briefcase, CaseUpper, Bluetooth, MemoryStick, FileText, Receipt, Building2, ShieldCheck, Cog, Landmark, Wallet, Zap } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
 import { useApi } from "../lib/api";
@@ -10,7 +10,10 @@ import { useTheme } from "../lib/theme";
 import { analytics } from "../lib/analytics";
 import { cn } from "../lib/cn";
 import SmartImage from "./SmartImage";
-import { CATEGORY_IMAGES } from "../data/images";
+import { categoryImageFor } from "../data/images";
+import { CATEGORY_BY_SLUG, subLabel } from "../data/categories";
+import { SERVICES } from "../data/services";
+import { visibleCategories } from "../lib/catalog";
 import { catalogApi } from "../services";
 import { when, words } from "../lib/format";
 import { Avatar, Drawer, Dropdown, Empty } from "./ui";
@@ -32,19 +35,17 @@ export const Logo = ({ light = false, compact = false }) => (
   </Link>
 );
 
-function categoryImage(name) {
-  const slug = String(name || "").toLowerCase().replace(/\s+/g, "-");
-  return CATEGORY_IMAGES[slug] || null;
-}
+const ICON_BY_SLUG = {
+  smartphones: Smartphone, "small-phones": Smartphone, earphones: Headphones, chargers: Zap,
+  batteries: Battery, bluetooth: Bluetooth, microphones: Mic, usb: Usb, "memory-cards": MemoryStick,
+  "screen-protectors": Shield, "phone-covers": CaseUpper, "phone-pouches": Briefcase,
+  radios: Radio, torches: Flashlight, telecommands: SlidersHorizontal, "multi-sockets": PlugZap,
+};
+const iconForCategory = (c) => ICON_BY_SLUG[c?.slug] || PlugZap;
 
-const CATEGORY_ICON = {
-  Smartphones: Smartphone, Telephones: Smartphone, Radios: Radio, Telecommands: SlidersHorizontal,
-  Torches: Flashlight, "Multi-sockets": PlugZap, "Power banks": BatteryCharging,
-  "Chargers and cables": Usb, Chargers: Usb,
-  Accessories: Headphones, Headphones: Headphones, Earphones: Headphones, Microphones: Mic,
-  Batteries: Battery, "Screen protectors": Shield, "Phone pouches": Briefcase,
-  "Phone covers": CaseUpper, "Small phones": Smartphone,
-  Bluetooth: Bluetooth, "USB flash drives": Usb, "Memory cards": MemoryStick,
+const SERVICE_ICON = {
+  irembo: FileText, rra: Receipt, rdb: Building2, rssb: ShieldCheck, rura: Cog,
+  bank: Landmark, momo: Wallet, utility: Zap,
 };
 
 /** Cycles English → Kinyarwanda → French. Choice is saved in localStorage. */
@@ -145,63 +146,236 @@ function AccountMenu() {
   );
 }
 
-function MegaMenu() {
-  const { t } = useTranslation();
-  const store = useApi("/public/store", null, { staleTime: 300_000 }).data;
+/** Shared open/close logic for desktop hover + keyboard focus menus. */
+function useHoverMenu() {
   const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
-  const close = () => setOpen(false);
-  const go = (to) => { close(); navigate(to); };
+  const ref = useRef(null);
+  const location = useLocation();
+  useEffect(() => { setOpen(false); }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") { setOpen(false); ref.current?.querySelector("a")?.focus(); } };
+    document.addEventListener("pointerdown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onDoc); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+  const handlers = {
+    onMouseEnter: () => setOpen(true),
+    onMouseLeave: () => setOpen(false),
+    onFocus: () => setOpen(true),
+    onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); },
+  };
+  return { open, setOpen, ref, handlers };
+}
+
+/** Desktop "Shop" menu: click opens /shop, hover or keyboard focus shows all
+ * categories and their subcategories. No separate category menu exists. */
+function ShopMenu() {
+  const { t } = useTranslation();
+  const storeQ = useApi("/public/store", null, { staleTime: 300_000 });
+  const categories = visibleCategories(storeQ.data?.categories ?? []);
+  const { open, ref, handlers } = useHoverMenu();
+  const [activeSlug, setActiveSlug] = useState("");
+  const active = categories.find((c) => c.slug === activeSlug) || categories[0] || null;
+  const groups = active ? (CATEGORY_BY_SLUG[active.slug]?.groups ?? []) : [];
+
   return (
-    <div className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
-      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
-      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 px-1.5 py-2 text-sm font-semibold text-ink-muted transition hover:text-ink xl:px-2.5 2xl:px-3">
-        {t("nav.categories")} <ChevronDown className={cn("h-3.5 w-3.5 transition", open && "rotate-180")} aria-hidden="true" />
-      </button>
-      {open && (
-        <div className="absolute left-0 top-full z-dropdown w-[min(64rem,calc(100vw-2rem))] pt-2 animate-pop">
-          <div className="rounded-card border border-line bg-card p-5 text-ink shadow-e3">
-            <div className="grid gap-5 lg:grid-cols-[1fr_15rem]">
+    <div ref={ref} className="relative" {...handlers}>
+      <NavLink to="/shop" end className={({ isActive }) => cn("group relative flex items-center gap-1 whitespace-nowrap px-1.5 py-2.5 font-display text-sm font-semibold text-ink-muted transition hover:text-ink xl:px-2.5 2xl:px-3", isActive && "text-ink")}>
+        {t("nav.shop")}
+        <ChevronDown className={cn("h-3.5 w-3.5 transition duration-200", open && "rotate-180")} aria-hidden="true" />
+      </NavLink>
+      {open && categories.length > 0 && (
+        <div className="absolute left-0 top-full z-dropdown pt-2 animate-pop">
+          <div className="w-[min(58rem,calc(100vw-2rem))] rounded-card border border-line bg-card p-4 text-ink shadow-e3">
+            <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
               <div>
-                <p className="mb-3 text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("chrome.shopByCategory")}</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                  {(store?.categories ?? []).map((c) => (
-                    <button key={c.id} type="button" onClick={() => go(`/shop?category=${c.id}`)}
-                      className="group flex items-center gap-3 rounded-control border border-transparent p-2 text-left transition hover:border-line hover:bg-elevated">
-                      <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-control" aria-hidden="true">
-                        {(() => {
-                          const img = categoryImage(c.name);
-                          const Icon = CATEGORY_ICON[c.name] ?? PlugZap;
-                          return img ? (
-                            <SmartImage src={img.image} fallback={img.fallback} alt="" className="h-12 w-12 object-contain transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-0.5" />
-                          ) : (
-                            <Icon className="h-5 w-5 text-ink transition-transform duration-300 group-hover:scale-110" strokeWidth={1.75} aria-hidden="true" />
-                          );
-                        })()}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-ink group-hover:underline">{c.name}</span>
-                        <span className="block text-2xs text-ink-muted">{t("chrome.viewProducts")}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                <p className="mb-2 px-2 text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("chrome.shopByCategory")}</p>
+                <ul className="space-y-0.5">
+                  <li>
+                    <Link to="/shop" className="flex min-h-11 items-center gap-2 rounded-control px-2.5 text-sm font-semibold text-brand hover:bg-elevated">
+                      <ShoppingBag className="h-4 w-4" aria-hidden="true" />All products
+                      <ChevronRight className="ml-auto h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </li>
+                  {categories.map((c) => {
+                    const Icon = iconForCategory(c);
+                    const isActive = active?.slug === c.slug;
+                    return (
+                      <li key={c.id} onMouseEnter={() => setActiveSlug(c.slug)} onFocus={() => setActiveSlug(c.slug)}>
+                        <Link to={`/shop?category=${c.slug}`}
+                          className={cn("flex min-h-11 items-center gap-2 rounded-control px-2.5 text-sm font-medium transition hover:bg-elevated", isActive ? "bg-elevated font-semibold text-ink" : "text-ink-muted")}>
+                          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <span className="truncate">{c.name}</span>
+                          <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-              <aside className="rounded-card border border-line bg-elevated p-4 text-ink">
-                <Sparkles className="mb-2 h-5 w-5 text-accent" aria-hidden="true" />
-                <p className="font-bold">{t("chrome.featuredPicks")}</p>
-                <p className="mt-1 text-xs text-ink-muted">{t("chrome.featuredPicksSub")}</p>
-                <div className="mt-3 flex flex-col gap-1.5 text-sm font-semibold">
-                  <Link to="/shop?sort=price_asc" onClick={close} className="hover:underline">{t("chrome.affordable")} →</Link>
-                  <Link to="/promotions" onClick={close} className="hover:underline">{t("chrome.specialOffers")} →</Link>
-                  <Link to="/shop?sort=new" onClick={close} className="hover:underline">{t("chrome.newArrivals")} →</Link>
-                  <Link to="/services" onClick={close} className="hover:underline">{t("chrome.digitalServices")} →</Link>
-                </div>
-              </aside>
+              <div className="rounded-control border border-line bg-elevated/60 p-4">
+                {active ? (
+                  <>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <p className="font-display text-sm font-bold">{active.name}</p>
+                      <Link to={`/shop?category=${active.slug}`} className="text-xs font-bold text-brand hover:underline">{t("chrome.viewProducts")}</Link>
+                    </div>
+                    {groups.length === 0 ? (
+                      <p className="text-xs text-ink-muted">All {active.name.toLowerCase()} products.</p>
+                    ) : (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {groups.map((g) => (
+                          <div key={g.label}>
+                            <p className="mb-1 text-2xs font-bold uppercase tracking-wider text-ink-muted">{g.label}</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {g.options.map((opt) => (
+                                <Link key={opt} to={`/shop?category=${active.slug}&sub=${encodeURIComponent(opt)}`}
+                                  className="inline-flex min-h-9 items-center rounded-full border border-line bg-card px-3 text-xs font-semibold text-ink-muted transition duration-200 hover:border-brand hover:text-brand active:scale-95">
+                                  {subLabel(opt)}
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Desktop "Services" menu: click opens /services, hover or focus lists every
+ * digital service, each linking to its own service page. */
+function ServicesMenu() {
+  const { t } = useTranslation();
+  const { open, ref, handlers } = useHoverMenu();
+  return (
+    <div ref={ref} className="relative" {...handlers}>
+      <NavLink to="/services" className={({ isActive }) => cn("group relative flex items-center gap-1 whitespace-nowrap px-1.5 py-2.5 font-display text-sm font-semibold text-ink-muted transition hover:text-ink xl:px-2.5 2xl:px-3", isActive && "text-ink")}>
+        {t("nav.services")}
+        <ChevronDown className={cn("h-3.5 w-3.5 transition duration-200", open && "rotate-180")} aria-hidden="true" />
+      </NavLink>
+      {open && (
+        <div className="absolute left-0 top-full z-dropdown pt-2 animate-pop">
+          <div className="w-[min(36rem,calc(100vw-2rem))] rounded-card border border-line bg-card p-3 text-ink shadow-e3">
+            <ul className="grid gap-0.5 sm:grid-cols-2">
+              {SERVICES.map((s) => {
+                const Icon = SERVICE_ICON[s.key] || FileText;
+                return (
+                  <li key={s.slug}>
+                    <Link to={`/services?service=${s.slug}`} className="flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm font-semibold text-ink transition duration-200 hover:bg-elevated">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand"><Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></span>
+                      <span className="min-w-0"><span className="block truncate">{s.name}</span><span className="block truncate text-2xs font-normal text-ink-muted">{t(`home.svc.${s.key}`)}</span></span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link to="/services" className="mt-1 flex min-h-11 items-center justify-between rounded-control bg-elevated px-3 text-sm font-bold text-brand hover:underline">
+              {t("chrome.digitalServices")} <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Mobile Shop row: tapping "Shop" opens the shop page. The arrow opens the
+ * category and subcategory list. */
+function MobileShop({ onNavigate }) {
+  const { t } = useTranslation();
+  const storeQ = useApi("/public/store", null, { staleTime: 300_000 });
+  const categories = visibleCategories(storeQ.data?.categories ?? []);
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState("");
+  return (
+    <div>
+      <div className="flex items-center gap-1">
+        <NavLink to="/shop" end onClick={onNavigate} className={({ isActive }) => cn("flex min-h-11 flex-1 items-center gap-3 rounded-control px-3 py-2.5 text-sm font-semibold", isActive ? "bg-brand/10 text-brand" : "text-ink hover:bg-elevated")}>
+          <ShoppingBag className="h-4 w-4" aria-hidden="true" />{t("nav.shop")}
+        </NavLink>
+        <button type="button" aria-expanded={open} aria-label={t("nav.categories")} onClick={() => setOpen((v) => !v)}
+          className="btn-icon h-11 w-11 border border-line">
+          <ChevronDown className={cn("h-4 w-4 transition duration-200", open && "rotate-180")} aria-hidden="true" />
+        </button>
+      </div>
+      {open && (
+        <div className="ml-2 mt-1 space-y-0.5 border-l border-line pl-2">
+          <Link to="/shop" onClick={onNavigate} className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-brand hover:bg-elevated">All products</Link>
+          {categories.map((c) => {
+            const groups = CATEGORY_BY_SLUG[c.slug]?.groups ?? [];
+            const isOpen = expanded === c.slug;
+            const Icon = iconForCategory(c);
+            return (
+              <div key={c.id}>
+                <div className="flex items-center gap-1">
+                  <Link to={`/shop?category=${c.slug}`} onClick={onNavigate} className="flex min-h-11 flex-1 items-center gap-2 rounded-control px-3 text-sm font-medium text-ink-muted hover:bg-elevated hover:text-ink">
+                    <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{c.name}
+                  </Link>
+                  {groups.length > 0 && (
+                    <button type="button" aria-expanded={isOpen} aria-label={`${c.name} subcategories`} onClick={() => setExpanded(isOpen ? "" : c.slug)} className="btn-icon h-11 w-11">
+                      <ChevronDown className={cn("h-4 w-4 transition duration-200", isOpen && "rotate-180")} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                {isOpen && (
+                  <div className="ml-3 border-l border-line pl-2">
+                    {groups.map((g) => (
+                      <div key={g.label}>
+                        <p className="px-3 py-1 text-2xs font-bold uppercase tracking-wider text-ink-muted">{g.label}</p>
+                        {g.options.map((opt) => (
+                          <Link key={opt} to={`/shop?category=${c.slug}&sub=${encodeURIComponent(opt)}`} onClick={onNavigate}
+                            className="flex min-h-11 items-center rounded-control px-3 text-sm text-ink-muted hover:bg-elevated hover:text-brand">{subLabel(opt)}</Link>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Mobile Services row: tap opens /services; arrow lists every digital service. */
+function MobileServices({ onNavigate }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <div className="flex items-center gap-1">
+        <NavLink to="/services" end onClick={onNavigate} className={({ isActive }) => cn("flex min-h-11 flex-1 items-center gap-3 rounded-control px-3 py-2.5 text-sm font-semibold", isActive ? "bg-brand/10 text-brand" : "text-ink hover:bg-elevated")}>
+          <Sparkles className="h-4 w-4" aria-hidden="true" />{t("nav.services")}
+        </NavLink>
+        <button type="button" aria-expanded={open} aria-label={t("chrome.digitalServices")} onClick={() => setOpen((v) => !v)} className="btn-icon h-11 w-11 border border-line">
+          <ChevronDown className={cn("h-4 w-4 transition duration-200", open && "rotate-180")} aria-hidden="true" />
+        </button>
+      </div>
+      {open && (
+        <ul className="ml-2 mt-1 space-y-0.5 border-l border-line pl-2">
+          {SERVICES.map((s) => {
+            const Icon = SERVICE_ICON[s.key] || FileText;
+            return (
+              <li key={s.slug}>
+                <Link to={`/services?service=${s.slug}`} onClick={onNavigate} className="flex min-h-11 items-center gap-2 rounded-control px-3 text-sm text-ink-muted hover:bg-elevated hover:text-brand">
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{s.name}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );
@@ -250,7 +424,7 @@ function Header() {
   }, []);
   useEffect(() => { setMobileOpen(false); }, [location.pathname, location.search]);
 
-  const mobileLink = ({ isActive }) => cn("flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-semibold", isActive ? "bg-brand/10 text-brand" : "text-ink hover:bg-elevated");
+  const mobileLink = ({ isActive }) => cn("flex min-h-11 items-center gap-3 rounded-control px-3 py-2.5 text-sm font-semibold", isActive ? "bg-brand/10 text-brand" : "text-ink hover:bg-elevated");
 
   return (
     <header className={cn("glass-dark safe-top isolate sticky top-0 z-header border-b border-line text-ink transition-shadow duration-300", scrolled ? "shadow-e2" : "")}>
@@ -259,9 +433,8 @@ function Header() {
         <button type="button" className="btn-icon text-ink lg:hidden" aria-label={t("nav.menu")} onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></button>
         <Logo />
         <nav aria-label={t("chrome.mainNav")} className="mx-auto hidden shrink-0 items-center gap-0.5 lg:flex">
-          <NavItem to="/shop" end>{t("nav.shop")}</NavItem>
-          <MegaMenu />
-          <NavItem to="/services">{t("nav.services")}</NavItem>
+          <ShopMenu />
+          <ServicesMenu />
           <NavItem to="/promotions">{t("nav.promotions")}</NavItem>
           <NavItem to="/support">{t("nav.support")}</NavItem>
         </nav>
@@ -287,8 +460,8 @@ function Header() {
         <div className="mb-3"><SearchBox onDone={() => setMobileOpen(false)} /></div>
         <div className="space-y-1">
           <NavLink to="/" end className={mobileLink}><HomeIcon className="h-4 w-4" aria-hidden="true" />{t("nav.home")}</NavLink>
-          <NavLink to="/shop" className={mobileLink}><ShoppingBag className="h-4 w-4" aria-hidden="true" />{t("nav.shop")}</NavLink>
-          <NavLink to="/services" className={mobileLink}><Sparkles className="h-4 w-4" aria-hidden="true" />{t("nav.services")}</NavLink>
+          <MobileShop onNavigate={() => setMobileOpen(false)} />
+          <MobileServices onNavigate={() => setMobileOpen(false)} />
           <NavLink to="/promotions" className={mobileLink}><Megaphone className="h-4 w-4" aria-hidden="true" />{t("nav.promotions")}</NavLink>
           <NavLink to="/support" className={mobileLink}><Settings className="h-4 w-4" aria-hidden="true" />{t("nav.support")}</NavLink>
           <div className="my-2 border-t border-line" />
@@ -302,10 +475,6 @@ function Header() {
           <Link to="/returns" className={mobileLink}>{t("footer.returns")}</Link>
           <Link to="/contact" className={mobileLink}>{t("footer.contact")}</Link>
         </div>
-        <div className="mt-4 border-t border-line pt-4">
-          <p className="mb-2 text-2xs font-bold uppercase tracking-wide text-ink-muted">{t("nav.categories")}</p>
-          <MobileCategories />
-        </div>
         <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
           {QUICK.map(([label, sort]) => <Link key={sort} to={`/shop?sort=${sort}`} className="chip" onClick={() => setMobileOpen(false)}>{t(label)}</Link>)}
         </div>
@@ -315,22 +484,6 @@ function Header() {
         </div>
       </Drawer>
     </header>
-  );
-}
-
-function MobileCategories() {
-  const store = useApi("/public/store", null, { staleTime: 300_000 }).data;
-  return (
-    <div className="grid grid-cols-2 gap-1.5">
-      {(store?.categories ?? []).map((c) => {
-        const Icon = CATEGORY_ICON[c.name] ?? PlugZap;
-        return (
-          <Link key={c.id} to={`/shop?category=${c.id}`} className="flex items-center gap-1.5 truncate rounded-control px-2 py-2 text-sm text-ink-muted hover:bg-elevated hover:text-brand">
-            <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="truncate">{c.name}</span>
-          </Link>
-        );
-      })}
-    </div>
   );
 }
 

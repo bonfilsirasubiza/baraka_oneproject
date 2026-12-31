@@ -13,12 +13,12 @@ FROM (VALUES
  ('DEMO-CH-06','DEMO car charger dual port','chargers',NULL,7500,NULL,4500,12,false),
  ('DEMO-CH-07','DEMO wireless charging pad','chargers',NULL,15000,NULL,9000,12,false),
  ('DEMO-CH-08','DEMO 65W GaN charger','chargers',NULL,25000,NULL,16000,12,true),
- ('DEMO-MC-01','DEMO lapel microphone wired','microphones',NULL,6500,NULL,4000,6,false),
- ('DEMO-MC-02','DEMO USB condenser mic','microphones',NULL,22000,NULL,14000,12,false),
- ('DEMO-MC-03','DEMO wireless handheld mic','microphones',NULL,28000,NULL,18000,12,false),
- ('DEMO-MC-04','DEMO desktop podcast mic','microphones',NULL,35000,NULL,22000,12,false),
- ('DEMO-MC-05','DEMO lavalier clip mic','microphones',NULL,9500,NULL,6000,6,false),
- ('DEMO-MC-06','DEMO karaoke mic bluetooth','microphones',NULL,18000,NULL,11000,6,false),
+ ('DEMO-MIC-01','DEMO lapel microphone wired','microphones',NULL,6500,NULL,4000,6,false),
+ ('DEMO-MIC-02','DEMO USB condenser mic','microphones',NULL,22000,NULL,14000,12,false),
+ ('DEMO-MIC-03','DEMO wireless handheld mic','microphones',NULL,28000,NULL,18000,12,false),
+ ('DEMO-MIC-04','DEMO desktop podcast mic','microphones',NULL,35000,NULL,22000,12,false),
+ ('DEMO-MIC-05','DEMO lavalier clip mic','microphones',NULL,9500,NULL,6000,6,false),
+ ('DEMO-MIC-06','DEMO karaoke mic bluetooth','microphones',NULL,18000,NULL,11000,6,false),
  ('DEMO-EB-01','DEMO Oraimo wireless earbuds','earphones','Oraimo',22000,19500,14000,3,false),
  ('DEMO-EP-01','DEMO wired earphones 3.5mm','earphones',NULL,5500,NULL,3200,3,false),
  ('DEMO-EP-02','DEMO USB-C earphones','earphones',NULL,7500,NULL,4500,3,false),
@@ -89,7 +89,10 @@ FROM (VALUES
  ('DEMO-RD-01','DEMO rechargeable radio','radios',NULL,12000,NULL,8000,3,false)) v(sku,name,cat,brand,price,dp,cost,w,f)
 JOIN categories c ON c.slug=v.cat LEFT JOIN brands b ON b.name=v.brand ON CONFLICT(sku) DO NOTHING;
 -- The demo seed runs after the migrations, so make the categories of these demo products visible.
-UPDATE categories SET active=true WHERE slug IN ('smartphones','small-phones','radios','telecommands','torches','multi-sockets','power-banks','headphones','earphones','microphones','chargers','chargers-and-cables','batteries','screen-protectors','phone-pouches','phone-covers','bluetooth','usb','memory-cards');
+UPDATE categories SET active=true WHERE slug IN ('smartphones','small-phones','radios','telecommands','torches','multi-sockets','headphones','earphones','microphones','chargers','chargers-and-cables','batteries','screen-protectors','phone-pouches','phone-covers','bluetooth','usb','memory-cards');
+-- Power banks are removed from the shop (the demo rows stay only for past test orders).
+UPDATE categories SET active=false WHERE slug='power-banks';
+UPDATE products SET published=false WHERE lower(name) LIKE '%power bank%' OR lower(name) LIKE '%powerbank%' OR category_id IN (SELECT id FROM categories WHERE slug='power-banks');
 INSERT INTO stock_movements(product_id,warehouse_id,quantity,type,unit_cost,reference,reason)
 SELECT p.id,w.id,50,'PURCHASE',p.purchase_cost,'DEMO-OPENING','DEMO opening stock' FROM products p JOIN warehouses w ON w.name='Main Shop'
 WHERE p.demo AND NOT EXISTS(SELECT 1 FROM stock_movements m WHERE m.product_id=p.id AND m.reference='DEMO-OPENING');
@@ -160,7 +163,7 @@ BEGIN
   SELECT id INTO v_support FROM users WHERE email='test.supportagent@baraka.test';
   SELECT id INTO v_prod FROM products WHERE sku='DEMO-PH-01';
   SELECT id INTO v_prod2 FROM products WHERE sku='DEMO-EB-01';
-  SELECT id INTO v_prod3 FROM products WHERE sku='DEMO-PB-01';
+  SELECT id INTO v_prod3 FROM products WHERE sku='DEMO-BL-01';
   SELECT id INTO v_zone FROM delivery_zones WHERE name='Kigali city';
 
   -- TEST counter sale today (paid, delivered) for today's sales card and sales trend.

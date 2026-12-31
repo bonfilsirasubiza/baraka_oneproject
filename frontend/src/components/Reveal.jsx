@@ -23,9 +23,9 @@ const child = {
   show: { opacity: 1, y: 0, transition: { duration: MOTION.slow, ease: MOTION.ease } },
 };
 
-export function Stagger({ children, className }) {
+export function Stagger({ children, className, ...rest }) {
   return (
-    <motion.div className={className} variants={parent} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.08 }}>
+    <motion.div className={className} variants={parent} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.08 }} {...rest}>
       {children}
     </motion.div>
   );

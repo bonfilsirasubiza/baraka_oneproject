@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -17,22 +17,19 @@ import { Form } from "../components/Form";
 import TiltCard from "../components/TiltCard";
 import { Stagger, StaggerItem, Reveal } from "../components/Reveal";
 import Seo from "../components/Seo";
+import { SERVICES as SERVICE_LIST, serviceBySlug, serviceSlug } from "../data/services";
 
-/* The only services shown. Kept in sync with the database (digital_services).
-   The list is easy to extend: add one service in the database and one line here.
-   No fixed prices: the shop confirms the price after the request. */
-const SERVICE_META = [
-  { name: "Irembo", icon: FileText, key: "irembo" },
-  { name: "RRA", icon: Receipt, key: "rra" },
-  { name: "RDB", icon: Building2, key: "rdb" },
-  { name: "RSSB", icon: ShieldCheck, key: "rssb" },
-  { name: "RURA", icon: Cog, key: "rura" },
-  { name: "Bank Agent", icon: Landmark, key: "bank" },
-  { name: "Mobile Money", icon: Wallet, key: "momo" },
-  { name: "Utility bills", icon: Zap, key: "utility" },
-];
+/* The only services shown. Kept in sync with the database (digital_services)
+   through src/data/services.js. Every service has its own link:
+   /services?service=<slug>. No fixed prices: the shop confirms the price
+   after the request. */
+const SERVICE_ICON = {
+  irembo: FileText, rra: Receipt, rdb: Building2, rssb: ShieldCheck, rura: Cog,
+  bank: Landmark, momo: Wallet, utility: Zap,
+};
+const SERVICE_META = SERVICE_LIST.map((s) => ({ name: s.name, key: s.key, slug: s.slug, icon: SERVICE_ICON[s.key] || FileText }));
 
-const metaFor = (name) => SERVICE_META.find((s) => s.name === name) || { icon: FileText, key: "" };
+const metaFor = (name) => SERVICE_META.find((s) => s.name === name) || { icon: FileText, key: "", slug: serviceSlug(name) };
 
 /* Common requests for each service. The last choice is always "Other". */
 const NEED_COUNT = { irembo: 4, rra: 4, rdb: 4, rssb: 4, rura: 3, bank: 4, momo: 4, utility: 3 };
@@ -188,8 +185,21 @@ export function Services() {
   const [params, setParams] = useSearchParams();
   const [chosen, setChosen] = useState(null);
   const [booking, setBooking] = useState(null);
-  const fromQuery = q.data?.services.find((s) => String(s.id) === params.get("service"));
-  const active = chosen ?? fromQuery ?? null;
+  const requested = serviceBySlug(params.get("service"));
+  const fromQuery = (q.data?.services || []).find((s) =>
+    String(s.id) === params.get("service")
+    || (requested && String(s.name).toLowerCase() === requested.name.toLowerCase())
+    || (requested && serviceSlug(s.name) === requested.slug));
+  const active = chosen ?? (user ? fromQuery : null) ?? null;
+  const highlightSlug = requested?.slug || (fromQuery ? serviceSlug(fromQuery.name) : "");
+  const listRef = useRef(null);
+
+  /* Signed-out visitors who open a service link are taken to that service card. */
+  useEffect(() => {
+    if (!highlightSlug || user) return;
+    const node = document.getElementById(`service-${highlightSlug}`);
+    if (node) node.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  }, [highlightSlug, user, q.data]);
 
   const close = () => { setChosen(null); if (params.get("service")) { const next = new URLSearchParams(params); next.delete("service"); setParams(next, { replace: true }); } };
 
@@ -211,22 +221,23 @@ export function Services() {
             <Stagger id="services-list" className="grid scroll-mt-32 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {listed.map((v) => {
                 const meta = metaFor(v.name); const Icon = meta.icon;
+                const isHighlighted = highlightSlug && meta.slug === highlightSlug;
                 return (
-                  <StaggerItem key={v.id}>
-                  <TiltCard max={8} className="rounded-card">
-                  <article className="card group flex h-full flex-col p-0 shadow-depth1 hover:shadow-depth3">
+                  <StaggerItem key={v.id} className="h-full">
+                  <TiltCard max={10} className="rounded-card h-full">
+                  <article id={`service-${meta.slug}`} className={cn("card group flex h-full scroll-mt-32 flex-col p-0 shadow-depth1 transition duration-300 hover:-translate-y-1 hover:shadow-depth3", isHighlighted && "border-brand ring-2 ring-brand/30")}>
                     <div className="flex flex-1 flex-col p-5">
                     <span className="grid h-12 w-12 place-items-center rounded-full bg-elevated text-ink transition-transform duration-300 group-hover:-translate-y-0.5"><Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden /></span>
-                    <h2 className="mt-3 text-base font-bold">{v.name}</h2>
+                    <h2 className="mt-3 text-base font-bold"><Link to={`/services?service=${meta.slug}`} className="hover:text-brand">{v.name}</Link></h2>
                     <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">{meta.key ? t(`home.svc.${meta.key}`) : v.description}</p>
                     <p className="mt-2 text-xs font-medium text-ink-muted">{t("svc.priceLine")}</p>
                     <div className="mt-4 flex flex-col gap-2">
                       {user ? (
                         <>
-                          <button type="button" className="btn-primary btn-sm w-full" onClick={() => setChosen(v)}>{t("home.requestService")}</button>
-                          <button type="button" className="btn-outline btn-sm w-full" onClick={() => setBooking(v)}><CalendarCheck className="h-4 w-4" aria-hidden="true" />{t("svc.bookDate")}</button>
+                          <button type="button" className="btn-primary btn-sm min-h-11 w-full" onClick={() => setChosen(v)}>{t("home.requestService")}</button>
+                          <button type="button" className="btn-outline btn-sm min-h-11 w-full" onClick={() => setBooking(v)}><CalendarCheck className="h-4 w-4" aria-hidden="true" />{t("svc.bookDate")}</button>
                         </>
-                      ) : <Link className="btn-outline btn-sm w-full" to="/login" state={{ from: `/services?service=${v.id}` }}>{t("svc.signInTo")}</Link>}
+                      ) : <Link className="btn-outline btn-sm min-h-11 w-full" to="/login" state={{ from: `/services?service=${meta.slug}` }}>{t("svc.signInTo")}</Link>}
                     </div>
                     </div>
                   </article>

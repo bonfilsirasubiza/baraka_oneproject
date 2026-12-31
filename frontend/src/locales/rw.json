@@ -104,13 +104,30 @@
       "headphones": "Amakufi adafatishije umugozi mu ishusho ya 3D ikora.",
       "radios": "Radiyo yo mu rugo no mu bucuruzi.",
       "solar": "Igikoresho cya telefoni.",
-      "powerbanks": "Igikoresho cya telefoni."
+      "powerbanks": "Igikoresho cya telefoni.",
+      "accessories": "Ibikoresho bya telefoni mu ishusho ya 3D ikora."
     },
     "heroSlides": [
-      { "badge": "Baraka", "title": "Baraka: Byose ku telefone yawe.", "sub": "Chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers na small phones. Ibicuruzwa nyazo, ibiciro bisobanutse mu RWF." },
-      { "badge": "Audio", "title": "Amakufi adafatishije umugozi kuri akazi no ku rugendo.", "sub": "Ijwi ryiza na bateri iramba. Ibicuruzwa nyazo bifite garanti." },
-      { "badge": "Radiyo", "title": "Radiyo zo mu rugo no mu bucuruzi.", "sub": "Radiyo zizewe zifite kwakira neza. Bitwarwa mu Rwanda hose." },
-      { "badge": "Charger", "title": "Chaja kugira uhorane amashanyarazi.", "sub": "Komeza ufite amashanyarazi aho uri hose. Ibicuruzwa nyazo bifite garanti." }
+      {
+        "badge": "Baraka",
+        "title": "Baraka: Byose ku telefone yawe.",
+        "sub": "Chargers, microphones, earphones, batteries, screen protectors, phone pouches, covers na small phones. Ibicuruzwa nyazo, ibiciro bisobanutse mu RWF."
+      },
+      {
+        "badge": "Audio",
+        "title": "Amakufi adafatishije umugozi kuri akazi no ku rugendo.",
+        "sub": "Ijwi ryiza na bateri iramba. Ibicuruzwa nyazo bifite garanti."
+      },
+      {
+        "badge": "Radiyo",
+        "title": "Radiyo zo mu rugo no mu bucuruzi.",
+        "sub": "Radiyo zizewe zifite kwakira neza. Bitwarwa mu Rwanda hose."
+      },
+      {
+        "badge": "Charger",
+        "title": "Chaja kugira uhorane amashanyarazi.",
+        "sub": "Komeza ufite amashanyarazi aho uri hose. Ibicuruzwa nyazo bifite garanti."
+      }
     ]
   },
   "footer": {
@@ -443,7 +460,15 @@
     "promoEmpty": "Nta gicuruzwa kigabanyijwe ubu. Ongera uze vuba.",
     "onOffer": "Ibicuruzwa {{n}} ku igabanywa",
     "under": "Munsi ya {{amount}}",
-    "from": "Guhera kuri {{amount}}"
+    "from": "Guhera kuri {{amount}}",
+    "sortRecommended": "Byashyizwe imbere",
+    "subcategory": "Icyiciro gitoya",
+    "allSubcategories": "Byose: {{name}}",
+    "noProductsFound": "Nta bicuruzwa bibonetse",
+    "showAll": "Reba byose",
+    "product": "igicuruzwa",
+    "products": "ibicuruzwa",
+    "clearFilter": "Kuraho filtre"
   },
   "product": {
     "zoomFine": "Nyereza imbeba ku ifoto uringanize",

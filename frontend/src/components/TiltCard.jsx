@@ -1,47 +1,53 @@
 import { motion, useMotionTemplate, useSpring, useTransform, useMotionValue } from "framer-motion";
-import { useState } from "react";
-import { useCalmMotion } from "../lib/theme";
+import { useRef, useState } from "react";
+import { usePrefersReducedMotion } from "../lib/motion";
 import { cn } from "../lib/cn";
 
 /**
- * Mouse-follow 3D tilt card.
- * Max rotation is capped at 6 degrees (the prompt limit), perspective is 1000px,
- * and the card returns smoothly to flat with a spring. Tilt and glare are
- * disabled on touch devices, narrow screens and for reduced-motion users.
- * The shine is a soft white light only — depth comes from shadow and layering.
+ * 3D tilt card with mouse AND touch support.
+ * - Mouse: card tilts toward the pointer (max 10 degrees) with a spring return.
+ * - Touch: dragging a finger over the card tilts it, then it springs back.
+ * - Reduced motion: the tilt is off and the card stays flat.
+ * The light shine is a soft white highlight only.
  */
-export default function TiltCard({ children, className, max = 6, glare = true }) {
-  const calm = useCalmMotion();
+export default function TiltCard({ children, className, max = 10, glare = true }) {
+  const reduced = usePrefersReducedMotion();
   const [hover, setHover] = useState(false);
-  const limit = Math.min(Math.abs(max), 6);
+  const touching = useRef(false);
+  const limit = Math.min(Math.abs(max), 12);
   const px = useMotionValue(0);
   const py = useMotionValue(0);
-  const sx = useSpring(px, { stiffness: 180, damping: 22, mass: 0.4 });
-  const sy = useSpring(py, { stiffness: 180, damping: 22, mass: 0.4 });
+  const sx = useSpring(px, { stiffness: 190, damping: 22, mass: 0.4 });
+  const sy = useSpring(py, { stiffness: 190, damping: 22, mass: 0.4 });
   const rotateY = useTransform(sx, [-0.5, 0.5], [-limit, limit]);
   const rotateX = useTransform(sy, [-0.5, 0.5], [limit, -limit]);
   const gx = useTransform(sx, (v) => `${(v + 0.5) * 100}%`);
   const gy = useTransform(sy, (v) => `${(v + 0.5) * 100}%`);
-  const shine = useMotionTemplate`radial-gradient(circle at ${gx} ${gy}, rgb(255 255 255 / 0.55), transparent 55%)`;
+  const shine = useMotionTemplate`radial-gradient(circle at ${gx} ${gy}, rgb(255 255 255 / 0.5), transparent 55%)`;
 
   const move = (e) => {
-    if (calm || e.pointerType !== "mouse") return;
+    if (reduced) return;
+    if (e.pointerType === "touch" && !touching.current) return;
     const r = e.currentTarget.getBoundingClientRect();
+    if (!r.width || !r.height) return;
     px.set((e.clientX - r.left) / r.width - 0.5);
     py.set((e.clientY - r.top) / r.height - 0.5);
   };
-  const leave = () => { px.set(0); py.set(0); setHover(false); };
+  const reset = () => { px.set(0); py.set(0); setHover(false); touching.current = false; };
 
   return (
     <motion.div
       className={cn("relative h-full [transform-style:preserve-3d]", className)}
-      style={calm ? undefined : { rotateX, rotateY, transformPerspective: 1000 }}
+      style={reduced ? undefined : { rotateX, rotateY, transformPerspective: 1000 }}
+      onPointerDown={(e) => { if (e.pointerType === "touch") { touching.current = true; move(e); } }}
       onPointerMove={move}
-      onPointerEnter={(e) => { if (!calm && e.pointerType === "mouse") setHover(true); }}
-      onPointerLeave={leave}
+      onPointerEnter={(e) => { if (!reduced && e.pointerType === "mouse") setHover(true); }}
+      onPointerUp={reset}
+      onPointerCancel={reset}
+      onPointerLeave={reset}
     >
-      {children}
-      {glare && !calm && (
+      <div className="h-full [transform:translateZ(18px)] [transform-style:preserve-3d]">{children}</div>
+      {glare && !reduced && (
         <span
           aria-hidden="true"
           className={cn("pointer-events-none absolute inset-0 z-20 rounded-[inherit] transition-opacity duration-300", hover ? "opacity-100" : "opacity-0")}
