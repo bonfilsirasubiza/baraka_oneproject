@@ -2,8 +2,32 @@
   "entrypoint": "worker.js",
   "compatibilityDate": "2026-05-23",
   "modules": [
-    { "name": "worker.js", "type": "esm", "path": "worker.js" }
+    {
+      "name": "worker.js",
+      "type": "esm",
+      "path": "worker.js"
+    },
+    {
+      "name": "fixtures.js",
+      "type": "esm",
+      "path": "frontend/e2e/fixtures.js"
+    },
+    {
+      "name": "preview-catalog.js",
+      "type": "esm",
+      "path": "frontend/e2e/preview-catalog.js"
+    },
+    {
+      "name": "catalog.js",
+      "type": "esm",
+      "path": "frontend/src/lib/catalog.js"
+    },
+    {
+      "name": "asset-map.js",
+      "type": "esm",
+      "path": "asset-map.js"
+    }
   ],
-  "assetsDirectory": "frontend/dist",
+  "assetsDirectory": "site-dist",
   "spa": true
 }

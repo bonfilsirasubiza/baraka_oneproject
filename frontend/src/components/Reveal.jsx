@@ -1,16 +1,17 @@
 import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
-import { MOTION, useCountUp } from "../lib/motion";
+import { MOTION, useCountUp, usePrefersReducedMotion } from "../lib/motion";
 
 /** Shared scroll-reveal and stagger motion. Runs once, animates transform and opacity only. */
 export function Reveal({ children, className, delay = 0 }) {
+  const reduced = usePrefersReducedMotion();
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 16 }}
+      initial={reduced ? { opacity: 1 } : { opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: MOTION.slow + 0.09, delay, ease: MOTION.ease }}
+      transition={reduced ? { duration: 0 } : { duration: MOTION.slow + 0.09, delay, ease: MOTION.ease }}
     >
       {children}
     </motion.div>
@@ -24,16 +25,18 @@ const child = {
 };
 
 export function Stagger({ children, className, ...rest }) {
+  const reduced = usePrefersReducedMotion();
   return (
-    <motion.div className={className} variants={parent} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.08 }} {...rest}>
+    <motion.div className={className} variants={reduced ? undefined : parent} initial={reduced ? false : "hidden"} whileInView={reduced ? undefined : "show"} viewport={{ once: true, amount: 0.08 }} {...rest}>
       {children}
     </motion.div>
   );
 }
 
 export function StaggerItem({ children, className }) {
+  const reduced = usePrefersReducedMotion();
   return (
-    <motion.div className={className} variants={child}>
+    <motion.div className={className} variants={reduced ? undefined : child}>
       {children}
     </motion.div>
   );

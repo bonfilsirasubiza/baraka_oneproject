@@ -106,9 +106,9 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
         transition={{ duration: reduced ? 0.2 : 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
         className="group relative h-full"
       >
-        <TiltCard max={10} className="h-full">
+        <TiltCard max={6} className="h-full">
         <div className="relative flex h-full flex-col overflow-hidden rounded-card border border-line/80 bg-card shadow-depth1 transition-[transform,box-shadow,border-color] duration-300 ease-out [transform-style:preserve-3d] group-hover:-translate-y-1 group-hover:border-brand/30 group-hover:shadow-depth3">
-        <div className="relative m-2 aspect-square overflow-hidden rounded-[1.15rem] bg-elevated">
+        <div className="relative m-2 aspect-square overflow-hidden rounded-[1.15rem] bg-elevated [transform:translateZ(18px)]">
           <HoverPreview preview={previewNode} onTap={() => setQuick(true)} label={t("common.preview", { name: item.name })} className="h-full w-full">
             <Link to={`/product/${item.id}`} aria-label={item.name} className="block h-full w-full">
               <FloatImage className="h-full p-1">
@@ -160,9 +160,9 @@ export default function ProductCard({ p, product, variant = "grid", priority = f
 }
 
 export const ProductGrid = ({ products, variant = "grid" }) => (
-  <motion.div layout className={variant === "row" ? "grid gap-3" : "grid grid-cols-1 items-stretch gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>
+  <div className={variant === "row" ? "grid gap-3" : "grid grid-cols-1 items-stretch gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>
     {products.map((p, i) => <ProductCard key={p.id} p={p} variant={variant} priority={i < 4} index={i} />)}
-  </motion.div>
+  </div>
 );
 
 /** Modal with live product data, quantity selector and add-to-cart. */

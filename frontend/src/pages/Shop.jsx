@@ -1,18 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useQueries } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownUp, Filter, Grid2X2, Heart, List, SearchX, ShoppingCart, SlidersHorizontal, Trash2, X, Zap } from "lucide-react";
 import SearchBox from "../components/SearchBox";
 import { toast } from "sonner";
-import { useApi } from "../lib/api";
+import { api, errorText, useApi } from "../lib/api";
 import { catalogApi } from "../services";
 import { money, promoText, stockLabel, words } from "../lib/format";
 import { Countdown, FlashSaleStrip, timedPromotions } from "../components/FlashSale";
 import { useCompare } from "../lib/client";
 import { cn } from "../lib/cn";
-import { Badge, Breadcrumbs, Chip, Drawer, Empty, GridSkeleton, PageHeader, Pager, Query, Skeleton } from "../components/ui";
+import { Badge, Breadcrumbs, Chip, Drawer, Empty, ErrorState, GridSkeleton, PageHeader, Query, Skeleton } from "../components/ui";
 import ProductCard, { ProductGrid, addToCart } from "../components/ProductCard";
 import { ProductImage, RatingStars } from "../components/ProductImage";
 import { CATEGORY_BY_SLUG, subLabel } from "../data/categories";
@@ -118,15 +118,17 @@ export function Shop() {
   const categories = useMemo(() => visibleCategories(store?.categories ?? []), [store]);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const page = Number(params.get("page") ?? 0);
+  const page = Math.max(0, Number(params.get("page") ?? 0) || 0);
   const view = params.get("view") === "list" ? "list" : "grid";
   const catParam = params.get("category") ?? "";
   const sub = params.get("sub") ?? "";
   const activeCat = useMemo(() => findCategory(categories, catParam), [categories, catParam]);
   const meta = activeCat ? CATEGORY_BY_SLUG[activeCat.slug] : null;
 
-  const query = useMemo(() => {
-    const allowed = ["q", "category", "sub", "brand", "minPrice", "maxPrice", "condition", "inStock", "minRating", "sort", "page", "size"];
+  /* Filters and sort go to the API. "page" is kept only in the URL so a
+   * refreshed or shared link can load the same number of pages. */
+  const listQuery = useMemo(() => {
+    const allowed = ["q", "category", "sub", "brand", "minPrice", "maxPrice", "condition", "inStock", "minRating", "sort", "size"];
     const out = Object.fromEntries([...params.entries()].filter(([k]) => allowed.includes(k)));
     // The API takes the numeric category id. The URL keeps the readable slug.
     if (out.category) {
@@ -136,7 +138,66 @@ export function Shop() {
     if (out.sub) out.sub = out.sub.trim(); else delete out.sub;
     return out;
   }, [params, categories]);
-  const q = useApi("/products", query);
+
+  /* Infinite list: each scroll step appends the next page. It stops when all
+   * rows are loaded, so it can never loop forever. */
+  const q = useInfiniteQuery({
+    queryKey: ["/products", "infinite", listQuery],
+    queryFn: ({ pageParam = 0 }) => api.get("/products", { ...listQuery, page: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => {
+      const loaded = all.reduce((n, p) => n + (p.items?.length ?? 0), 0);
+      const total = Number(last.total ?? 0);
+      return (last.items?.length ?? 0) > 0 && loaded < total ? Number(last.page ?? 0) + 1 : undefined;
+    },
+    staleTime: 60_000,
+  });
+  const { data, isPending, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = q;
+
+  /* Remove duplicates by product id (for example when a new product shifts a page). */
+  const items = useMemo(() => {
+    const map = new Map();
+    (data?.pages ?? []).forEach((pg) => (pg.items ?? []).forEach((p) => {
+      if (!isExcludedProduct(p) && productMatchesSub(p, sub)) map.set(p.id, p);
+    }));
+    return [...map.values()];
+  }, [data, sub]);
+  const total = Number(data?.pages?.[0]?.total ?? items.length);
+  const hasResults = !isPending && !isError && items.length > 0;
+
+  /* Deep link with ?page=N: load the earlier pages until page N is included. */
+  useEffect(() => {
+    if (isPending || isError) return;
+    const loadedPage = (data?.pages?.length ?? 1) - 1;
+    if (loadedPage < page && hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [page, data?.pages?.length, hasNextPage, isFetchingNextPage, isPending, isError, fetchNextPage]);
+
+  const sentinelRef = useRef(null);
+  const loadMore = useCallback((retry = false) => {
+    if (!hasNextPage || isFetchingNextPage) return;
+    if (isFetchNextPageError && !retry) return;
+    fetchNextPage().then((res) => {
+      if (!res.data) return;
+      const last = res.data.pages.length - 1;
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (last > 0) next.set("page", String(last)); else next.delete("page");
+        return next;
+      }, { replace: true });
+    });
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, setParams]);
+  const loadMoreRef = useRef(loadMore);
+  useEffect(() => { loadMoreRef.current = loadMore; }, [loadMore]);
+
+  /* Skeleton cards appear when the bottom sentinel comes near the screen. */
+  useEffect(() => {
+    if (!hasResults) return undefined;
+    const el = sentinelRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) loadMoreRef.current?.(); }, { rootMargin: "320px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasResults, items.length]);
 
   const set = (k, v) => {
     const next = new URLSearchParams(params);
@@ -175,8 +236,8 @@ export function Shop() {
 
   const searchTerm = params.get("q");
   const filterProps = { categories, activeCat, sub, setCategory, setSub, params, set, clearAll };
-  /* Fade and reorder key: changes when the filter, sort, page or data changes. */
-  const resultKey = `${activeCat?.slug ?? "all"}|${sub}|${params.get("q") ?? ""}|${params.get("sort") ?? "new"}|${page}|${view}|${q.dataUpdatedAt}`;
+  /* Fade and reorder key: changes only when a filter, sort or view changes. */
+  const resultKey = [activeCat?.slug ?? "all", sub, params.get("q") ?? "", params.get("sort") ?? "new", params.get("view") ?? "grid", params.get("brand") ?? "", params.get("minPrice") ?? "", params.get("maxPrice") ?? "", params.get("condition") ?? "", params.get("minRating") ?? "", params.get("inStock") ?? ""].join("|");
 
   return (
     <>
@@ -259,38 +320,53 @@ export function Shop() {
         </aside>
 
         <div className="min-w-0">
-          <Query q={q} skeleton={<div><div className="mb-3 h-5 w-48 skeleton" /><GridSkeleton count={8} /></div>}>
-            {(d) => {
-              const items = (d.items ?? []).filter((p) => !isExcludedProduct(p) && productMatchesSub(p, sub));
-              const total = Number(d.total ?? items.length);
-              const title = activeCat ? activeCat.name : t("shop.allCategories");
-              if (items.length === 0) {
-                return (
-                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-                    <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-bold text-ink">{title}{sub ? ` › ${subLabel(sub)}` : ""}</span>
-                      <span className="chip">0 {t("shop.products")}</span>
+          {isPending ? (
+            <div role="status" aria-busy="true" aria-label={t("home.loadingFeatured")}>
+              <div className="mb-3 h-5 w-48 skeleton" />
+              <GridSkeleton count={8} />
+            </div>
+          ) : isError ? (
+            <ErrorState message={errorText(error)} retry={refetch} />
+          ) : items.length === 0 ? (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="content-fade">
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-bold text-ink">{activeCat ? activeCat.name : t("shop.allCategories")}{sub ? ` › ${subLabel(sub)}` : ""}</span>
+                <span className="chip">0 {t("shop.products")}</span>
+              </div>
+              <Empty icon={SearchX} message={t("shop.noProductsFound")}
+                action={<button type="button" className="btn-primary btn-sm min-h-11" onClick={clearAll}>{t("shop.showAll")}</button>} />
+            </motion.div>
+          ) : (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={resultKey} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-bold text-ink">{activeCat ? activeCat.name : t("shop.allCategories")}{sub ? ` › ${subLabel(sub)}` : ""}</span>
+                  <span className="chip">{total} {total === 1 ? t("shop.product") : t("shop.products")}</span>
+                  <span className="text-xs text-ink-muted">{t("shop.showing", { shown: items.length, total })}</span>
+                </div>
+                <ProductGrid products={items} variant={view} />
+                <div ref={sentinelRef} className="mt-6 flex flex-col items-center gap-3">
+                  {isFetchingNextPage && (
+                    <div className="w-full" role="status" aria-busy="true" aria-label={t("shop.loadMore", { defaultValue: "Loading more products" })}>
+                      <GridSkeleton count={4} />
                     </div>
-                    <Empty icon={SearchX} message={t("shop.noProductsFound")}
-                      action={<button type="button" className="btn-primary btn-sm min-h-11" onClick={clearAll}>{t("shop.showAll")}</button>} />
-                  </motion.div>
-                );
-              }
-              return (
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div key={resultKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
-                    <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-bold text-ink">{title}{sub ? ` › ${subLabel(sub)}` : ""}</span>
-                      <span className="chip">{total} {total === 1 ? t("shop.product") : t("shop.products")}</span>
-                      <span className="text-xs text-ink-muted">{t("shop.showing", { shown: items.length, total })}</span>
+                  )}
+                  {isFetchNextPageError && (
+                    <div role="alert" className="flex flex-wrap items-center justify-center gap-2 rounded-card border border-line bg-elevated px-4 py-3 text-sm">
+                      <span>{t("home.checkConn")}</span>
+                      <button type="button" className="btn-outline btn-sm" onClick={() => loadMore(true)}>{t("common.tryAgain")}</button>
                     </div>
-                    <ProductGrid products={items} variant={view} />
-                    <Pager data={{ ...d, total }} page={page} setPage={(p) => set("page", String(p))} />
-                  </motion.div>
-                </AnimatePresence>
-              );
-            }}
-          </Query>
+                  )}
+                  {hasNextPage && !isFetchingNextPage && !isFetchNextPageError && (
+                    <button type="button" className="btn-outline btn-sm" onClick={() => loadMore()}>{t("shop.loadMore", { defaultValue: "Load more products" })}</button>
+                  )}
+                  {!hasNextPage && !isFetchingNextPage && (
+                    <p className="py-2 text-xs font-medium text-ink-muted">{t("shop.endOfResults", { defaultValue: "You have seen all products." })}</p>
+                  )}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          )}
         </div>
       </div>
 
@@ -426,7 +502,7 @@ export function Promotions() {
               {campaigns.length > 0 && (
                 <section aria-label="Active offers" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {campaigns.map((c) => (
-                    <article key={c.id} className="card-flat flex flex-col gap-2 border-accent/30 bg-gradient-to-br from-brand/10 via-card to-accent/10">
+                    <article key={c.id} className="offer-sweep card-flat flex flex-col gap-2 border-accent/30 bg-gradient-to-br from-brand/10 via-card to-accent/10">
                       <p className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-brand"><Zap className="h-3.5 w-3.5" />{c.scope === "ALL" ? t("shop.scopeAll") : c.scope === "CATEGORY" ? t("shop.scopeCategory") : t("shop.scopeProduct")}</p>
                       <h2 className="text-base font-extrabold leading-snug">{c.name}</h2>
                       <p className="text-sm text-ink-muted">{t("shop.promoApplied", { promo: promoText(c) })}</p>

@@ -10,11 +10,6 @@ import { Empty, GridSkeleton, Query } from "../components/ui";
 import { cn } from "../lib/cn";
 import Seo from "../components/Seo";
 
-/** Product text used for subcategory matching. Never invents details. */
-function productText(p) {
-  return `${p.name || ""} ${p.description || ""} ${p.specifications || ""} ${p.compatibleModels || ""}`.toLowerCase();
-}
-
 export default function Category() {
   const { slug } = useParams();
   const meta = CATEGORY_BY_SLUG[slug];

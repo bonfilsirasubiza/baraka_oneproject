@@ -19,6 +19,7 @@ import { ProductImage } from "../components/ProductImage";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import TiltCard from "../components/TiltCard";
 import { AnimatedCounter } from "../components/Reveal";
+import { CheckoutSkeleton } from "../components/PageSkeletons";
 
 export function Cart() {
   const { t } = useTranslation();
@@ -129,6 +130,7 @@ export function Checkout() {
   const walletEnabled = walletQ.data?.enabled === true;
   const walletBalance = Number(walletQ.data?.balance ?? 0);
   const [step, setStep] = useState(0);
+  const [advancing, setAdvancing] = useState(false);
   const [dir, setDir] = useState(1);
   const [saveAddr, setSaveAddr] = useState(false);
   const key = useRef(crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
@@ -187,6 +189,7 @@ export function Checkout() {
   useEffect(() => { analytics.checkoutStart(); }, []);
 
   if (!store.isPending && store.isError) return <div className="card mx-auto max-w-md text-center text-sm"><p className="mb-3">{errorText(store.error)}</p><button type="button" className="btn-outline btn-sm" onClick={store.refetch}>{t("common.tryAgain")}</button></div>;
+  if (store.isPending) return <CheckoutSkeleton />;
 
   if (!items.length) {
     return (
@@ -197,11 +200,15 @@ export function Checkout() {
   }
 
   const next = async () => {
-    const names = [["contactName", "contactPhone"], ["zoneId", "province", "district", "sector", "address"], ["paymentMethod"], ["terms"]][step];
-    const ok = await trigger(names);
-    if (!ok) return;
-    if (step === 1 && !isPickup && (!province || !district || !sector || !getValues("address").trim())) return;
-    if (step < 3) { setDir(1); setStep(step + 1); }
+    if (advancing) return;
+    setAdvancing(true);
+    try {
+      const names = [["contactName", "contactPhone"], ["zoneId", "province", "district", "sector", "address"], ["paymentMethod"], ["terms"]][step];
+      const ok = await trigger(names);
+      if (!ok) return;
+      if (step === 1 && !isPickup && (!province || !district || !sector || !getValues("address").trim())) return;
+      if (step < 3) { setDir(1); setStep(step + 1); }
+    } finally { setAdvancing(false); }
   };
 
   const submit = () => {
@@ -386,7 +393,8 @@ export function Checkout() {
             <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4">
               {step > 0 ? <button type="button" className="btn-outline" onClick={() => { setDir(-1); setStep(step - 1); }}><ArrowLeft className="h-4 w-4" />{t("co.back")}</button> : <Link to="/cart" className="btn-ghost btn-sm"><ArrowLeft className="h-4 w-4" />{t("co.backToCart")}</Link>}
               {step < 3 ? (
-                <button type="button" className="btn-primary" onClick={next}>{t("co.continue")} <ArrowRight className="h-4 w-4" /></button>
+                <button type="button" className="btn-primary" onClick={next} disabled={advancing} aria-busy={advancing}>
+                  {advancing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{t("co.continue")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
               ) : (
                 <button type="button" className="btn-primary" disabled={place.isPending} onClick={submit}>
                   {place.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{place.isPending ? t("co.placing") : t("co.placeOrder", { amount: money(total + deliveryFee) })}

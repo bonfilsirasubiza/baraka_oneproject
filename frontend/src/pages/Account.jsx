@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Bell, CalendarCheck, CheckCheck, ClipboardList, CreditCard, Download, FileText, Heart, LayoutDashboard, Lock, Mail, MapPin, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User, Wallet } from "lucide-react";
+import { Bell, CalendarCheck, CheckCheck, ClipboardList, CreditCard, Download, FileText, Heart, LayoutDashboard, Loader2, Lock, Mail, MapPin, MessageSquare, Package, ShieldCheck, Sparkles, Trash2, Truck, User, Wallet } from "lucide-react";
 import { useAddresses, addresses } from "../lib/addresses";
 import { api, download, errorText, useApi, useAction } from "../lib/api";
 import { catalogApi, orderApi, paymentApi, serviceApi } from "../services";
@@ -10,7 +10,8 @@ import { cart } from "../lib/cart";
 import { day, money, when, words } from "../lib/format";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
-import { Alert, Avatar, Badge, Breadcrumbs, ConfirmDialog, Empty, ErrorState, Loading, Query, Table } from "../components/ui";
+import { Alert, Avatar, Badge, Breadcrumbs, ConfirmDialog, Empty, ErrorState, Query, Table } from "../components/ui";
+import { AccountDetailSkeleton, AccountPanelSkeleton, AccountSkeleton } from "../components/PageSkeletons";
 import { Form } from "../components/Form";
 import { Tickets } from "./Services";
 import { Wishlist } from "./Shop";
@@ -121,7 +122,7 @@ function WalletTab() {
           <Link to="/checkout?step=2" className="btn-outline btn-sm">{t("acct.backToCheckout")}</Link>
         </div>
       )}
-      <Query q={q} skeleton={<Loading label={t("acct.loadingWallet")} />}>
+      <Query q={q} skeleton={<AccountPanelSkeleton />}>
         {(w) => !w.enabled ? (
           <p className="card-flat text-sm">{t("acct.walletDisabled")}</p>
         ) : (
@@ -136,7 +137,7 @@ function WalletTab() {
               {topup.isSuccess && <p role="status" className="mb-2 rounded-control bg-success/10 px-3 py-2 text-sm text-success">{t("acct.topUpDone", { amount: money(topup.data?.data?.balance ?? w.balance) })}</p>}
               <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); const n = Number(amount); if (Number.isFinite(n) && n >= 100 && n <= 1000000) topup.mutate({ amount }); }}>
                 <div className="min-w-40 flex-1"><label htmlFor="wallet-amount" className="label">{t("acct.amountLabel")}</label><input id="wallet-amount" type="number" min="100" max="1000000" step="100" className="input" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-                <button type="submit" className="btn-primary" disabled={topup.isPending}>{topup.isPending ? t("acct.adding") : t("acct.topUpBtn")}</button>
+                <button type="submit" className="btn-primary" disabled={topup.isPending} aria-busy={topup.isPending}>{topup.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{topup.isPending ? t("acct.adding") : t("acct.topUpBtn")}</button>
               </form>
             </section>
             <section>
@@ -328,7 +329,7 @@ function MyBookings() {
         <Link to="/services" className="btn-primary btn-sm"><CalendarCheck className="h-4 w-4" />{t("home.serviceBook")}</Link>
       </div>
       <Alert action={cancel} />
-      <Query q={q} skeleton={<Loading label={t("acct.loadingBookings")} />}>
+      <Query q={q} skeleton={<AccountPanelSkeleton />}>
         {(rows) => rows.length === 0 ? <Empty icon={CalendarCheck} message={t("acct.noBookings")} action={<Link to="/services" className="btn-primary btn-sm">{t("home.serviceBook")}</Link>} /> : (
           <Table rows={rows} empty={t("acct.noBookingsShort")} columns={[
             { key: "reference", label: t("acct.colReference"), render: (r) => <span className="font-bold">{r.reference}</span> },
@@ -422,7 +423,7 @@ export function Account() {
       </div>
 
       <div className="min-w-0">
-        {loading ? <Loading /> : (
+        {loading ? <AccountSkeleton tab={tab} /> : (
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25, ease: "easeOut" }}>
             {tab === "overview" && <Overview orders={orders.data} requests={requests.data} notes={notes.data} profile={profile.data} setTab={setTab} />}
@@ -505,7 +506,7 @@ export function OrderDetail() {
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   return (
-    <Query q={q} skeleton={<div className="mx-auto max-w-3xl space-y-3"><Loading /></div>}>
+    <Query q={q} skeleton={<AccountDetailSkeleton />}>
       {(o) => {
         const canPay = o.status === "PENDING" && o.paymentStatus !== "PAID" && ["MTN_MOMO", "AIRTEL_MONEY", "CARD"].includes(o.paymentMethod);
         return (
@@ -547,11 +548,11 @@ export function OrderDetail() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {canPay && <button type="button" className="btn-primary" disabled={pay.isPending} onClick={() => pay.mutate()}>{t("acct.payNow")}</button>}
+              {canPay && <button type="button" className="btn-primary" disabled={pay.isPending} aria-busy={pay.isPending} onClick={() => pay.mutate()}>{pay.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{t("acct.payNow")}</button>}
               <button type="button" className="btn-accent" disabled={reordering} onClick={() => reorder(o.items)}>{reordering ? t("acct.addingItems") : t("acct.buyAgain")}</button>
               {["PENDING", "CONFIRMED"].includes(o.status) && <button type="button" className="btn-danger" onClick={() => setConfirmCancel(true)}>{t("acct.cancelOrder")}</button>}
-              {o.status === "DELIVERED" && <button type="button" className="btn-outline" disabled={back.isPending} onClick={() => back.mutate()}>{t("info.requestReturn")}</button>}
-              {o.invoiceNumber && <button type="button" className="btn-outline" disabled={invoice.isPending} onClick={() => invoice.mutate(o.invoiceNumber)}><Download className="h-4 w-4" />{t("acct.downloadInvoice")}</button>}
+              {o.status === "DELIVERED" && <button type="button" className="btn-outline" disabled={back.isPending} aria-busy={back.isPending} onClick={() => back.mutate()}>{back.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{t("info.requestReturn")}</button>}
+              {o.invoiceNumber && <button type="button" className="btn-outline" disabled={invoice.isPending} aria-busy={invoice.isPending} onClick={() => invoice.mutate(o.invoiceNumber)}>{invoice.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" />}{t("acct.downloadInvoice")}</button>}
             </div>
             {o.paymentMethod === "BANK_TRANSFER" && o.paymentStatus !== "PAID" && <p className="card-flat text-sm">{t("acct.bankPre")} <b>{o.number}</b>. {t("acct.bankPost")}</p>}
             {pay.data?.data && (
@@ -560,8 +561,8 @@ export function OrderDetail() {
                 <p className="mt-1 font-semibold">{t("acct.referenceIs")} {pay.data.data.reference}</p>
                 {pay.data.data.sandbox && (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" className="btn-primary btn-sm" disabled={simulate.isPending} onClick={() => simulate.mutate(true)}>{t("acct.simSuccess")}</button>
-                    <button type="button" className="btn-outline btn-sm" disabled={simulate.isPending} onClick={() => simulate.mutate(false)}>{t("acct.simFail")}</button>
+                    <button type="button" className="btn-primary btn-sm" disabled={simulate.isPending} aria-busy={simulate.isPending} onClick={() => simulate.mutate(true)}>{simulate.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}{t("acct.simSuccess")}</button>
+                    <button type="button" className="btn-outline btn-sm" disabled={simulate.isPending} aria-busy={simulate.isPending} onClick={() => simulate.mutate(false)}>{simulate.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}{t("acct.simFail")}</button>
                   </div>
                 )}
               </div>
@@ -576,7 +577,7 @@ export function OrderDetail() {
             {/* Sticky detail bar on phones: pay / buy again / back */}
             <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-header flex items-center gap-2 border-t border-line bg-card/95 px-4 py-2.5 backdrop-blur lg:hidden">
               <span className="min-w-0 flex-1"><span className="block truncate text-2xs font-semibold text-ink-muted">{t("acct.orderTitle", { number: o.number })}</span><span className="block text-sm font-extrabold tabular-nums">{money(o.total)}</span></span>
-              {canPay && <button type="button" className="btn-primary btn-sm" disabled={pay.isPending} onClick={() => pay.mutate()}>{t("acct.payNow")}</button>}
+              {canPay && <button type="button" className="btn-primary btn-sm" disabled={pay.isPending} aria-busy={pay.isPending} onClick={() => pay.mutate()}>{pay.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}{t("acct.payNow")}</button>}
               <button type="button" className="btn-outline btn-sm" disabled={reordering} onClick={() => reorder(o.items)}>{t("acct.buyAgain")}</button>
             </div>
             <ConfirmDialog open={confirmCancel} title={t("acct.cancelOrderTitle")} message={t("acct.cancelOrderMsg", { number: o.number })} confirmLabel={t("acct.cancelOrder")} busy={cancel.isPending} onClose={() => setConfirmCancel(false)} onConfirm={() => cancel.mutate(undefined, { onSuccess: () => setConfirmCancel(false) })} />
@@ -658,7 +659,7 @@ export function RequestDetail() {
                 <div className="mt-3 rounded-control border border-line p-3">
                   <p className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold"><span className="truncate">{preview.file.name}</span><button type="button" className="text-danger" onClick={() => { URL.revokeObjectURL(preview.url); setPreview(null); }}>{t("common.remove")}</button></p>
                   {preview.image && <img src={preview.url} alt={t("acct.docPreview")} className="max-h-48 rounded-control object-contain" />}
-                  <button type="button" className="btn-primary btn-sm mt-2" disabled={upload.isPending} onClick={() => upload.mutate(preview.file, { onSuccess: () => { URL.revokeObjectURL(preview.url); setPreview(null); } })}>{upload.isPending ? t("acct.uploading") : t("acct.uploadDoc")}</button>
+                  <button type="button" className="btn-primary btn-sm mt-2" disabled={upload.isPending} aria-busy={upload.isPending} onClick={() => upload.mutate(preview.file, { onSuccess: () => { URL.revokeObjectURL(preview.url); setPreview(null); } })}>{upload.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}{upload.isPending ? t("acct.uploading") : t("acct.uploadDoc")}</button>
                 </div>
               )}
               <p className="mt-2 text-2xs text-ink-muted">{t("acct.neverPasswords")}</p>
@@ -684,8 +685,8 @@ export function RequestDetail() {
               <div className="card-flat border-brand/30">
                 <h2 className="mb-3 flex items-center gap-2 text-base font-bold"><ClipboardList className="h-5 w-5 text-brand" />{t("acct.staffActions")}</h2>
                 <div className="mb-3 flex flex-wrap gap-2">
-                  <button type="button" className="btn-outline btn-sm" disabled={manage.isPending} onClick={() => manage.mutate({ assignedTo: user.id })}>{t("acct.assignMe")}</button>
-                  {(can("PAYMENT_RECORD") || can("USER_MANAGE")) && <button type="button" className="btn-outline btn-sm" disabled={manage.isPending} onClick={() => manage.mutate({ paid: !r.paid })}>{r.paid ? t("acct.markUnpaid") : t("acct.markPaid")}</button>}
+                  <button type="button" className="btn-outline btn-sm" disabled={manage.isPending} aria-busy={manage.isPending} onClick={() => manage.mutate({ assignedTo: user.id })}>{manage.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}{t("acct.assignMe")}</button>
+                  {(can("PAYMENT_RECORD") || can("USER_MANAGE")) && <button type="button" className="btn-outline btn-sm" disabled={manage.isPending} aria-busy={manage.isPending} onClick={() => manage.mutate({ paid: !r.paid })}>{manage.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}{r.paid ? t("acct.markUnpaid") : t("acct.markPaid")}</button>}
                 </div>
                 <Form key={r.status + r.charge} action={manage} values={r} onSubmit={(v) => manage.mutate(v)} fields={[
                   { name: "status", type: "select", label: t("acct.colStatus"), options: [r.status, ...NEXT.filter((s) => s !== r.status)].map((s) => ({ value: s, label: words(s) })) },

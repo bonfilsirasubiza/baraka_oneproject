@@ -23,6 +23,7 @@ import FloatImage from "../components/FloatImage";
 import GlassHeart from "../components/GlassHeart";
 import Seo from "../components/Seo";
 import { useFlyToCart } from "../components/FlyToCart";
+import { ProductPageSkeleton } from "../components/PageSkeletons";
 
 const CONDITION_TONE = { NEW: "blue", USED: "amber", REFURBISHED: "cyan" };
 
@@ -67,7 +68,7 @@ function Gallery({ product, images, index, setIndex, onZoom }) {
           {images.map((u, i) => (
             <button key={u} type="button" role="tab" aria-selected={i === index} aria-label={t("product.showImage", { n: i + 1 })} onClick={() => setIndex(i)}
               className={cn("relative h-16 w-16 shrink-0 overflow-hidden rounded-control border-2 bg-elevated transition", i === index ? "border-brand" : "border-transparent opacity-70 hover:opacity-100")}>
-              <img src={u} alt="" className="h-full w-full object-cover" />
+              <img src={u} alt="" className="h-full w-full object-contain" />
               {i === index && <motion.span layoutId="gallery-active-thumb" className="pointer-events-none absolute inset-0 rounded-[0.5rem] ring-2 ring-inset ring-brand" transition={{ type: "spring", stiffness: 420, damping: 32 }} aria-hidden="true" />}
             </button>
           ))}
@@ -188,7 +189,7 @@ export default function Product() {
     return data;
   }, [p, reviews.length]);
 
-  if (q.isPending) return <div className="space-y-4 py-4"><div className="skeleton h-8 w-1/3" /><div className="grid gap-6 lg:grid-cols-2"><div className="skeleton aspect-square rounded-card" /><div className="space-y-3"><div className="skeleton h-6 w-2/3" /><div className="skeleton h-10 w-1/2" /><div className="skeleton h-24 w-full" /></div></div></div>;
+  if (q.isPending) return <ProductPageSkeleton />;
   if (q.isError) {
     const notFound = q.error?.response?.status === 404;
     return <ErrorState message={notFound ? t("product.notFound") : t("product.loadError")} retry={notFound ? undefined : q.refetch} />;

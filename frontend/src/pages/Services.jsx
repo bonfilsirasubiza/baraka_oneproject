@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -18,6 +18,7 @@ import TiltCard from "../components/TiltCard";
 import { Stagger, StaggerItem, Reveal } from "../components/Reveal";
 import Seo from "../components/Seo";
 import { SERVICES as SERVICE_LIST, serviceBySlug, serviceSlug } from "../data/services";
+import { ServicesSkeleton } from "../components/PageSkeletons";
 
 /* The only services shown. Kept in sync with the database (digital_services)
    through src/data/services.js. Every service has its own link:
@@ -192,7 +193,6 @@ export function Services() {
     || (requested && serviceSlug(s.name) === requested.slug));
   const active = chosen ?? (user ? fromQuery : null) ?? null;
   const highlightSlug = requested?.slug || (fromQuery ? serviceSlug(fromQuery.name) : "");
-  const listRef = useRef(null);
 
   /* Signed-out visitors who open a service link are taken to that service card. */
   useEffect(() => {
@@ -212,7 +212,7 @@ export function Services() {
         <p>{t("svc.disclaimer")}</p>
       </div>
 
-      <Query q={q} skeleton={<div className="grid gap-3 md:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="card-flat space-y-2"><div className="skeleton h-10 w-10" /><div className="skeleton h-4 w-2/3" /><div className="skeleton h-12 w-full" /><div className="skeleton h-8 w-full" /></div>)}</div>}>
+      <Query q={q} skeleton={<ServicesSkeleton grid={false} />}>
         {(s) => {
           /* Only the listed services, matched by name. No prices are shown. */
           const listed = SERVICE_META.map((m) => (s.services || []).find((v) => v.name === m.name)).filter(Boolean);
@@ -224,10 +224,14 @@ export function Services() {
                 const isHighlighted = highlightSlug && meta.slug === highlightSlug;
                 return (
                   <StaggerItem key={v.id} className="h-full">
-                  <TiltCard max={10} className="rounded-card h-full">
+                  <TiltCard max={6} className="rounded-card h-full">
                   <article id={`service-${meta.slug}`} className={cn("card group flex h-full scroll-mt-32 flex-col p-0 shadow-depth1 transition duration-300 hover:-translate-y-1 hover:shadow-depth3", isHighlighted && "border-brand ring-2 ring-brand/30")}>
                     <div className="flex flex-1 flex-col p-5">
-                    <span className="grid h-12 w-12 place-items-center rounded-full bg-elevated text-ink transition-transform duration-300 group-hover:-translate-y-0.5"><Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden /></span>
+                    <span className="relative grid h-14 w-14 shrink-0 place-items-center">
+                      <span aria-hidden="true" className="absolute left-1 top-0.5 h-11 w-11 rotate-6 rounded-2xl bg-brand/10 transition-transform duration-300 group-hover:rotate-12" />
+                      <span aria-hidden="true" className="absolute bottom-0 right-0 h-8 w-8 -rotate-6 rounded-full bg-accent/25 transition-transform duration-300 group-hover:-rotate-12" />
+                      <span className="relative grid h-12 w-12 translate-y-1 place-items-center rounded-full bg-elevated text-ink shadow-e1 ring-1 ring-line transition-transform duration-300 group-hover:-translate-y-0.5"><Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden /></span>
+                    </span>
                     <h2 className="mt-3 text-base font-bold"><Link to={`/services?service=${meta.slug}`} className="hover:text-brand">{v.name}</Link></h2>
                     <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">{meta.key ? t(`home.svc.${meta.key}`) : v.description}</p>
                     <p className="mt-2 text-xs font-medium text-ink-muted">{t("svc.priceLine")}</p>
