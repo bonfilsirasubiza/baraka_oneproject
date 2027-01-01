@@ -1,23 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownUp, Filter, Grid2X2, Heart, List, SearchX, ShoppingCart, SlidersHorizontal, Trash2, X, Zap } from "lucide-react";
+import { ArrowDownUp, Filter, Grid2X2, List, SearchX, SlidersHorizontal, Zap } from "lucide-react";
 import SearchBox from "../components/SearchBox";
-import { toast } from "sonner";
 import { api, errorText, useApi } from "../lib/api";
-import { catalogApi } from "../services";
-import { money, promoText, stockLabel, words } from "../lib/format";
-import { Countdown, FlashSaleStrip, timedPromotions } from "../components/FlashSale";
-import { useCompare } from "../lib/client";
+import { money, words } from "../lib/format";
 import { cn } from "../lib/cn";
-import { Badge, Breadcrumbs, Chip, Drawer, Empty, ErrorState, GridSkeleton, PageHeader, Query, Skeleton } from "../components/ui";
-import ProductCard, { ProductGrid, addToCart } from "../components/ProductCard";
-import { ProductImage, RatingStars } from "../components/ProductImage";
+import { Breadcrumbs, Chip, Drawer, Empty, ErrorState, GridSkeleton } from "../components/ui";
+import { ProductGrid } from "../components/ProductCard";
 import { CATEGORY_BY_SLUG, subLabel } from "../data/categories";
 import { visibleCategories, findCategory, isExcludedProduct, productMatchesSub } from "../lib/catalog";
-import { useWishlistToggle } from "../lib/wishlist";
 import Seo from "../components/Seo";
 
 /* "new" is the default order: most wanted category first (phones, then
@@ -374,168 +368,6 @@ export function Shop() {
         footer={<button type="button" className="btn-primary min-h-11 w-full" onClick={() => setFiltersOpen(false)}>{t("shop.showResults")}</button>}>
         <FilterPanel {...filterProps} />
       </Drawer>
-    </>
-  );
-}
-
-export function Wishlist() {
-  const { t } = useTranslation();
-  const q = useApi("/wishlist");
-  const { toggle } = useWishlistToggle();
-  return (
-    <>
-      <Seo title="My wishlist" description="Items you saved for later at BARAKA RWANDA." path="/wishlist" />
-      <PageHeader title={t("shop.wishlistTitle")} subtitle={t("shop.wishlistSub")}>
-        {q.data?.length > 0 && (
-          <button type="button" className="btn-primary btn-sm" onClick={() => {
-            let added = 0;
-            q.data.forEach((p) => { if (stockLabel(p.available).inStock) { added += 1; addToCartNoOpen(p); } });
-            if (added) toast.success(t("shop.wishlistAdded", { n: added })); else toast.error(t("shop.wishlistNoStock"));
-          }}><ShoppingCart className="h-4 w-4" />{t("shop.addAll")}</button>
-        )}
-      </PageHeader>
-      <Query q={q} skeleton={<GridSkeleton count={4} />}>
-        {(list) => list.length === 0 ? <Empty icon={Heart} message={t("shop.wishlistEmpty")} action={<Link to="/shop" className="btn-primary btn-sm">{t("common.browseProducts")}</Link>} /> : (
-          <>
-            <ProductGrid products={list} />
-            <div className="mt-4 flex flex-wrap gap-2">
-              {list.map((p) => <button key={p.id} type="button" className="btn-danger btn-sm" onClick={() => toggle(p)}><Trash2 className="h-3.5 w-3.5" />{t("common.remove")} {p.name}</button>)}
-            </div>
-          </>
-        )}
-      </Query>
-    </>
-  );
-}
-
-function addToCartNoOpen(p) {
-  // Uses cart directly to avoid opening the drawer once per item.
-  import("../lib/cart").then(({ cart }) => cart.add(p));
-}
-
-export function Compare() {
-  const { t } = useTranslation();
-  const { ids, remove, clear } = useCompare();
-  const results = useQueries({
-    queries: ids.map((id) => ({ queryKey: [`/products/${id}`, null], queryFn: () => catalogApi.product(id), retry: false })),
-  });
-  if (ids.length === 0) {
-    return <><Seo title={t("shop.compareTitle")} description="Compare products side by side at BARAKA RWANDA." path="/compare" /><PageHeader title={t("shop.compareTitle")} /><Empty message={t("shop.compareEmpty")} action={<Link to="/shop" className="btn-primary btn-sm">{t("common.browseProducts")}</Link>} /></>;
-  }
-  const loading = results.some((r) => r.isPending);
-  const products = results.map((r) => r.data).filter(Boolean);
-  const errors = results.filter((r) => r.isError).length;
-  const rows = [
-    [t("shop.rowPrice"), (p) => <span className="font-extrabold">{money(p.discountPrice ?? p.price)}{p.discountPrice != null && <s className="ml-1 block text-xs font-normal text-ink-muted">{money(p.price)}</s>}</span>],
-    [t("shop.condition"), (p) => <Badge value={p.condition} />],
-    [t("shop.brand"), (p) => p.brand || "—"],
-    [t("shop.category"), (p) => p.category || "—"],
-    [t("shop.rating"), (p) => p.rating != null ? <RatingStars value={p.rating} /> : t("common.noReviews")],
-    [t("shop.rowAvailability"), (p) => { const s = stockLabel(p.available); return <span className={s.inStock ? "text-success" : "text-danger"}>{s.text}</span>; }],
-    [t("shop.rowWarranty"), (p) => p.warrantyMonths > 0 ? t("shop.months", { n: p.warrantyMonths }) : t("shop.none")],
-    ["SKU", (p) => p.sku],
-  ];
-  return (
-    <>
-      <PageHeader title={t("shop.compareTitle")} subtitle={t("shop.compareSelected", { n: ids.length })}>
-        <button type="button" className="btn-outline btn-sm" onClick={clear}>{t("shop.clearComparison")}</button>
-      </PageHeader>
-      {errors > 0 && <p className="mb-3 rounded-control bg-warning/10 px-3 py-2 text-xs text-warning">{t("shop.compareErrors", { n: errors })}</p>}
-      {loading ? <div className="space-y-3"><Skeleton className="h-28 w-full" /><Skeleton className="h-60 w-full" /></div> : products.length === 0 ? <Empty message={t("shop.compareNone")} /> : (
-        <div className="overflow-x-auto rounded-card border border-line bg-card shadow-e1">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead>
-              <tr className="border-b border-line bg-elevated">
-                <th scope="col" className="sticky left-0 z-10 w-28 bg-elevated p-3 text-2xs font-bold uppercase text-ink-muted">{t("shop.rowProduct")}</th>
-                {products.map((p) => (
-                  <td key={p.id} className="min-w-40 p-3 align-top">
-                    <div className="relative">
-                      <button type="button" className="absolute right-0 top-0 z-10 grid h-11 w-11 place-items-center rounded-full bg-elevated text-ink-muted hover:text-danger" aria-label={`Remove ${p.name}`} onClick={() => remove(p.id)}><X className="h-3.5 w-3.5" /></button>
-                      <Link to={`/product/${p.id}`} className="mx-auto block h-24 w-24 overflow-hidden rounded-control bg-elevated p-1"><ProductImage product={p} /></Link>
-                      <Link to={`/product/${p.id}`} className="mt-2 line-clamp-2 block text-center text-sm font-bold hover:text-brand">{p.name}</Link>
-                    </div>
-                  </td>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(([label, render]) => (
-                <tr key={label} className="border-t border-line/70">
-                  <th scope="row" className="sticky left-0 z-10 bg-card p-3 text-xs font-bold text-ink-muted">{label}</th>
-                  {products.map((p) => <td key={p.id} className="p-3 align-top">{render(p)}</td>)}
-                </tr>
-              ))}
-              <tr className="border-t border-line/70">
-                <th scope="row" className="sticky left-0 z-10 bg-card p-3 text-xs font-bold text-ink-muted">{t("common.addToCart")}</th>
-                {products.map((p) => {
-                  const inStock = stockLabel(p.available).inStock;
-                  return <td key={p.id} className="p-3"><button type="button" className="btn-primary btn-sm w-full" disabled={!inStock} onClick={() => addToCart(p)}>{inStock ? t("common.addToCart") : t("stock.out")}</button></td>;
-                })}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
-    </>
-  );
-}
-
-export function Promotions() {
-  const { t } = useTranslation();
-  const q = useApi("/public/store");
-  return (
-    <>
-      <Seo title="Promotions and offers" description="Real, active discounts on selected electronics at BARAKA RWANDA while stock lasts." path="/promotions" />
-      <PageHeader eyebrow={t("shop.promoEyebrow")} title={t("shop.promoTitle")} subtitle={t("shop.promoSub")} />
-      <Query q={q} skeleton={<GridSkeleton count={8} />}>
-        {(s) => {
-          const seen = new Set();
-          const offers = [...s.featured, ...s.latest, ...s.bestSellers].filter((p) => {
-            if (p.discountPrice == null || seen.has(p.id)) return false;
-            seen.add(p.id); return true;
-          });
-          const banners = s.ads.filter((a) => a.placement !== "HOME_HERO");
-          const campaigns = timedPromotions(s.promotions);
-          return (
-            <>
-              <FlashSaleStrip campaigns={s.promotions} className="mb-6" />
-              {campaigns.length > 0 && (
-                <section aria-label="Active offers" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {campaigns.map((c) => (
-                    <article key={c.id} className="offer-sweep card-flat flex flex-col gap-2 border-accent/30 bg-gradient-to-br from-brand/10 via-card to-accent/10">
-                      <p className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-brand"><Zap className="h-3.5 w-3.5" />{c.scope === "ALL" ? t("shop.scopeAll") : c.scope === "CATEGORY" ? t("shop.scopeCategory") : t("shop.scopeProduct")}</p>
-                      <h2 className="text-base font-extrabold leading-snug">{c.name}</h2>
-                      <p className="text-sm text-ink-muted">{t("shop.promoApplied", { promo: promoText(c) })}</p>
-                      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
-                        <span className="text-2xs font-bold uppercase tracking-wider text-ink-muted">{t("flash.endsIn")}</span>
-                        <Countdown to={c.endsAt} />
-                      </div>
-                    </article>
-                  ))}
-                </section>
-              )}
-              {banners.length > 0 && (
-                <div className="mb-6 grid gap-3 md:grid-cols-2">
-                  {banners.map((a) => (
-                    <div key={a.id} className="card-flat flex items-center gap-4 bg-gradient-to-r from-brand/10 to-accent/10">
-                      <div className="h-20 w-24 shrink-0 overflow-hidden rounded-control bg-elevated"><ProductImage product={{ name: a.headline, imageUrl: a.imageUrl }} /></div>
-                      <div><p className="text-2xs font-bold uppercase text-warning">{t("shop.sponsored")}</p><h2 className="font-bold">{a.headline}</h2><p className="text-sm text-ink-muted">{a.message}</p></div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {offers.length === 0 ? <Empty message={t("shop.promoEmpty")} action={<Link to="/shop" className="btn-primary btn-sm">{t("shop.browseAll")}</Link>} /> : (
-                <>
-                  <p className="mb-3 text-sm text-ink-muted">{t("shop.onOffer", { n: offers.length })}</p>
-                  <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                    {offers.map((p, i) => <ProductCard key={p.id} p={p} index={i} />)}
-                  </div>
-                </>
-              )}
-            </>
-          );
-        }}
-      </Query>
     </>
   );
 }

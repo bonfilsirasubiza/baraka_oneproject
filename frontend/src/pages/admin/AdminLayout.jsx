@@ -2,7 +2,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../../lib/auth";
 import { ErrorState } from "../../components/ui";
-import { Tickets } from "../Services";
+import { Tickets } from "../Support";
 import { RequestQueue } from "./RequestQueue";
 import ResourcePage from "./ResourcePage";
 import { Deliveries, Inventory, Orders, Pos } from "./Operations";

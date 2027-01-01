@@ -139,9 +139,10 @@ http.createServer(async (req, res) => {
   if (req.method === "GET" && p === "/account") return ok(res, session || { fullName: "Aline Uwase", email: "aline@example.com", phone: "+250788123456", district: "Gasabo", address: "" });
   if (req.method === "GET" && p === "/wallet") return ok(res, { enabled: false, balance: 0 });
   if (req.method === "GET" && p === "/orders") return ok(res, lastCheckout ? [orderDetail(CHECKOUT_ORDER_ID, lastCheckout)] : []);
+
   if (req.method === "GET" && p === "/service-requests") return ok(res, []);
   if (req.method === "GET" && p === "/admin/dashboard") return ok(res, DASHBOARD);
-  if (req.method === "GET" && p === `/orders/${CHECKOUT_ORDER_ID}`) return ok(res, orderDetail(CHECKOUT_ORDER_ID, lastCheckout));
+  if (req.method === "GET" && p === `/orders/${CHECKOUT_ORDER_ID}`) return ok(res, orderDetail(CHECKOUT_ORDER_ID, lastCheckout ?? undefined));
   if (req.method === "POST" && p === "/auth/login") {
     const body = await reqBody(req);
     if (!body.email || String(body.password || "").length < 6) return fail(res, 401, "Invalid email or password");
