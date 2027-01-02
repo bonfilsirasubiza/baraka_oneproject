@@ -196,7 +196,6 @@ export function Form({ fields, values = {}, onSubmit, submitLabel = "Save", acti
             pendingLabel="Sending…"
             sentLabel="Sent"
             errorLabel="Try again"
-            onRetry={() => { if (lastPayload.current) onSubmit(lastPayload.current); }}
           />
           {footer}
         </div>

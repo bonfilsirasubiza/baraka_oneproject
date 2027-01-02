@@ -34,18 +34,12 @@ export default function SubmitButton({
   const failed = Boolean(action?.isError) && !pending;
   const sent = Boolean(action?.isSuccess) && (showLabel || action?.isSuccess);
 
-  const retry = () => {
-    if (onRetry) onRetry();
-    else if (action?.variables !== undefined) action.mutate(action.variables);
-  };
-
   return (
     <button
-      type={failed ? "button" : "submit"}
+      type="submit"
       className={cn(className, failed && "border-warning/50")}
       disabled={pending}
       aria-live="polite"
-      onClick={failed ? retry : undefined}
     >
       {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
       {!pending && failed && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
